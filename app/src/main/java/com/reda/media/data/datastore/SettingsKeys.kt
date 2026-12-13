@@ -7,6 +7,11 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 object SettingsKeys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
 
+    /** Appearance choices: palette id, button colour id and background id. */
+    val THEME_PALETTE = stringPreferencesKey("theme_palette")
+    val THEME_ACCENT = stringPreferencesKey("theme_accent")
+    val THEME_BACKGROUND = stringPreferencesKey("theme_background")
+
     /** Ids of the videos and photos the user marked as favourite. */
     val FAVOURITE_VIDEOS = stringSetPreferencesKey("favourite_videos")
     val FAVOURITE_PHOTOS = stringSetPreferencesKey("favourite_photos")

@@ -1,6 +1,10 @@
 package com.reda.media.ui.screens.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,9 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Card
@@ -20,31 +28,42 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reda.media.BuildConfig
 import com.reda.media.R
+import com.reda.media.domain.models.AccentTone
+import com.reda.media.domain.models.AppAppearance
+import com.reda.media.domain.models.BackgroundTone
 import com.reda.media.domain.models.ThemeMode
+import com.reda.media.domain.models.ThemePalette
 import com.reda.media.ui.theme.LocalMediaColors
+import com.reda.media.ui.theme.appearanceColorScheme
+import com.reda.media.ui.theme.previewColor
+import com.reda.media.ui.theme.resolveDark
 
 /**
- * Settings. This phase ships the appearance choice, the app information and the
- * privacy statement; language, video, image, music and vault settings join it in
- * phase 11 with the same card layout.
+ * Settings. The appearance block comes first: the light/dark mode, then the theme
+ * customisation with a live preview, ready-made palettes, a button colour, a
+ * background tone and a way back to the default. Every other section keeps its place.
  */
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -60,7 +79,7 @@ fun SettingsScreen(
                         }
                         ThemeModeRow(
                             mode = mode,
-                            selected = mode == themeMode,
+                            selected = mode == appearance.mode,
                             onSelect = { viewModel.onThemeModeSelected(mode) },
                         )
                     }
@@ -71,6 +90,76 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 )
+            }
+        }
+
+        item {
+            SettingsGroup(title = stringResource(R.string.settings_theme_title)) {
+                Column(
+                    modifier = Modifier.padding(vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    ThemePreviewCard(
+                        appearance = appearance,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+
+                    SwatchRow(
+                        title = stringResource(R.string.settings_theme_palette),
+                        items = ThemePalette.entries,
+                        selected = appearance.palette,
+                        color = { palette ->
+                            palette.previewColor(appearance.resolveDark(isSystemInDarkTheme()))
+                        },
+                        label = { palette -> stringResource(palette.labelRes) },
+                        onSelect = viewModel::onPaletteSelected,
+                    )
+
+                    SwatchRow(
+                        title = stringResource(R.string.settings_theme_accent),
+                        items = AccentTone.entries,
+                        selected = appearance.accent,
+                        color = { tone ->
+                            tone.previewColor(
+                                dark = appearance.resolveDark(isSystemInDarkTheme()),
+                                palette = appearance.palette,
+                            )
+                        },
+                        label = { tone -> stringResource(tone.labelRes) },
+                        onSelect = viewModel::onAccentSelected,
+                    )
+
+                    SwatchRow(
+                        title = stringResource(R.string.settings_theme_background),
+                        items = BackgroundTone.entries,
+                        selected = appearance.background,
+                        color = { tone ->
+                            tone.previewColor(
+                                dark = appearance.resolveDark(isSystemInDarkTheme()),
+                                palette = appearance.palette,
+                            )
+                        },
+                        label = { tone -> stringResource(tone.labelRes) },
+                        onSelect = viewModel::onBackgroundSelected,
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_theme_auto_saved),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = viewModel::onResetAppearance) {
+                            Text(text = stringResource(R.string.settings_theme_reset))
+                        }
+                    }
+                }
             }
         }
 
@@ -105,6 +194,130 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/** A small sample of the app drawn with the chosen colours, before anything else changes. */
+@Composable
+private fun ThemePreviewCard(
+    appearance: AppAppearance,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = appearanceColorScheme(
+        appearance = appearance,
+        dark = appearance.resolveDark(isSystemInDarkTheme()),
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(scheme.background)
+            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_theme_preview_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = scheme.onBackground,
+        )
+        Text(
+            text = stringResource(R.string.settings_theme_preview_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(scheme.primary)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_theme_preview_button),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onPrimary,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(scheme.primaryContainer),
+            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(scheme.surface),
+            )
+        }
+    }
+}
+
+/** One row of colour choices with a label under each one. */
+@Composable
+private fun <T> SwatchRow(
+    title: String,
+    items: List<T>,
+    selected: T,
+    color: @Composable (T) -> Color,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(count = items.size, key = { index -> index }) { index ->
+                val item = items[index]
+                val isSelected = item == selected
+                Column(
+                    modifier = Modifier
+                        .width(60.dp)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(item) },
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(color(item))
+                            .border(
+                                width = if (isSelected) 3.dp else 1.dp,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                },
+                                shape = CircleShape,
+                            ),
+                    )
+                    Text(
+                        text = label(item),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
                 }
             }
         }

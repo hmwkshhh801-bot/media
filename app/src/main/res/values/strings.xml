@@ -89,4 +89,32 @@
     <string name="cd_thumbnail_pending">جارٍ تحميل المعاينة</string>
 
     <string name="error_unknown">حدث خطأ غير متوقع. حاول مرة أخرى.</string>
+
+    <string name="settings_theme_title">تغيير شكل التطبيق</string>
+    <string name="settings_theme_preview_title">معاينة</string>
+    <string name="settings_theme_preview_body">هكذا ستظهر الخلفية والأزرار والعناصر الأساسية.</string>
+    <string name="settings_theme_preview_button">زر</string>
+    <string name="settings_theme_palette">الثيمات الجاهزة</string>
+    <string name="settings_theme_accent">لون الأزرار</string>
+    <string name="settings_theme_background">لون الخلفية</string>
+    <string name="settings_theme_reset">استخدام الافتراضي</string>
+    <string name="settings_theme_auto_saved">يُحفظ تلقائيًا</string>
+    <string name="palette_default">الافتراضي</string>
+    <string name="palette_ocean">محيط</string>
+    <string name="palette_forest">غابة</string>
+    <string name="palette_sunset">غروب</string>
+    <string name="palette_rose">ورد</string>
+    <string name="palette_slate">رمادي</string>
+    <string name="tone_default">افتراضي</string>
+    <string name="tone_blue">أزرق</string>
+    <string name="tone_green">أخضر</string>
+    <string name="tone_purple">بنفسجي</string>
+    <string name="tone_orange">برتقالي</string>
+    <string name="tone_pink">وردي</string>
+    <string name="tone_teal">تركوازي</string>
+    <string name="tone_red">أحمر</string>
+    <string name="tone_soft">فاتح</string>
+    <string name="tone_warm">دافئ</string>
+    <string name="tone_cool">بارد</string>
+    <string name="tone_gray">رمادي</string>
 </resources>

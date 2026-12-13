@@ -85,4 +85,32 @@
     <string name="cd_thumbnail_pending">Loading preview</string>
 
     <string name="error_unknown">Something went wrong. Please try again.</string>
+
+    <string name="settings_theme_title">Change the app look</string>
+    <string name="settings_theme_preview_title">Preview</string>
+    <string name="settings_theme_preview_body">This is how the background, the buttons and the key elements will look.</string>
+    <string name="settings_theme_preview_button">Button</string>
+    <string name="settings_theme_palette">Ready-made themes</string>
+    <string name="settings_theme_accent">Button colour</string>
+    <string name="settings_theme_background">Background colour</string>
+    <string name="settings_theme_reset">Use the default</string>
+    <string name="settings_theme_auto_saved">Saved automatically</string>
+    <string name="palette_default">Default</string>
+    <string name="palette_ocean">Ocean</string>
+    <string name="palette_forest">Forest</string>
+    <string name="palette_sunset">Sunset</string>
+    <string name="palette_rose">Rose</string>
+    <string name="palette_slate">Slate</string>
+    <string name="tone_default">Default</string>
+    <string name="tone_blue">Blue</string>
+    <string name="tone_green">Green</string>
+    <string name="tone_purple">Purple</string>
+    <string name="tone_orange">Orange</string>
+    <string name="tone_pink">Pink</string>
+    <string name="tone_teal">Teal</string>
+    <string name="tone_red">Red</string>
+    <string name="tone_soft">Soft</string>
+    <string name="tone_warm">Warm</string>
+    <string name="tone_cool">Cool</string>
+    <string name="tone_gray">Gray</string>
 </resources>

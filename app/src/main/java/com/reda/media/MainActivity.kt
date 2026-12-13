@@ -29,9 +29,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val appViewModel: AppViewModel = hiltViewModel()
-            val themeMode by appViewModel.themeMode.collectAsStateWithLifecycle()
+            val appearance by appViewModel.appearance.collectAsStateWithLifecycle()
 
-            MediaTheme(themeMode = themeMode) {
+            MediaTheme(appearance = appearance) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,

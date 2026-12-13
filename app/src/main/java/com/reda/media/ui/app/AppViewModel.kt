@@ -2,8 +2,8 @@ package com.reda.media.ui.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.reda.media.domain.models.ThemeMode
-import com.reda.media.domain.usecases.ObserveThemeModeUseCase
+import com.reda.media.domain.models.AppAppearance
+import com.reda.media.domain.usecases.ObserveAppearanceUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -11,18 +11,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * Lives as long as the activity. It keeps the appearance preference available before
- * the first frame, so the app never flashes the wrong theme.
+ * Lives as long as the activity and keeps the saved appearance available before the
+ * first frame, so the app never flashes the wrong theme.
  */
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    observeThemeMode: ObserveThemeModeUseCase,
+    observeAppearance: ObserveAppearanceUseCase,
 ) : ViewModel() {
 
-    val themeMode: StateFlow<ThemeMode> = observeThemeMode()
+    val appearance: StateFlow<AppAppearance> = observeAppearance()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = ThemeMode.SYSTEM,
+            initialValue = AppAppearance.Default,
         )
 }
