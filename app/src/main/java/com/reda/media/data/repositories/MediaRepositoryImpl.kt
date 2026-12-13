@@ -51,7 +51,7 @@ class MediaRepositoryImpl @Inject constructor(
                 videoCount = counts.videos,
                 photoCount = counts.photos,
                 audioCount = 0,
-                favouriteCount = videos.size + photos.size,
+                favoriteCount = videos.size + photos.size,
                 recentCount = 0,
                 vaultCount = 0,
             )
@@ -131,7 +131,7 @@ class MediaRepositoryImpl @Inject constructor(
             val prefix = "$videoId:"
             val current = preferences[SettingsKeys.PLAYBACK_POSITIONS].orEmpty()
             preferences[SettingsKeys.PLAYBACK_POSITIONS] =
-                current.filterNot { it.startsWith(prefix) } + "$prefix$positionMs"
+                current.filterNot { it.startsWith(prefix) }.toSet() + "$prefix$positionMs"
         }
     }
 
