@@ -46,7 +46,8 @@ fun MediaNavHost(
         composable(route = MediaDestination.MUSIC.route) { MusicScreen() }
         composable(route = MediaDestination.VAULT.route) { VaultScreen() }
         composable(route = Routes.SETTINGS) {
-            SettingsScreen(onBack = { navController.popBackStack() })
+            // The app bar in MediaApp owns the back arrow for this route.
+            SettingsScreen()
         }
     }
 }
