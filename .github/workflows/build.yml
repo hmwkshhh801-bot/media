@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -28,9 +28,22 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Upload debug APK
+      - name: Upload debug APK as a run artifact
         uses: actions/upload-artifact@v7
         with:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Publish the APK on a release so it can be downloaded from a phone
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/debug/*.apk app-debug.apk
+          gh release delete debug-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create debug-apk app-debug.apk \
+            --title "Debug APK (latest build)" \
+            --notes "Automated debug build from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
+            --prerelease

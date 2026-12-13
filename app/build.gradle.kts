@@ -8,6 +8,8 @@ plugins {
 android {
     namespace = "com.reda.media"
     compileSdk = 37
+    // Compose 1.13 needs API 37.1; the platform is installed by AGP on CI.
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.reda.media"
