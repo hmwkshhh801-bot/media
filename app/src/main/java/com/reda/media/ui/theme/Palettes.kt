@@ -110,13 +110,13 @@ fun AccentTone.previewColor(dark: Boolean, palette: ThemePalette): Color =
     if (this == AccentTone.DEFAULT) {
         palette.previewColor(dark)
     } else {
-        Color(if (dark) dark else light)
+        Color(if (dark) this.dark else this.light)
     }
 
 /** The background a tone produces in the current mode, for the settings swatches. */
 fun BackgroundTone.previewColor(dark: Boolean, palette: ThemePalette): Color {
     if (this != BackgroundTone.DEFAULT) {
-        return Color(if (dark) dark else light)
+        return Color(if (dark) this.dark else this.light)
     }
     val colors = colorsOf(palette)
     return if (dark) colors.darkBackground else colors.lightBackground
