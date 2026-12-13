@@ -2,10 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        No permission is requested in phase 1. Media read permissions are added in
-        phase 2 (video), phase 3 (images) and phase 4 (audio), each at the moment
-        its section first needs it. INTERNET is not requested at all.
+        Read-only media access, asked at the moment a section needs it. Nothing is
+        requested that writes, and INTERNET is never requested: the app stays offline.
+        Android 13+ uses the per-type media permissions; Android 14+ adds the
+        user-selected (partial) access permission.
     -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <application
         android:name=".MediaApplication"

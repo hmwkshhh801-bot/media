@@ -20,6 +20,7 @@
     <string name="stat_photos">صورة</string>
     <string name="stat_music">أغنية</string>
     <string name="stat_vault">ملف مخفي</string>
+    <string name="stat_favourites">مفضلة</string>
 
     <string name="section_videos">الفيديوهات</string>
     <string name="section_photos">الصور</string>
@@ -29,9 +30,9 @@
     <string name="section_recent">الملفات الأخيرة</string>
 
     <string name="empty_videos_title">لا توجد فيديوهات بعد</string>
-    <string name="empty_videos_message">ستظهر الفيديوهات هنا بعد إضافة قسم الفيديو في المرحلة القادمة.</string>
+    <string name="empty_videos_message">لا توجد فيديوهات على هذا الجهاز. صوّر فيديو أو انسخ ملفًا إلى الهاتف وسيظهر هنا.</string>
     <string name="empty_photos_title">لا توجد صور بعد</string>
-    <string name="empty_photos_message">ستظهر الصور هنا بعد إضافة قسم الصور.</string>
+    <string name="empty_photos_message">لا توجد صور على هذا الجهاز. الصور التي تلتقطها أو تنسخها ستظهر هنا.</string>
     <string name="empty_music_title">لا توجد أغاني بعد</string>
     <string name="empty_music_message">ستظهر الأغاني هنا بعد إضافة قسم الموسيقى.</string>
     <string name="empty_vault_title">الخزنة فارغة</string>
@@ -54,7 +55,41 @@
     <string name="settings_privacy_body">كل شيء يعمل على هذا الجهاز: لا حساب، ولا سيرفر، ولا رفع للملفات، ولا اتصال بالإنترنت.</string>
     <string name="settings_offline_badge">يعمل دون إنترنت</string>
 
-    <string name="error_unknown">حدث خطأ غير متوقع. حاول مرة أخرى.</string>
+    <string name="permission_title">السماح بالوصول إلى الوسائط</string>
+    <string name="permission_message">يحتاج التطبيق إلى قراءة الفيديوهات والصور من هذا الجهاز ليعرضها. لا يُرسل أي شيء إلى الإنترنت.</string>
+    <string name="permission_allow">السماح بالوصول</string>
+    <string name="permission_settings">فتح إعدادات التطبيق</string>
+    <string name="permission_partial_message">أنت سمحت لبعض الصور والفيديوهات فقط.</string>
+    <string name="permission_partial_action">اختيار المزيد</string>
+
+    <string name="sort_date">الأحدث</string>
+    <string name="sort_name">الاسم</string>
+    <string name="sort_size">الحجم</string>
+    <string name="sort_duration">المدة</string>
+    <string name="albums_all">كل الصور</string>
+
+    <string name="player_speed">سرعة التشغيل</string>
+    <string name="player_fullscreen">ملء الشاشة</string>
+    <string name="player_previous">السابق</string>
+    <string name="player_next">التالي</string>
+    <string name="player_missing">لم يعد هذا الفيديو موجودًا على الجهاز.</string>
+
+    <string name="delete_title">حذف الملف؟</string>
+    <string name="delete_message">سيُحذف الملف من هذا الجهاز نهائيًا، ولا يمكن التراجع.</string>
+    <string name="delete_confirm">حذف</string>
+    <string name="delete_cancel">إلغاء</string>
+
+    <string name="photo_details_size">الحجم: %1$s</string>
+    <string name="photo_details_date">التاريخ: %1$s</string>
+    <string name="photo_details_folder">المجلد: %1$s</string>
 
     <string name="cd_settings">فتح الإعدادات</string>
+    <string name="cd_play">تشغيل</string>
+    <string name="cd_favourite">المفضلة</string>
+    <string name="cd_share">مشاركة</string>
+    <string name="cd_delete">حذف</string>
+    <string name="cd_details">تفاصيل</string>
+    <string name="cd_thumbnail_pending">جارٍ تحميل المعاينة</string>
+
+    <string name="error_unknown">حدث خطأ غير متوقع. حاول مرة أخرى.</string>
 </resources>

@@ -57,8 +57,3 @@ enum class MediaDestination(
         selectedIcon = Icons.Filled.Lock,
     ),
 }
-
-/** Routes that are not in the bottom bar. */
-object Routes {
-    const val SETTINGS = "settings"
-}

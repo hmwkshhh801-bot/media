@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reda.media.R
 import com.reda.media.domain.usecases.ObserveHomeSummaryUseCase
-import com.reda.media.domain.usecases.RefreshMediaIndexUseCase
+import com.reda.media.domain.usecases.RefreshMediaCountsUseCase
 import com.reda.media.ui.localization.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     observeHomeSummary: ObserveHomeSummaryUseCase,
-    private val refreshMediaIndex: RefreshMediaIndexUseCase,
+    private val refreshMediaCounts: RefreshMediaCountsUseCase,
 ) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = observeHomeSummary()
@@ -42,6 +42,11 @@ class HomeViewModel @Inject constructor(
         )
 
     init {
-        viewModelScope.launch { refreshMediaIndex() }
+        refresh()
+    }
+
+    /** Re-reads the counts, for example when the user comes back to the home screen. */
+    fun refresh() {
+        viewModelScope.launch { refreshMediaCounts() }
     }
 }

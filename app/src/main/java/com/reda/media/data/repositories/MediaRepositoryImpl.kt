@@ -1,34 +1,145 @@
 package com.reda.media.data.repositories
 
-import com.reda.media.di.IoDispatcher
+import android.app.PendingIntent
+import android.net.Uri
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import com.reda.media.data.datastore.SettingsKeys
+import com.reda.media.data.media.MediaCounts
+import com.reda.media.data.media.MediaStoreDataSource
+import com.reda.media.domain.models.Album
 import com.reda.media.domain.models.HomeSummary
+import com.reda.media.domain.models.PhotoItem
+import com.reda.media.domain.models.PhotoSort
+import com.reda.media.domain.models.VideoItem
+import com.reda.media.domain.models.VideoSort
 import com.reda.media.domain.repositories.MediaRepository
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 /**
- * Holds the counts in memory and will be filled by the MediaStore indexers added in
- * the video, photo and music phases. Nothing here reads a file yet, so the app
- * reports zero files instead of inventing numbers.
+ * Reads through [MediaStoreDataSource] and keeps only tiny things in memory: the row
+ * counts, the favourite ids and the saved playback positions. The media itself is
+ * always paged from the provider.
  */
 @Singleton
 class MediaRepositoryImpl @Inject constructor(
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val mediaStore: MediaStoreDataSource,
+    private val dataStore: DataStore<Preferences>,
 ) : MediaRepository {
 
-    private val summary = MutableStateFlow(HomeSummary.Empty)
+    private val counts = MutableStateFlow(MediaCounts(videos = 0, photos = 0))
 
-    override fun observeHomeSummary(): Flow<HomeSummary> = summary.asStateFlow()
+    private val preferences = dataStore.data.catch { error ->
+        if (error is IOException) emit(emptyPreferences()) else throw error
+    }
 
-    override suspend fun refresh() {
-        withContext(ioDispatcher) {
-            // No indexer is attached yet: there is no MediaStore row to count.
-            summary.value = HomeSummary.Empty
+    override fun observeHomeSummary(): Flow<HomeSummary> =
+        combine(counts, favouriteVideos, favouritePhotos) { counts, videos, photos ->
+            HomeSummary(
+                videoCount = counts.videos,
+                photoCount = counts.photos,
+                audioCount = 0,
+                favouriteCount = videos.size + photos.size,
+                recentCount = 0,
+                vaultCount = 0,
+            )
         }
+
+    override suspend fun refreshCounts() {
+        counts.value = mediaStore.counts()
+    }
+
+    override fun videos(sort: VideoSort): Flow<PagingData<VideoItem>> = Pager(
+        config = PagingConfig(
+            pageSize = PAGE_SIZE,
+            initialLoadSize = PAGE_SIZE + PAGE_SIZE / 2,
+            prefetchDistance = PAGE_SIZE / 2,
+            enablePlaceholders = false,
+        ),
+        pagingSourceFactory = { mediaStore.videoPagingSource(sort) },
+    ).flow
+
+    override fun photos(sort: PhotoSort, bucketId: String?): Flow<PagingData<PhotoItem>> = Pager(
+        config = PagingConfig(
+            pageSize = PAGE_SIZE,
+            initialLoadSize = PAGE_SIZE + PAGE_SIZE / 2,
+            prefetchDistance = PAGE_SIZE / 2,
+            enablePlaceholders = false,
+        ),
+        pagingSourceFactory = { mediaStore.photoPagingSource(sort, bucketId) },
+    ).flow
+
+    override suspend fun albums(): List<Album> = mediaStore.albums()
+
+    override suspend fun video(id: Long): VideoItem? = mediaStore.videoById(id)
+
+    override suspend fun photo(id: Long): PhotoItem? = mediaStore.photoById(id)
+
+    override suspend fun orderedVideoIds(sort: VideoSort): List<Long> =
+        mediaStore.orderedVideoIds(sort)
+
+    override suspend fun orderedPhotoIds(sort: PhotoSort, bucketId: String?): List<Long> =
+        mediaStore.orderedPhotoIds(sort, bucketId)
+
+    override val favouriteVideos: Flow<Set<Long>> = preferences.map { preferences ->
+        preferences[SettingsKeys.FAVOURITE_VIDEOS].orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+    }
+
+    override val favouritePhotos: Flow<Set<Long>> = preferences.map { preferences ->
+        preferences[SettingsKeys.FAVOURITE_PHOTOS].orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+    }
+
+    override suspend fun toggleVideoFavourite(id: Long) = toggle(SettingsKeys.FAVOURITE_VIDEOS, id)
+
+    override suspend fun togglePhotoFavourite(id: Long) = toggle(SettingsKeys.FAVOURITE_PHOTOS, id)
+
+    private suspend fun toggle(
+        key: androidx.datastore.preferences.core.Preferences.Key<Set<String>>,
+        id: Long,
+    ) {
+        dataStore.edit { preferences ->
+            val current = preferences[key].orEmpty()
+            val value = id.toString()
+            preferences[key] = if (current.contains(value)) current - value else current + value
+        }
+    }
+
+    override fun playbackPosition(videoId: Long): Flow<Long> = preferences.map { preferences ->
+        val prefix = "$videoId:"
+        preferences[SettingsKeys.PLAYBACK_POSITIONS]
+            .orEmpty()
+            .firstOrNull { it.startsWith(prefix) }
+            ?.removePrefix(prefix)
+            ?.toLongOrNull()
+            ?: 0L
+    }
+
+    override suspend fun savePlaybackPosition(videoId: Long, positionMs: Long) {
+        dataStore.edit { preferences ->
+            val prefix = "$videoId:"
+            val current = preferences[SettingsKeys.PLAYBACK_POSITIONS].orEmpty()
+            preferences[SettingsKeys.PLAYBACK_POSITIONS] =
+                current.filterNot { it.startsWith(prefix) } + "$prefix$positionMs"
+        }
+    }
+
+    override fun deleteRequest(uris: List<Uri>): PendingIntent? = mediaStore.deleteRequest(uris)
+
+    override suspend fun deleteDirectly(uri: Uri): Boolean = mediaStore.deleteDirectly(uri)
+
+    private companion object {
+        const val PAGE_SIZE = 60
     }
 }

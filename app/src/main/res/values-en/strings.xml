@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Media</string>
-    <string name="app_tagline">Player and private vault</string>
+    <string name="app_tagline">Media player and private vault</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_videos">Videos</string>
@@ -15,42 +15,77 @@
     <string name="stat_videos">Videos</string>
     <string name="stat_photos">Photos</string>
     <string name="stat_music">Songs</string>
-    <string name="stat_vault">Hidden files</string>
+    <string name="stat_vault">Vault files</string>
+    <string name="stat_favourites">Favourites</string>
 
     <string name="section_videos">Videos</string>
     <string name="section_photos">Photos</string>
     <string name="section_music">Music</string>
-    <string name="section_vault">Private Vault</string>
-    <string name="section_favorites">Favorites</string>
-    <string name="section_recent">Recent Files</string>
+    <string name="section_vault">Private vault</string>
+    <string name="section_favorites">Favourites</string>
+    <string name="section_recent">Recent files</string>
 
     <string name="empty_videos_title">No videos yet</string>
-    <string name="empty_videos_message">Videos will appear here once the video section is added in the next phase.</string>
+    <string name="empty_videos_message">There are no videos on this device. Record one or copy a file to the phone and it appears here.</string>
     <string name="empty_photos_title">No photos yet</string>
-    <string name="empty_photos_message">Photos will appear here once the photo section is added.</string>
+    <string name="empty_photos_message">There are no photos on this device. The ones you take or copy appear here.</string>
     <string name="empty_music_title">No songs yet</string>
     <string name="empty_music_message">Songs will appear here once the music section is added.</string>
     <string name="empty_vault_title">The vault is empty</string>
-    <string name="empty_vault_message">No hidden files. Vault contents stay completely separate from public media.</string>
-    <string name="empty_favorites_message">Files you mark as favorite will appear here.</string>
-    <string name="empty_recent_message">What you played or opened last will appear here.</string>
+    <string name="empty_vault_message">No hidden files. The vault stays completely separate from public media.</string>
+    <string name="empty_favorites_message">The files you mark as favourite appear here.</string>
+    <string name="empty_recent_message">The last files you played or opened appear here.</string>
 
     <string name="screen_vault_locked_note">Opening the vault needs its passcode, which arrives with the vault protection phase.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_hint">Pick the mode that suits you. The change is saved on this device.</string>
+    <string name="settings_appearance_hint">Pick the mode that suits you. The choice is saved on this device.</string>
     <string name="theme_system">Follow system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="settings_about">App info</string>
+    <string name="settings_about">App information</string>
     <string name="settings_version">Version</string>
-    <string name="settings_package">Application ID</string>
+    <string name="settings_package">Package name</string>
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_body">Everything runs on this device: no account, no server, no uploads, no internet connection.</string>
     <string name="settings_offline_badge">Works offline</string>
 
-    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="permission_title">Allow access to your media</string>
+    <string name="permission_message">The app needs to read videos and photos from this device to show them. Nothing is sent to the internet.</string>
+    <string name="permission_allow">Allow access</string>
+    <string name="permission_settings">Open app settings</string>
+    <string name="permission_partial_message">You allowed only some photos and videos.</string>
+    <string name="permission_partial_action">Select more</string>
+
+    <string name="sort_date">Newest</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_size">Size</string>
+    <string name="sort_duration">Duration</string>
+    <string name="albums_all">All photos</string>
+
+    <string name="player_speed">Playback speed</string>
+    <string name="player_fullscreen">Full screen</string>
+    <string name="player_previous">Previous</string>
+    <string name="player_next">Next</string>
+    <string name="player_missing">This video is no longer on the device.</string>
+
+    <string name="delete_title">Delete this file?</string>
+    <string name="delete_message">The file is removed from this device permanently and cannot be restored.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="delete_cancel">Cancel</string>
+
+    <string name="photo_details_size">Size: %1$s</string>
+    <string name="photo_details_date">Date: %1$s</string>
+    <string name="photo_details_folder">Folder: %1$s</string>
 
     <string name="cd_settings">Open settings</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_favourite">Favourite</string>
+    <string name="cd_share">Share</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_details">Details</string>
+    <string name="cd_thumbnail_pending">Loading preview</string>
+
+    <string name="error_unknown">Something went wrong. Please try again.</string>
 </resources>
