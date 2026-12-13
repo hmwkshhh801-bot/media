@@ -2,12 +2,10 @@ package com.reda.media.ui.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -16,9 +14,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.reda.media.R
 
 /**
- * The five bottom-bar destinations, in order. The route strings are stable: later
- * phases add arguments to a destination rather than renaming it, so saved state and
- * deep links keep working.
+ * The four tabs, in order. The app opens on the first one. The route strings are
+ * stable: later phases add arguments to a destination rather than renaming it.
  */
 enum class MediaDestination(
     val route: String,
@@ -26,12 +23,6 @@ enum class MediaDestination(
     val icon: ImageVector,
     val selectedIcon: ImageVector,
 ) {
-    HOME(
-        route = "home",
-        labelRes = R.string.nav_home,
-        icon = Icons.Outlined.Home,
-        selectedIcon = Icons.Filled.Home,
-    ),
     VIDEOS(
         route = "videos",
         labelRes = R.string.nav_videos,
@@ -56,4 +47,9 @@ enum class MediaDestination(
         icon = Icons.Outlined.Lock,
         selectedIcon = Icons.Filled.Lock,
     ),
+    ;
+
+    companion object {
+        val START: MediaDestination = VIDEOS
+    }
 }

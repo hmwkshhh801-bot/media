@@ -24,7 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,11 +53,13 @@ import com.reda.media.R
 import com.reda.media.data.media.MediaPermissions
 import com.reda.media.domain.models.MediaPermissionStatus
 import com.reda.media.domain.models.VideoItem
+import com.reda.media.domain.models.HomeSummary
 import com.reda.media.domain.models.VideoSort
 import com.reda.media.ui.components.MediaPermissionCard
 import com.reda.media.ui.components.ThumbnailImage
 import com.reda.media.ui.components.formatDuration
 import com.reda.media.ui.components.formatSize
+import com.reda.media.ui.screens.common.MediaCountsViewModel
 
 /**
  * The videos section: a permission gate, a sort row and a paged grid. Nothing here
@@ -67,6 +71,7 @@ fun VideosScreen(
     onOpenVideo: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: VideosViewModel = hiltViewModel(),
+    countsViewModel: MediaCountsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     var status by remember { mutableStateOf(MediaPermissions.status(context)) }
@@ -77,14 +82,19 @@ fun VideosScreen(
         status = MediaPermissions.status(context)
     }
 
+    val summary by countsViewModel.summary.collectAsStateWithLifecycle()
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         status = MediaPermissions.status(context)
+        countsViewModel.refresh()
     }
 
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
+        CountsStrip(summary = summary)
+
         if (!status.canRead) {
             MediaPermissionCard(
                 status = status,
@@ -126,6 +136,57 @@ fun VideosScreen(
             viewModel = viewModel,
             favourites = favourites,
             onOpenVideo = onOpenVideo,
+        )
+    }
+}
+
+@Composable
+private fun CountsStrip(summary: HomeSummary) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CountItem(
+            icon = Icons.Filled.VideoLibrary,
+            value = summary.videoCount,
+            label = stringResource(R.string.stat_videos),
+        )
+        CountItem(
+            icon = Icons.Filled.PhotoLibrary,
+            value = summary.photoCount,
+            label = stringResource(R.string.stat_photos),
+        )
+        CountItem(
+            icon = Icons.Filled.Favorite,
+            value = summary.favoriteCount,
+            label = stringResource(R.string.stat_favourites),
+        )
+    }
+}
+
+@Composable
+private fun CountItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    value: Int,
+    label: String,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = "$value $label",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

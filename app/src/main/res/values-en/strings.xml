@@ -2,8 +2,6 @@
 <resources>
     <string name="app_name">Media</string>
     <string name="app_tagline">Media player and private vault</string>
-
-    <string name="nav_home">Home</string>
     <string name="nav_videos">Videos</string>
     <string name="nav_photos">Photos</string>
     <string name="nav_music">Music</string>

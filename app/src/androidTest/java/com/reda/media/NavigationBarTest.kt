@@ -25,13 +25,12 @@ class NavigationBarTest {
     fun bottomBarShowsEveryDestination() {
         composeTestRule.setContent {
             MediaTheme {
-                MediaBottomBar(currentRoute = "home", onNavigate = {})
+                MediaBottomBar(currentRoute = "videos", onNavigate = {})
             }
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         listOf(
-            R.string.nav_home,
             R.string.nav_videos,
             R.string.nav_photos,
             R.string.nav_music,

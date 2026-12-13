@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -22,12 +26,12 @@ import com.reda.media.ui.navigation.MediaNavHost
 import com.reda.media.ui.navigation.Routes
 
 /**
- * The app shell. One Scaffold owns the top bar and the bottom bar; the navigation
- * graph fills the rest. The player and the photo viewer are full screen routes, so the
- * bars disappear and their content is allowed to draw behind the system bars.
+ * The app shell. Four tabs sit at the bottom, the settings gear sits at the end of
+ * every tab's top bar, and the player and the photo viewer are full screen routes that
+ * hide both bars.
  *
- * The shell draws an opaque background of its own, and the graph has no screen
- * transition, so two screens are never painted on top of each other.
+ * The shell draws an opaque background and the graph has no screen transition, so two
+ * screens are never painted on top of each other.
  */
 @Composable
 fun MediaApp() {
@@ -46,18 +50,29 @@ fun MediaApp() {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 if (!fullScreen) {
-                    when {
-                        currentRoute == Routes.SETTINGS -> {
-                            MediaTopBar(
-                                title = stringResource(R.string.settings_title),
-                                onBack = { navController.popBackStack() },
-                            )
-                        }
-
-                        currentDestination != null &&
-                            currentDestination != MediaDestination.HOME -> {
-                            MediaTopBar(title = stringResource(currentDestination.labelRes))
-                        }
+                    if (currentRoute == Routes.SETTINGS) {
+                        MediaTopBar(
+                            title = stringResource(R.string.settings_title),
+                            onBack = { navController.popBackStack() },
+                        )
+                    } else if (currentDestination != null) {
+                        MediaTopBar(
+                            title = stringResource(currentDestination.labelRes),
+                            actions = {
+                                IconButton(
+                                    onClick = {
+                                        navController.navigate(Routes.SETTINGS) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Settings,
+                                        contentDescription = stringResource(R.string.cd_settings),
+                                    )
+                                }
+                            },
+                        )
                     }
                 }
             },

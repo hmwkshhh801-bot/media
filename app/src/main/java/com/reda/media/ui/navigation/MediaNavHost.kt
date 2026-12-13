@@ -3,7 +3,6 @@ package com.reda.media.ui.navigation
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -11,7 +10,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.reda.media.ui.screens.gallery.PhotoViewerScreen
 import com.reda.media.ui.screens.gallery.PhotosScreen
-import com.reda.media.ui.screens.home.HomeScreen
 import com.reda.media.ui.screens.music.MusicScreen
 import com.reda.media.ui.screens.settings.SettingsScreen
 import com.reda.media.ui.screens.vault.VaultScreen
@@ -29,27 +27,13 @@ fun MediaNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = MediaDestination.HOME.route,
+        startDestination = MediaDestination.START.route,
         modifier = modifier,
         enterTransition = { androidx.compose.animation.EnterTransition.None },
         exitTransition = { androidx.compose.animation.ExitTransition.None },
         popEnterTransition = { androidx.compose.animation.EnterTransition.None },
         popExitTransition = { androidx.compose.animation.ExitTransition.None },
     ) {
-        composable(route = MediaDestination.HOME.route) {
-            HomeScreen(
-                onOpenSettings = {
-                    navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
-                },
-                onOpenDestination = { destination ->
-                    navController.navigate(destination.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-            )
-        }
         composable(route = MediaDestination.VIDEOS.route) {
             VideosScreen(
                 onOpenVideo = { videoId ->
