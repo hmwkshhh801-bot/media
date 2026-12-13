@@ -3,6 +3,7 @@ package com.reda.media.ui.screens.video
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.reda.media.domain.models.VideoItem
 import com.reda.media.domain.models.VideoSort
 import com.reda.media.domain.usecases.ObserveVideoFavouritesUseCase
@@ -31,10 +32,15 @@ class VideosViewModel @Inject constructor(
     private val sortState = MutableStateFlow(VideoSort.DATE)
     val sortOrder: StateFlow<VideoSort> = sortState.asStateFlow()
 
+    /**
+     * cachedIn keeps the loaded pages in memory while the view model lives, so coming
+     * back to the videos tab shows the same list at the same place instead of running
+     * the query again.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val videos: Flow<PagingData<VideoItem>> = sortState.flatMapLatest { sort ->
-        observeVideos(sort)
-    }
+    val videos: Flow<PagingData<VideoItem>> = sortState
+        .flatMapLatest { sort -> observeVideos(sort) }
+        .cachedIn(viewModelScope)
 
     val favourites: StateFlow<Set<Long>> = observeFavourites()
         .stateIn(

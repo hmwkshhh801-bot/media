@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
  */
 object ThumbnailCache {
 
-    private const val MAX_BYTES = 12 * 1024 * 1024
+    private const val MAX_BYTES = 24 * 1024 * 1024
     private const val THUMB_SIZE = 256
 
     private val cache = object : LruCache<String, Bitmap>(MAX_BYTES) {

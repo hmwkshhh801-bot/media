@@ -13,6 +13,8 @@ data class VideoItem(
     val durationMs: Long,
     val sizeBytes: Long,
     val dateAddedSeconds: Long,
+    val width: Int = 0,
+    val height: Int = 0,
 ) {
     val isPlayable: Boolean get() = durationMs > 0L
 }

@@ -1,23 +1,33 @@
 package com.reda.media.ui.screens.common
 
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reda.media.domain.models.HomeSummary
 import com.reda.media.domain.usecases.ObserveHomeSummaryUseCase
 import com.reda.media.domain.usecases.RefreshMediaCountsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * The file counts that used to sit on the home screen. They now live at the top of the
- * videos tab, which is the screen the app opens on.
+ * The file counts shown at the top of the videos tab. They are read once and then kept
+ * up to date by a MediaStore observer with a short debounce, instead of running a
+ * counting query every time a screen appears.
  */
 @HiltViewModel
 class MediaCountsViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     observeHomeSummary: ObserveHomeSummaryUseCase,
     private val refreshMediaCounts: RefreshMediaCountsUseCase,
 ) : ViewModel() {
@@ -29,11 +39,39 @@ class MediaCountsViewModel @Inject constructor(
             initialValue = HomeSummary.Empty,
         )
 
+    private var pendingRefresh: Job? = null
+
+    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            scheduleRefresh()
+        }
+    }
+
     init {
         refresh()
+        runCatching {
+            context.contentResolver.registerContentObserver(
+                MediaStore.Files.getContentUri("external"),
+                true,
+                observer,
+            )
+        }
     }
 
     fun refresh() {
         viewModelScope.launch { refreshMediaCounts() }
+    }
+
+    private fun scheduleRefresh() {
+        pendingRefresh?.cancel()
+        pendingRefresh = viewModelScope.launch {
+            delay(800)
+            refreshMediaCounts()
+        }
+    }
+
+    override fun onCleared() {
+        runCatching { context.contentResolver.unregisterContentObserver(observer) }
+        super.onCleared()
     }
 }

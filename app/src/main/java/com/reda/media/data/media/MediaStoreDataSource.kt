@@ -179,6 +179,8 @@ class MediaStoreDataSource(private val context: Context) {
             durationMs = getLong(getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)),
             sizeBytes = getLong(getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)),
             dateAddedSeconds = getLong(getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)),
+            width = getInt(getColumnIndexOrThrow(MediaStore.Video.Media.WIDTH)),
+            height = getInt(getColumnIndexOrThrow(MediaStore.Video.Media.HEIGHT)),
         )
     }
 
@@ -223,6 +225,10 @@ class MediaStoreDataSource(private val context: Context) {
                         val sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
                         val dateIndex =
                             cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
+                        val widthIndex =
+                            cursor.getColumnIndexOrThrow(MediaStore.Video.Media.WIDTH)
+                        val heightIndex =
+                            cursor.getColumnIndexOrThrow(MediaStore.Video.Media.HEIGHT)
                         while (cursor.moveToNext()) {
                             val id = cursor.getLong(idIndex)
                             items.add(
@@ -236,6 +242,8 @@ class MediaStoreDataSource(private val context: Context) {
                                     durationMs = cursor.getLong(durationIndex),
                                     sizeBytes = cursor.getLong(sizeIndex),
                                     dateAddedSeconds = cursor.getLong(dateIndex),
+                                    width = cursor.getInt(widthIndex),
+                                    height = cursor.getInt(heightIndex),
                                 ),
                             )
                         }
@@ -325,6 +333,8 @@ class MediaStoreDataSource(private val context: Context) {
             MediaStore.Video.Media.DURATION,
             MediaStore.Video.Media.SIZE,
             MediaStore.Video.Media.DATE_ADDED,
+            MediaStore.Video.Media.WIDTH,
+            MediaStore.Video.Media.HEIGHT,
         )
 
         private val PHOTO_PROJECTION = arrayOf(

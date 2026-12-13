@@ -47,6 +47,11 @@ class VideoPlayerViewModel @Inject constructor(
     private val neighboursState = MutableStateFlow(Neighbours(previousId = null, nextId = null))
     val neighbours: StateFlow<Neighbours> = neighboursState.asStateFlow()
 
+    private val queueState = MutableStateFlow<List<VideoItem>>(emptyList())
+    val queue: StateFlow<List<VideoItem>> = queueState.asStateFlow()
+
+    private var queueLoaded = false
+
     private val missingState = MutableStateFlow(false)
     val missing: StateFlow<Boolean> = missingState.asStateFlow()
 
@@ -77,6 +82,18 @@ class VideoPlayerViewModel @Inject constructor(
         }
     }
 
+    /** The next few videos in the library, loaded only when the queue sheet is opened. */
+    fun loadQueue() {
+        if (queueLoaded) return
+        queueLoaded = true
+        viewModelScope.launch {
+            val ids = orderedVideoIds(VideoSort.DATE)
+            val index = ids.indexOf(videoId)
+            if (index < 0) return@launch
+            queueState.value = ids.drop(index + 1).take(QUEUE_SIZE).mapNotNull { loadVideo(it) }
+        }
+    }
+
     fun toggleFavourite() {
         viewModelScope.launch { toggleFavourite(videoId) }
     }
@@ -100,5 +117,6 @@ class VideoPlayerViewModel @Inject constructor(
 
     companion object {
         const val ARG_VIDEO_ID = "videoId"
+        private const val QUEUE_SIZE = 12
     }
 }

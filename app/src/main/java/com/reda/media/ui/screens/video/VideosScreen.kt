@@ -85,8 +85,8 @@ fun VideosScreen(
     val summary by countsViewModel.summary.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        // Only the permission is re-checked here; the counts follow MediaStore changes.
         status = MediaPermissions.status(context)
-        countsViewModel.refresh()
     }
 
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
