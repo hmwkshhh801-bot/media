@@ -28,33 +28,32 @@
     <string name="section_recent">الملفات الأخيرة</string>
 
     <string name="empty_videos_title">لا توجد فيديوهات بعد</string>
-    <string name="empty_videos_message">لا توجد فيديوهات على هذا الجهاز. صوّر فيديو أو انسخ ملفًا إلى الهاتف وسيظهر هنا.</string>
+    <string name="empty_videos_message">ستظهر فيديوهاتك هنا.</string>
     <string name="empty_photos_title">لا توجد صور بعد</string>
-    <string name="empty_photos_message">لا توجد صور على هذا الجهاز. الصور التي تلتقطها أو تنسخها ستظهر هنا.</string>
+    <string name="empty_photos_message">ستظهر صورك هنا.</string>
     <string name="empty_music_title">لا توجد أغاني بعد</string>
-    <string name="empty_music_message">ستظهر الأغاني هنا بعد إضافة قسم الموسيقى.</string>
+    <string name="empty_music_message">ستظهر أغانيك هنا.</string>
     <string name="empty_vault_title">الخزنة فارغة</string>
-    <string name="empty_vault_message">لا توجد ملفات مخفية. تبقى محتويات الخزنة منفصلة تمامًا عن الوسائط العامة.</string>
-    <string name="empty_favorites_message">ستظهر الملفات التي تضيفها إلى المفضلة هنا.</string>
-    <string name="empty_recent_message">سيظهر آخر ما شغّلته أو فتحته هنا.</string>
+    <string name="empty_vault_message">الملفات التي تخفيها ستظهر هنا.</string>
+    <string name="empty_favorites_message">الملفات التي تضيفها إلى المفضلة ستظهر هنا.</string>
+    <string name="empty_recent_message">آخر ما شغّلته سيظهر هنا.</string>
 
-    <string name="screen_vault_locked_note">الوصول إلى الخزنة يحتاج رمز الحماية، ويُفعّل في مرحلة حماية الخزنة.</string>
+    <string name="screen_vault_locked_note">الوصول إلى الخزنة يحتاج رمز الحماية.</string>
 
     <string name="settings_title">الإعدادات</string>
     <string name="settings_appearance">المظهر</string>
-    <string name="settings_appearance_hint">اختر الوضع الذي يناسبك. التغيير يُحفظ على هذا الجهاز.</string>
+    <string name="settings_appearance_hint">اختر الوضع الذي يناسبك.</string>
     <string name="theme_system">حسب النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
     <string name="settings_about">معلومات التطبيق</string>
     <string name="settings_version">الإصدار</string>
-    <string name="settings_package">معرّف التطبيق</string>
     <string name="settings_privacy_title">الخصوصية</string>
-    <string name="settings_privacy_body">كل شيء يعمل على هذا الجهاز: لا حساب، ولا سيرفر، ولا رفع للملفات، ولا اتصال بالإنترنت.</string>
-    <string name="settings_offline_badge">يعمل دون إنترنت</string>
+    <string name="settings_privacy_body">ملفاتك تبقى على جهازك. لا حساب ولا رفع، ولا يخرج شيء من هاتفك.</string>
+    <string name="settings_offline_badge">بدون إنترنت</string>
 
     <string name="permission_title">السماح بالوصول إلى الوسائط</string>
-    <string name="permission_message">يحتاج التطبيق إلى قراءة الفيديوهات والصور من هذا الجهاز ليعرضها. لا يُرسل أي شيء إلى الإنترنت.</string>
+    <string name="permission_message">لعرض فيديوهاتك وصورك، يحتاج التطبيق إلى قراءتها من هذا الجهاز.</string>
     <string name="permission_allow">السماح بالوصول</string>
     <string name="permission_settings">فتح إعدادات التطبيق</string>
     <string name="permission_partial_message">أنت سمحت لبعض الصور والفيديوهات فقط.</string>

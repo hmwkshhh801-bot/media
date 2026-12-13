@@ -24,33 +24,32 @@
     <string name="section_recent">Recent files</string>
 
     <string name="empty_videos_title">No videos yet</string>
-    <string name="empty_videos_message">There are no videos on this device. Record one or copy a file to the phone and it appears here.</string>
+    <string name="empty_videos_message">Your videos will appear here.</string>
     <string name="empty_photos_title">No photos yet</string>
-    <string name="empty_photos_message">There are no photos on this device. The ones you take or copy appear here.</string>
+    <string name="empty_photos_message">Your photos will appear here.</string>
     <string name="empty_music_title">No songs yet</string>
-    <string name="empty_music_message">Songs will appear here once the music section is added.</string>
+    <string name="empty_music_message">Your songs will appear here.</string>
     <string name="empty_vault_title">The vault is empty</string>
-    <string name="empty_vault_message">No hidden files. The vault stays completely separate from public media.</string>
-    <string name="empty_favorites_message">The files you mark as favourite appear here.</string>
-    <string name="empty_recent_message">The last files you played or opened appear here.</string>
+    <string name="empty_vault_message">The files you hide will appear here.</string>
+    <string name="empty_favorites_message">The files you mark as favourite will appear here.</string>
+    <string name="empty_recent_message">The last things you played will appear here.</string>
 
-    <string name="screen_vault_locked_note">Opening the vault needs its passcode, which arrives with the vault protection phase.</string>
+    <string name="screen_vault_locked_note">Opening the vault needs its passcode.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_hint">Pick the mode that suits you. The choice is saved on this device.</string>
+    <string name="settings_appearance_hint">Pick the mode that suits you.</string>
     <string name="theme_system">Follow system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="settings_about">App information</string>
     <string name="settings_version">Version</string>
-    <string name="settings_package">Package name</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_body">Everything runs on this device: no account, no server, no uploads, no internet connection.</string>
+    <string name="settings_privacy_body">Your files stay on your phone. No account, no uploads, nothing leaves your device.</string>
     <string name="settings_offline_badge">Works offline</string>
 
     <string name="permission_title">Allow access to your media</string>
-    <string name="permission_message">The app needs to read videos and photos from this device to show them. Nothing is sent to the internet.</string>
+    <string name="permission_message">To show your videos and photos, the app needs to read them from this device.</string>
     <string name="permission_allow">Allow access</string>
     <string name="permission_settings">Open app settings</string>
     <string name="permission_partial_message">You allowed only some photos and videos.</string>

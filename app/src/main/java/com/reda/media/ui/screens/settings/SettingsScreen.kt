@@ -77,8 +77,6 @@ fun SettingsScreen(
         item {
             SettingsGroup(title = stringResource(R.string.settings_about)) {
                 InfoRow(label = stringResource(R.string.settings_version), value = BuildConfig.VERSION_NAME)
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                InfoRow(label = stringResource(R.string.settings_package), value = BuildConfig.APPLICATION_ID)
             }
         }
 
