@@ -1,0 +1,8 @@
+// Root build file. Plugins are declared here once and applied inside :app.
+// AGP 9 has built-in Kotlin support, so there is no org.jetbrains.kotlin.android plugin.
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.hilt) apply false
+}

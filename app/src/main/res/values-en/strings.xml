@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Media</string>
+    <string name="app_tagline">Player and private vault</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_videos">Videos</string>
+    <string name="nav_photos">Photos</string>
+    <string name="nav_music">Music</string>
+    <string name="nav_vault">Vault</string>
+
+    <string name="action_back">Back</string>
+
+    <string name="home_stats_title">File counts</string>
+    <string name="stat_videos">Videos</string>
+    <string name="stat_photos">Photos</string>
+    <string name="stat_music">Songs</string>
+    <string name="stat_vault">Hidden files</string>
+
+    <string name="section_videos">Videos</string>
+    <string name="section_photos">Photos</string>
+    <string name="section_music">Music</string>
+    <string name="section_vault">Private Vault</string>
+    <string name="section_favorites">Favorites</string>
+    <string name="section_recent">Recent Files</string>
+
+    <string name="empty_videos_title">No videos yet</string>
+    <string name="empty_videos_message">Videos will appear here once the video section is added in the next phase.</string>
+    <string name="empty_photos_title">No photos yet</string>
+    <string name="empty_photos_message">Photos will appear here once the photo section is added.</string>
+    <string name="empty_music_title">No songs yet</string>
+    <string name="empty_music_message">Songs will appear here once the music section is added.</string>
+    <string name="empty_vault_title">The vault is empty</string>
+    <string name="empty_vault_message">No hidden files. Vault contents stay completely separate from public media.</string>
+    <string name="empty_favorites_message">Files you mark as favorite will appear here.</string>
+    <string name="empty_recent_message">What you played or opened last will appear here.</string>
+
+    <string name="screen_vault_locked_note">Opening the vault needs its passcode, which arrives with the vault protection phase.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_hint">Pick the mode that suits you. The change is saved on this device.</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_about">App info</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_package">Application ID</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_body">Everything runs on this device: no account, no server, no uploads, no internet connection.</string>
+    <string name="settings_offline_badge">Works offline</string>
+
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+
+    <string name="cd_settings">Open settings</string>
+</resources>

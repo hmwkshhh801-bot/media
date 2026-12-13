@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Arabic is the default locale: every key here is also the fallback for any
+    language that is not English. English lives in res/values-en/strings.xml.
+-->
+<resources>
+    <string name="app_name">Media</string>
+    <string name="app_tagline">مشغل الوسائط والخزنة الخاصة</string>
+
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_videos">الفيديو</string>
+    <string name="nav_photos">الصور</string>
+    <string name="nav_music">الموسيقى</string>
+    <string name="nav_vault">الخزنة</string>
+
+    <string name="action_back">رجوع</string>
+
+    <string name="home_stats_title">إحصائيات الملفات</string>
+    <string name="stat_videos">فيديو</string>
+    <string name="stat_photos">صورة</string>
+    <string name="stat_music">أغنية</string>
+    <string name="stat_vault">ملف مخفي</string>
+
+    <string name="section_videos">الفيديوهات</string>
+    <string name="section_photos">الصور</string>
+    <string name="section_music">الموسيقى</string>
+    <string name="section_vault">الخزنة الخاصة</string>
+    <string name="section_favorites">المفضلة</string>
+    <string name="section_recent">الملفات الأخيرة</string>
+
+    <string name="empty_videos_title">لا توجد فيديوهات بعد</string>
+    <string name="empty_videos_message">ستظهر الفيديوهات هنا بعد إضافة قسم الفيديو في المرحلة القادمة.</string>
+    <string name="empty_photos_title">لا توجد صور بعد</string>
+    <string name="empty_photos_message">ستظهر الصور هنا بعد إضافة قسم الصور.</string>
+    <string name="empty_music_title">لا توجد أغاني بعد</string>
+    <string name="empty_music_message">ستظهر الأغاني هنا بعد إضافة قسم الموسيقى.</string>
+    <string name="empty_vault_title">الخزنة فارغة</string>
+    <string name="empty_vault_message">لا توجد ملفات مخفية. تبقى محتويات الخزنة منفصلة تمامًا عن الوسائط العامة.</string>
+    <string name="empty_favorites_message">ستظهر الملفات التي تضيفها إلى المفضلة هنا.</string>
+    <string name="empty_recent_message">سيظهر آخر ما شغّلته أو فتحته هنا.</string>
+
+    <string name="screen_vault_locked_note">الوصول إلى الخزنة يحتاج رمز الحماية، ويُفعّل في مرحلة حماية الخزنة.</string>
+
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_appearance_hint">اختر الوضع الذي يناسبك. التغيير يُحفظ على هذا الجهاز.</string>
+    <string name="theme_system">حسب النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_about">معلومات التطبيق</string>
+    <string name="settings_version">الإصدار</string>
+    <string name="settings_package">معرّف التطبيق</string>
+    <string name="settings_privacy_title">الخصوصية</string>
+    <string name="settings_privacy_body">كل شيء يعمل على هذا الجهاز: لا حساب، ولا سيرفر، ولا رفع للملفات، ولا اتصال بالإنترنت.</string>
+    <string name="settings_offline_badge">يعمل دون إنترنت</string>
+
+    <string name="error_unknown">حدث خطأ غير متوقع. حاول مرة أخرى.</string>
+
+    <string name="cd_settings">فتح الإعدادات</string>
+</resources>
