@@ -206,6 +206,7 @@ fun MusicScreen(
     }
 
     LaunchedEffect(controller) {
+        var lastPositionWrite = 0L
         while (true) {
             controller?.let { player ->
                 if (player.isPlaying) {
@@ -213,7 +214,12 @@ fun MusicScreen(
                     positionMs = player.currentPosition.coerceAtMost(
                         if (durationMs > 0) durationMs else player.currentPosition,
                     )
-                    viewModel.prefs.lastPositionMs = player.currentPosition
+                    // Written every few seconds, not every tick: this is a disk write.
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastPositionWrite > 5_000L) {
+                        lastPositionWrite = now
+                        viewModel.prefs.lastPositionMs = player.currentPosition
+                    }
                 }
             }
             delay(500)
@@ -342,7 +348,7 @@ fun MusicScreen(
         return
     }
 
-    val visible = viewModel.visibleSongs()
+    val visible by viewModel.visibleSongs.collectAsStateWithLifecycle()
     val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
 
     Column(

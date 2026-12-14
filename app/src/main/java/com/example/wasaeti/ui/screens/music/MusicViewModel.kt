@@ -98,31 +98,53 @@ class MusicViewModel @Inject constructor(
         sortState.value = value
     }
 
-    fun visibleSongs(): List<Song> {
-        val needle = queryState.value.trim()
-        val inPlaylist = activePlaylistState.value?.let { id ->
-            playlists.value.firstOrNull { it.id == id }?.songIds
-        }
-        val base = if (inPlaylist != null) {
-            songsState.value.filter { inPlaylist.contains(it.id) }
-        } else {
-            songsState.value
-        }
-        val filtered = if (needle.isEmpty()) {
-            base
-        } else {
-            base.filter {
-                it.title.contains(needle, ignoreCase = true) ||
-                    it.artist.contains(needle, ignoreCase = true) ||
-                    it.album.contains(needle, ignoreCase = true)
+    /**
+     * The list the screen shows, computed once per change instead of on every
+     * recomposition. It used to be a plain function called from inside composition, so the
+     * whole library was filtered, lowercased and sorted again twice a second while he was
+     * only listening - which is the music lag he reported.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val visibleSongs: StateFlow<List<Song>> =
+        kotlinx.coroutines.flow.combine(
+            songsState,
+            queryState,
+            activePlaylistState,
+            playlists,
+            sortState,
+        ) { songs, query, activePlaylist, allPlaylists, sort ->
+            val needle = query.trim()
+            val inPlaylist = activePlaylist?.let { id ->
+                allPlaylists.firstOrNull { it.id == id }?.songIds
+            }
+            val base = if (inPlaylist != null) {
+                songs.filter { inPlaylist.contains(it.id) }
+            } else {
+                songs
+            }
+            val filtered = if (needle.isEmpty()) {
+                base
+            } else {
+                base.filter {
+                    it.title.contains(needle, ignoreCase = true) ||
+                        it.artist.contains(needle, ignoreCase = true) ||
+                        it.album.contains(needle, ignoreCase = true)
+                }
+            }
+            when (sort) {
+                // The comparison itself ignores case, so no lowercase copy is made.
+                MusicSort.NAME -> filtered.sortedWith(
+                    compareBy(String.CASE_INSENSITIVE_ORDER) { song -> song.title },
+                )
+                MusicSort.DATE -> filtered.sortedByDescending { it.dateAddedSeconds }
+                MusicSort.DURATION -> filtered.sortedByDescending { it.durationMs }
             }
         }
-        return when (sortState.value) {
-            MusicSort.NAME -> filtered.sortedBy { it.title.lowercase() }
-            MusicSort.DATE -> filtered.sortedByDescending { it.dateAddedSeconds }
-            MusicSort.DURATION -> filtered.sortedByDescending { it.durationMs }
-        }
-    }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = emptyList(),
+            )
 }
 
 /** How the song list is ordered. */
