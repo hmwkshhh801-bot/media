@@ -9,9 +9,9 @@ import android.provider.MediaStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 /**
  * Tells the grids when the phone's media library changed, so a photo or a video added or
@@ -22,16 +22,18 @@ class MediaChangeNotifier @Inject constructor(
     @param:ApplicationContext context: Context,
 ) {
 
-    private val counter = MutableStateFlow(0L)
-    val changes: StateFlow<Long> = counter.asStateFlow()
+    private val context = context
 
-    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-        override fun onChange(selfChange: Boolean, uri: Uri?) {
-            counter.value = counter.value + 1L
+    /**
+     * Nothing is registered until a screen actually listens, so the app's startup does
+     * no work here and cannot fail because of it.
+     */
+    val changes: Flow<Long> = callbackFlow {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean, uri: Uri?) {
+                trySend(++counter)
+            }
         }
-    }
-
-    init {
         runCatching {
             context.contentResolver.registerContentObserver(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
@@ -44,5 +46,10 @@ class MediaChangeNotifier @Inject constructor(
                 observer,
             )
         }
+        awaitClose {
+            runCatching { context.contentResolver.unregisterContentObserver(observer) }
+        }
     }
+
+    private var counter = 0L
 }

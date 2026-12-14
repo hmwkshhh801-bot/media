@@ -3,9 +3,12 @@ package com.reda.media
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 
-/**
- * Application entry point. Hilt builds the dependency graph from here, so every
- * screen and view model in the app receives its dependencies instead of creating them.
- */
+/** The application. It installs the crash log before anything else can fail. */
 @HiltAndroidApp
-class MediaApplication : Application()
+class MediaApplication : Application() {
+
+    override fun onCreate() {
+        CrashLogger.install(this)
+        super.onCreate()
+    }
+}

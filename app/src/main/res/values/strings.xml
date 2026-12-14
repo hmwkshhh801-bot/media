@@ -233,4 +233,7 @@
     <string name="vault_importing_file">جاري نقل %1$s — %2$d%%</string>
     <string name="settings_change_lock">تغيير قفل الخزنة</string>
     <string name="settings_change_lock_hint">نمط أو أرقام، بعد إدخال القفل الحالي</string>
+    <string name="crash_title">التطبيق قفل المرة اللي فاتت</string>
+    <string name="crash_body">ده تفاصيل العطل، ولو بعتّهولي أقدر أصلحه بالظبط.</string>
+    <string name="crash_share">إرسال التفاصيل</string>
 </resources>

@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reda.media.ui.MediaApp
@@ -28,25 +30,56 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            // The media notification needs this on Android 13 and later, otherwise
-            // playback continues but its controls stay hidden.
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
-                val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                    contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-                ) { }
-                androidx.compose.runtime.LaunchedEffect(Unit) {
-                    val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-                        this@MainActivity,
-                        android.Manifest.permission.POST_NOTIFICATIONS,
-                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    if (!granted) {
-                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
-            }
-
             val appViewModel: AppViewModel = hiltViewModel()
             val appearance by appViewModel.appearance.collectAsStateWithLifecycle()
+
+            var lastCrash by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf(CrashLogger.lastCrash(this@MainActivity))
+            }
+            if (lastCrash != null) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = {
+                        CrashLogger.clear(this@MainActivity)
+                        lastCrash = null
+                    },
+                    title = { androidx.compose.material3.Text(text = getString(R.string.crash_title)) },
+                    text = {
+                        androidx.compose.foundation.layout.Column(
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                        ) {
+                            androidx.compose.material3.Text(
+                                text = getString(R.string.crash_body),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                            )
+                            androidx.compose.material3.Text(
+                                text = lastCrash.orEmpty().take(1200),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            val share = android.content.Intent(android.content.Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(android.content.Intent.EXTRA_TEXT, lastCrash)
+                            runCatching {
+                                startActivity(
+                                    android.content.Intent.createChooser(
+                                        share,
+                                        getString(R.string.crash_share),
+                                    ),
+                                )
+                            }
+                        }) { androidx.compose.material3.Text(text = getString(R.string.crash_share)) }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            CrashLogger.clear(this@MainActivity)
+                            lastCrash = null
+                        }) { androidx.compose.material3.Text(text = getString(R.string.close)) }
+                    },
+                )
+            }
 
             MediaTheme(appearance = appearance) {
                 Surface(

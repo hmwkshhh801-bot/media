@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -35,6 +36,7 @@ class PhotosViewModel @Inject constructor(
 
     /** Ticks whenever the phone's library changes, so the grid can refresh itself. */
     val mediaChanges: StateFlow<Long> = mediaChanges.changes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     private val sortState = MutableStateFlow(PhotoSort.DATE)
     private val albumState = MutableStateFlow<String?>(null)
@@ -48,6 +50,8 @@ class PhotosViewModel @Inject constructor(
     val photos: Flow<PagingData<PhotoItem>> =
         combine(sortState, albumState) { sort, album -> sort to album }
             .flatMapLatest { (sort, album) -> observePhotos(sort, album) }
+            // A failing media query shows an empty grid instead of taking the app down.
+            .catch { emit(PagingData.empty()) }
             .cachedIn(viewModelScope)
 
     val favourites: StateFlow<Set<Long>> = observeFavourites()

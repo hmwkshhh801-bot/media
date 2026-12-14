@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 
@@ -33,6 +34,7 @@ class VideosViewModel @Inject constructor(
 
     /** Ticks whenever the phone's library changes, so the grid can refresh itself. */
     val mediaChanges: StateFlow<Long> = mediaChanges.changes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     private val sortState = MutableStateFlow(VideoSort.DATE)
     val sortOrder: StateFlow<VideoSort> = sortState.asStateFlow()
@@ -45,6 +47,8 @@ class VideosViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     val videos: Flow<PagingData<VideoItem>> = sortState
         .flatMapLatest { sort -> observeVideos(sort) }
+        // A failing media query shows an empty grid instead of taking the app down.
+        .catch { emit(PagingData.empty()) }
         .cachedIn(viewModelScope)
 
     val favourites: StateFlow<Set<Long>> = observeFavourites()
