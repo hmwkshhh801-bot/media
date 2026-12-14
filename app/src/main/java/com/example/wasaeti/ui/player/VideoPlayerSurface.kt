@@ -108,6 +108,14 @@ fun VideoPlayerSurface(
     DisposableEffect(Unit) {
         onDispose { previewLoader?.release() }
     }
+
+    // Brightness belongs to the screen while the player is open and to the phone after it:
+    // the window value is set here and put back to the system default on the way out.
+    var brightness by remember { mutableFloatStateOf(readBrightnessValue(context)) }
+    var volume by remember { mutableFloatStateOf(readVolumeValue(context)) }
+    DisposableEffect(Unit) {
+        onDispose { restoreBrightness(context) }
+    }
     var error by remember { mutableStateOf(false) }
     var aspect by remember { mutableStateOf(PlayerAspect.FIT_H) }
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
@@ -263,6 +271,16 @@ fun VideoPlayerSurface(
                 locked = locked,
                 positionMs = positionMs,
                 durationMs = durationMs,
+                brightness = brightness,
+                volume = volume,
+                onBrightness = { value ->
+                    brightness = value
+                    writeBrightnessValue(context, value)
+                },
+                onVolume = { value ->
+                    volume = value
+                    writeVolumeValue(context, value)
+                },
                 scrubPreview = dragPosition?.let { ScrubPreview(previewFrame, it.toLong()) },
                 dragging = dragPosition != null,
                 speed = speed,
@@ -484,6 +502,37 @@ private fun readBrightnessValue(context: Context): Float {
     val activity = context as? Activity ?: return 0.5f
     val value = activity.window?.attributes?.screenBrightness ?: -1f
     return if (value < 0f) 0.5f else value.coerceIn(0.01f, 1f)
+}
+
+/** Back to the phone's own setting, so leaving the player does not leave it dimmed. */
+private fun restoreBrightness(context: Context) {
+    val activity = context as? Activity ?: return
+    runCatching {
+        val attributes = activity.window.attributes
+        attributes.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        activity.window.attributes = attributes
+    }
+}
+
+private fun readVolumeValue(context: Context): Float {
+    val manager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+        ?: return 0.5f
+    val max = manager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+    return (manager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / max)
+        .coerceIn(0f, 1f)
+}
+
+private fun writeVolumeValue(context: Context, value: Float) {
+    val manager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+        ?: return
+    val max = manager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+    runCatching {
+        manager.setStreamVolume(
+            android.media.AudioManager.STREAM_MUSIC,
+            (value.coerceIn(0f, 1f) * max).toInt(),
+            0,
+        )
+    }
 }
 
 private fun writeBrightnessValue(context: Context, value: Float) {

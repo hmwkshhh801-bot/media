@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.displayCutout
@@ -161,6 +163,10 @@ fun ProPlayerControls(
     onFullscreen: () -> Unit,
     onPip: (() -> Unit)?,
     onFloat: () -> Unit,
+    brightness: Float,
+    volume: Float,
+    onBrightness: (Float) -> Unit,
+    onVolume: (Float) -> Unit,
     onSeekStart: () -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
@@ -326,12 +332,36 @@ fun ProPlayerControls(
             )
         }
 
-        // Right edge: rotation, fullscreen, the system picture-in-picture window and the
-        // floating window that stays over other apps.
+        // Right edge, first: the two sliders the reference puts over the picture. Both are
+        // wired to the real thing - brightness writes the window's own brightness and is put
+        // back when the player closes, volume moves the music stream.
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 6.dp),
+                .padding(end = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            VerticalLevel(
+                value = brightness,
+                description = stringResource(R.string.player_brightness),
+                icon = Icons.Filled.WbSunny,
+                onChange = onBrightness,
+            )
+            VerticalLevel(
+                value = volume,
+                description = stringResource(R.string.player_volume),
+                icon = Icons.Filled.VolumeUp,
+                onChange = onVolume,
+            )
+        }
+
+        // Right edge, below the sliders: rotation, fullscreen, the system picture-in-picture
+        // window and the floating window that stays over other apps.
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 6.dp, bottom = 96.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -724,6 +754,50 @@ fun SheetOption(
             .clickable(onClick = onClick)
             .padding(vertical = 9.dp, horizontal = 6.dp),
     )
+}
+
+/**
+ * A short vertical slider with its icon under it, drawn over the picture. Dragging up
+ * raises the level; the value is read from the real system on the way in.
+ */
+@Composable
+private fun VerticalLevel(
+    value: Float,
+    description: String,
+    icon: ImageVector,
+    onChange: (Float) -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .width(30.dp)
+                .height(112.dp)
+                .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(50))
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures { change, _ ->
+                        change.consume()
+                        val fraction = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
+                        onChange(fraction.coerceIn(0.01f, 1f))
+                    }
+                },
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(value.coerceIn(0f, 1f))
+                    .background(PlayerAccent.copy(alpha = 0.55f), RoundedCornerShape(50)),
+            )
+        }
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = Color.White,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .size(18.dp),
+        )
+    }
 }
 
 /** A horizontal slider with an icon on its end, used for volume and brightness. */
