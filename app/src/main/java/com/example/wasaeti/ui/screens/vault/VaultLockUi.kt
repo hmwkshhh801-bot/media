@@ -74,10 +74,14 @@ fun LockModeSwitch(mode: LockMode, onChange: (LockMode) -> Unit) {
 fun PatternLock(
     onComplete: (String) -> Unit,
     modifier: Modifier = Modifier,
+    accentColor: Color? = null,
+    idleColor: Color? = null,
 ) {
     val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
-    val accent = MaterialTheme.colorScheme.primary
-    val idle = MaterialTheme.colorScheme.onSurfaceVariant
+    // The lock screens draw the pad on the dark glass with the reference's purple, so those
+    // colours come in from there; everywhere else keeps the theme's own.
+    val accent = accentColor ?: MaterialTheme.colorScheme.primary
+    val idle = idleColor ?: MaterialTheme.colorScheme.onSurfaceVariant
     val selected = remember { mutableStateListOf<Int>() }
     val pointer = remember { mutableStateOf<Offset?>(null) }
     val chosen = remember { BooleanArray(9) }
