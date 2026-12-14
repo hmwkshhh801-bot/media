@@ -373,7 +373,14 @@ fun ChangeLockDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     PatternLock(
-                        onComplete = { pattern -> current = pattern },
+                        onComplete = { pattern ->
+                            current = pattern
+                            // The pattern is drawn, not typed, so the pad has nothing to do
+                            // with the first box. Without this the digits went into the
+                            // finished pattern box and the new password never moved - which
+                            // is the "the password does not respond" he reported.
+                            activeField = 1
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
@@ -389,6 +396,8 @@ fun ChangeLockDialog(
                     newSecret = ""
                     confirmation = ""
                     patternStage = 0
+                    // Typing goes to the new password as soon as the current lock is settled.
+                    activeField = if (currentMode == LockMode.PATTERN) 1 else 0
                 })
                 if (newMode == LockMode.PATTERN) {
                     Text(
