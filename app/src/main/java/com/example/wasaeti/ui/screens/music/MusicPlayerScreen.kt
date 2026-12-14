@@ -126,6 +126,7 @@ fun MusicPlayerScreen(
     val playlistStore = remember { com.example.wasaeti.data.music.PlaylistStore(context) }
     val playlists by playlistStore.playlists.collectAsStateWithLifecycle(initialValue = emptyList())
     var showPlaylists by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     var favourite by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
@@ -235,8 +236,32 @@ fun MusicPlayerScreen(
                     textAlign = TextAlign.Center,
                 )
                 Icon(Icons.Filled.Headphones, contentDescription = null, tint = Gold)
-                IconButton(onClick = { }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.player_menu), tint = Gold)
+                // The three dots used to do nothing. It now opens the same two actions the
+                // song list offers: add to a playlist, and the favourite toggle.
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.player_menu), tint = Gold)
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                    ) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(stringResource(R.string.music_add_to_playlist)) },
+                            onClick = {
+                                menuOpen = false
+                                showPlaylists = true
+                            },
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(stringResource(if (favourite) R.string.music_remove_favourite else R.string.music_add_favourite)) },
+                            onClick = {
+                                menuOpen = false
+                                val id = controller?.currentMediaItem?.mediaId?.toLongOrNull()
+                                if (id != null) favourite = prefs.toggleFavourite(id).contains(id)
+                            },
+                        )
+                    }
                 }
             }
 
