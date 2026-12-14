@@ -70,6 +70,7 @@ import com.reda.media.ui.theme.resolveDark
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
+    onOpenAppearance: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
@@ -86,93 +87,36 @@ fun SettingsScreen(
     ) {
         item {
             SettingsGroup(title = stringResource(R.string.settings_appearance)) {
-                Column(modifier = Modifier.selectableGroup()) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
-                        if (index > 0) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                        }
-                        ThemeModeRow(
-                            mode = mode,
-                            selected = mode == appearance.mode,
-                            onSelect = { viewModel.onThemeModeSelected(mode) },
-                        )
-                    }
-                }
-                Text(
-                    text = stringResource(R.string.settings_appearance_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                )
-            }
-        }
-
-        item {
-            SettingsGroup(title = stringResource(R.string.settings_theme_title)) {
-                Column(
-                    modifier = Modifier.padding(vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenAppearance() }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ThemePreviewCard(
-                        appearance = appearance,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-
-                    SwatchRow(
-                        title = stringResource(R.string.settings_theme_palette),
-                        items = ThemePalette.entries,
-                        selected = appearance.palette,
-                        color = { palette ->
-                            palette.previewColor(appearance.resolveDark(isSystemInDarkTheme()))
-                        },
-                        label = { palette -> stringResource(palette.labelRes) },
-                        onSelect = viewModel::onPaletteSelected,
-                    )
-
-                    SwatchRow(
-                        title = stringResource(R.string.settings_theme_accent),
-                        items = AccentTone.entries,
-                        selected = appearance.accent,
-                        color = { tone ->
-                            tone.previewColor(
-                                dark = appearance.resolveDark(isSystemInDarkTheme()),
-                                palette = appearance.palette,
-                            )
-                        },
-                        label = { tone -> stringResource(tone.labelRes) },
-                        onSelect = viewModel::onAccentSelected,
-                    )
-
-                    SwatchRow(
-                        title = stringResource(R.string.settings_theme_background),
-                        items = BackgroundTone.entries,
-                        selected = appearance.background,
-                        color = { tone ->
-                            tone.previewColor(
-                                dark = appearance.resolveDark(isSystemInDarkTheme()),
-                                palette = appearance.palette,
-                            )
-                        },
-                        label = { tone -> stringResource(tone.labelRes) },
-                        onSelect = viewModel::onBackgroundSelected,
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.settings_theme_auto_saved),
+                            text = stringResource(R.string.settings_appearance_change),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(appearance.palette.labelRes) + " · " +
+                                when (appearance.mode) {
+                                    ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+                                    ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+                                    ThemeMode.DARK -> stringResource(R.string.theme_dark)
+                                },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.padding(top = 2.dp),
                         )
-                        TextButton(onClick = viewModel::onResetAppearance) {
-                            Text(text = stringResource(R.string.settings_theme_reset))
-                        }
                     }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -380,18 +324,11 @@ fun SettingsScreen(
                         tint = LocalMediaColors.current.success,
                         modifier = Modifier.size(22.dp),
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = stringResource(R.string.settings_offline_badge),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_privacy_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.settings_privacy_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
         }
@@ -400,7 +337,7 @@ fun SettingsScreen(
 
 /** A small sample of the app drawn with the chosen colours, before anything else changes. */
 @Composable
-private fun ThemePreviewCard(
+internal fun ThemePreviewCard(
     appearance: AppAppearance,
     modifier: Modifier = Modifier,
 ) {
@@ -461,7 +398,7 @@ private fun ThemePreviewCard(
 
 /** One row of colour choices with a label under each one. */
 @Composable
-private fun <T> SwatchRow(
+internal fun <T> SwatchRow(
     title: String,
     items: List<T>,
     selected: T,
@@ -523,7 +460,7 @@ private fun <T> SwatchRow(
 }
 
 @Composable
-private fun SettingsGroup(
+internal fun SettingsGroup(
     title: String,
     content: @Composable () -> Unit,
 ) {
@@ -545,7 +482,7 @@ private fun SettingsGroup(
 }
 
 @Composable
-private fun ThemeModeRow(
+internal fun ThemeModeRow(
     mode: ThemeMode,
     selected: Boolean,
     onSelect: () -> Unit,
@@ -577,7 +514,7 @@ private fun ThemeModeRow(
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+internal fun InfoRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

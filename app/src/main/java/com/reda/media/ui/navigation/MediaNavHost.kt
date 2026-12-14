@@ -11,6 +11,7 @@ import androidx.navigation.navArgument
 import com.reda.media.ui.screens.gallery.PhotoViewerScreen
 import com.reda.media.ui.screens.gallery.PhotosScreen
 import com.reda.media.ui.screens.music.MusicScreen
+import com.reda.media.ui.screens.settings.AppearanceScreen
 import com.reda.media.ui.screens.settings.SettingsScreen
 import com.reda.media.ui.screens.vault.VaultPhotoScreen
 import com.reda.media.ui.screens.vault.VaultPlayerScreen
@@ -71,7 +72,10 @@ fun MediaNavHost(
         }
         composable(route = Routes.SETTINGS) {
             // The app bar in MediaApp owns the back arrow for this route.
-            SettingsScreen()
+            SettingsScreen(onOpenAppearance = { navController.navigate(Routes.APPEARANCE) })
+        }
+        composable(route = Routes.APPEARANCE) {
+            AppearanceScreen()
         }
         composable(
             route = Routes.PLAYER,
@@ -108,6 +112,7 @@ fun MediaNavHost(
 /** Routes that are not in the bottom bar, plus the helpers that build their arguments. */
 object Routes {
     const val SETTINGS = "settings"
+    const val APPEARANCE = "appearance"
 
     const val ARG_VIDEO_ID = "videoId"
     const val ARG_ID = "id"

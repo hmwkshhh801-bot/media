@@ -49,7 +49,7 @@
     <string name="settings_about">معلومات التطبيق</string>
     <string name="settings_version">الإصدار</string>
     <string name="settings_privacy_title">الخصوصية</string>
-    <string name="settings_privacy_body">ملفاتك تبقى على جهازك. لا حساب ولا رفع، ولا يخرج شيء من هاتفك.</string>
+    <string name="settings_privacy_body">معلوماتك كلها آمنة، وخصوصيتك محفوظة، ولا يطّلع عليها أي شخص غيرك.</string>
     <string name="settings_offline_badge">بدون إنترنت</string>
 
     <string name="permission_title">السماح بالوصول إلى الوسائط</string>
@@ -241,4 +241,5 @@
     <string name="settings_crash_none">مفيش أعطال مسجّلة</string>
     <string name="settings_crash_present">فيه عطل مسجّل، اضغط للعرض والإرسال</string>
     <string name="settings_crash_clear">مسح السجل</string>
+    <string name="settings_appearance_change">تغيير مظهر التطبيق</string>
 </resources>

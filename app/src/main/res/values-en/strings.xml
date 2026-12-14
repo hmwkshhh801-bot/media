@@ -45,7 +45,7 @@
     <string name="settings_about">App information</string>
     <string name="settings_version">Version</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_body">Your files stay on your phone. No account, no uploads, nothing leaves your device.</string>
+    <string name="settings_privacy_body">Your information is safe, your privacy is kept, and nobody else sees it.</string>
     <string name="settings_offline_badge">Works offline</string>
 
     <string name="permission_title">Allow access to your media</string>
@@ -237,4 +237,5 @@
     <string name="settings_crash_none">No crashes recorded</string>
     <string name="settings_crash_present">A crash is recorded, tap to see and send it</string>
     <string name="settings_crash_clear">Clear the log</string>
+    <string name="settings_appearance_change">Change the app appearance</string>
 </resources>
