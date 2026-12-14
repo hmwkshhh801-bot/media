@@ -170,6 +170,7 @@ fun ProPlayerControls(
     // the light theme, which left the play, rewind and forward buttons invisible on the
     // dark circles behind them.
     val chrome = Color.White
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     // Over a video the bars are always dark and see-through, never the theme's background:
     // in the light theme that was a pale band across the picture.
     val chromeBack = Color.Black.copy(alpha = 0.35f)
@@ -412,7 +413,10 @@ fun ProPlayerControls(
                     modifier = Modifier
                         .size(44.dp)
                         .background(Color(0xFF7C3AED), CircleShape)
-                        .clickable(onClick = onLock),
+                        .clickable {
+                            haptics.tick()
+                            onLock()
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -433,7 +437,10 @@ fun ProPlayerControls(
                     modifier = Modifier
                         .size(64.dp)
                         .background(Color(0xFF7C3AED), CircleShape)
-                        .clickable(onClick = onTogglePlay),
+                        .clickable {
+                            haptics.tick()
+                            onTogglePlay()
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

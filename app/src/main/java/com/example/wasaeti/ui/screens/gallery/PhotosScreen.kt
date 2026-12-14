@@ -426,14 +426,19 @@ private fun PhotoGrid(
                 val loaded = photos[index]
                 if (loaded != null) {
                     LaunchedEffect(loaded.id) { onRegister(loaded.id, loaded.uri) }
+                    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
                     PhotoCell(
                         photo = loaded,
                         isFavourite = favourites.contains(loaded.id),
                         selected = selected.contains(loaded.id),
                         onClick = {
+                            haptics.tick()
                             if (selected.isNotEmpty()) onToggle(loaded.id) else onOpenPhoto(album, loaded.id)
                         },
-                        onLongClick = { onToggle(loaded.id) },
+                        onLongClick = {
+                            haptics.longPress()
+                            onToggle(loaded.id)
+                        },
                     )
                 }
             }
