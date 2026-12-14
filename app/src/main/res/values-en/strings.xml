@@ -350,4 +350,6 @@
     <string name="settings_haptics">Haptics</string>
     <string name="settings_haptics_title">A light buzz on touch</string>
     <string name="settings_haptics_body">The short feedback the phone itself uses. If haptics are off on the phone, they stay off.</string>
+    <string name="music_add_favourite">Add to favourites</string>
+    <string name="music_remove_favourite">Remove from favourites</string>
 </resources>

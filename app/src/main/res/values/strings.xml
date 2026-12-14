@@ -354,4 +354,6 @@
     <string name="settings_haptics">الاهتزاز</string>
     <string name="settings_haptics_title">اهتزاز خفيف عند اللمس</string>
     <string name="settings_haptics_body">نفس اهتزاز الجوال، خفيف وقصير. لو الاهتزاز متوقف في إعدادات الجوال، يفضل متوقف.</string>
+    <string name="music_add_favourite">أضف إلى المفضلة</string>
+    <string name="music_remove_favourite">شيله من المفضلة</string>
 </resources>
