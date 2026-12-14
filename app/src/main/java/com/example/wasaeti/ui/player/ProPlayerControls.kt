@@ -253,21 +253,21 @@ fun ProPlayerControls(
             return@Box
         }
 
-        // Top edge: back, title, then the menu, playlist and quality buttons.
+        // Top row, as his reference has it: the back chevron and the file name on the
+        // start side, then the quality chip, the ratio chip and the gear on the far side.
+        // A chip only appears when it has a true value for this file.
         Row(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .background(chromeBack)
                 .padding(horizontal = 6.dp, vertical = 4.dp)
-                // The row used to sit flush against the very top edge, where a thumb cannot
-                // reach it. This keeps every control clear of the screen edge.
                 .padding(top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
                     tint = chrome,
                 )
@@ -280,26 +280,31 @@ fun ProPlayerControls(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-        // The left side carries the two sliders from his render and nothing else: the
-        // brightness and volume discs that used to sit here are gone.
+            if (resolutionLabel.isNotEmpty()) {
+                ChromeChip(text = resolutionLabel, onClick = onQuality)
+            }
+            ChromeChip(text = aspectText(aspect), onClick = onAspect)
+            IconButton(onClick = onMenu) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.player_settings),
+                    tint = chrome,
+                )
+            }
+        }
+
+        // The brightness slider sits on the picture's own edge, as in the reference.
         Column(
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 8.dp),
+                .align(Alignment.CenterEnd)
+                .padding(end = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             VerticalLevel(
                 value = brightness,
                 description = stringResource(R.string.player_brightness),
                 icon = Icons.Filled.WbSunny,
                 onChange = onBrightness,
-            )
-            VerticalLevel(
-                value = volume,
-                description = stringResource(R.string.player_volume),
-                icon = Icons.Filled.VolumeUp,
-                onChange = onVolume,
             )
         }
 
@@ -346,137 +351,117 @@ fun ProPlayerControls(
                 androidx.compose.ui.platform.LocalLayoutDirection provides
                     androidx.compose.ui.unit.LayoutDirection.Ltr,
             ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                FlatIcon(
-                    icon = Icons.Filled.Lock,
-                    description = stringResource(R.string.player_lock),
-                    onClick = onLock,
-                )
-                StepButton(icon = Icons.Filled.Replay10, description = stringResource(R.string.player_back_10), onClick = onBack10)
-                SkipButton(
-                    icon = Icons.Filled.SkipPrevious,
-                    description = stringResource(R.string.player_previous),
-                    enabled = hasPrevious,
-                    onClick = onPrevious,
-                )
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(58.dp)
-                        .background(Color.White, CircleShape)
-                        .clickable {
-                            haptics.tick()
-                            onTogglePlay()
-                        },
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // Volume and its slider, as the reference draws it.
                     Icon(
-                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(
-                            if (isPlaying) R.string.player_pause else R.string.cd_play,
+                        imageVector = Icons.Filled.VolumeUp,
+                        contentDescription = stringResource(R.string.player_volume),
+                        tint = chrome,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    androidx.compose.material3.Slider(
+                        value = volume.coerceIn(0f, 1f),
+                        onValueChange = onVolume,
+                        modifier = Modifier
+                            .width(84.dp)
+                            .padding(horizontal = 6.dp),
+                        colors = androidx.compose.material3.SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = PlayerAccent,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.35f),
                         ),
-                        tint = PlayerAccent,
-                        modifier = Modifier.size(34.dp),
                     )
-                }
-                SkipButton(
-                    icon = Icons.Filled.SkipNext,
-                    description = stringResource(R.string.player_next),
-                    enabled = hasNext,
-                    onClick = onNext,
-                )
-                StepButton(
-                    icon = Icons.Filled.Forward10,
-                    description = stringResource(R.string.player_forward_10),
-                    onClick = onForward10,
-                )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = chrome.copy(alpha = 0.14f),
-                    onClick = onSpeed,
-                ) {
-                    Text(
-                        text = String.format(java.util.Locale.US, "%.1fX", speed),
-                        color = chrome,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    Spacer(modifier = Modifier.weight(1f))
+                    StepButton(
+                        icon = Icons.Filled.Replay10,
+                        description = stringResource(R.string.player_back_10),
+                        onClick = onBack10,
                     )
-                }
-            }
-
-            // Everything that used to sit as a big purple disc over the picture lives in
-            // this quiet row now: nothing covers the video except the play button.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                if (resolutionLabel.isNotEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = PlayerAccent.copy(alpha = 0.9f),
-                        onClick = onQuality,
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .background(Color.White, CircleShape)
+                            .clickable {
+                                haptics.tick()
+                                onTogglePlay()
+                            },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = resolutionLabel,
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = stringResource(
+                                if (isPlaying) R.string.player_pause else R.string.cd_play,
+                            ),
+                            tint = PlayerAccent,
+                            modifier = Modifier.size(30.dp),
                         )
                     }
-                }
-                if (subtitleTracks > 0) {
+                    StepButton(
+                        icon = Icons.Filled.Forward10,
+                        description = stringResource(R.string.player_forward_10),
+                        onClick = onForward10,
+                    )
+                    if (subtitleTracks > 0) {
+                        FlatIcon(
+                            icon = Icons.Filled.Subtitles,
+                            description = stringResource(R.string.player_subtitles),
+                            onClick = onSubtitles,
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = chrome.copy(alpha = 0.14f),
+                        onClick = onSpeed,
+                    ) {
+                        Text(
+                            text = String.format(java.util.Locale.US, "%.1fX", speed),
+                            color = chrome,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        )
+                    }
                     FlatIcon(
-                        icon = Icons.Filled.Subtitles,
-                        description = stringResource(R.string.player_subtitles),
-                        onClick = onSubtitles,
+                        icon = Icons.Filled.Lock,
+                        description = stringResource(R.string.player_lock),
+                        onClick = onLock,
+                    )
+                    FlatIcon(
+                        icon = Icons.Filled.ScreenRotation,
+                        description = stringResource(R.string.player_rotate),
+                        onClick = onRotate,
                     )
                 }
-                FlatIcon(
-                    icon = if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                    description = stringResource(R.string.player_fullscreen),
-                    onClick = onFullscreen,
-                )
-                FlatIcon(
-                    icon = Icons.Filled.ScreenRotation,
-                    description = stringResource(R.string.player_rotate),
-                    onClick = onRotate,
-                )
-                FlatIcon(
-                    icon = Icons.Filled.Menu,
-                    description = stringResource(R.string.player_aspect),
-                    onClick = onAspect,
-                )
-                onPip?.let { pip ->
-                    FlatIcon(
-                        icon = Icons.Filled.PictureInPictureAlt,
-                        description = stringResource(R.string.player_pip),
-                        onClick = pip,
-                    )
-                }
-                FlatIcon(
-                    icon = Icons.Filled.OpenInNew,
-                    description = stringResource(R.string.player_float),
-                    onClick = onFloat,
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                FlatIcon(
-                    icon = Icons.Filled.MoreVert,
-                    description = stringResource(R.string.player_menu),
-                    onClick = onMenu,
-                )
-            }
             }
         }
+}
+
+/** A small translucent chip that shows a real value and opens the panel behind it. */
+@Composable
+private fun ChromeChip(text: String, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = Color.Black.copy(alpha = 0.45f),
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 3.dp),
+    ) {
+        Text(
+            text = text,
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
     }
 }
+
+/** The aspect's own name, from its literal or its string resource. */
+@Composable
+private fun aspectText(aspect: PlayerAspect): String =
+    aspect.literal ?: stringResource(aspect.labelRes)
 
 /** A quiet icon button for the toolbar: no disc, no background, full touch target. */
 @Composable
