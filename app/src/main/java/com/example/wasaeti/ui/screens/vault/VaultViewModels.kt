@@ -52,7 +52,7 @@ class VaultPhotoViewModel @Inject constructor(
 @HiltViewModel
 class VaultPlayerViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    repository: VaultRepository,
+    private val repository: VaultRepository,
     private val controller: VaultPlaybackController,
 ) : ViewModel() {
 
@@ -73,6 +73,20 @@ class VaultPlayerViewModel @Inject constructor(
     fun minimize() = controller.setMinimized(true)
 
     fun close() = controller.close()
+
+    /** Puts the video back on the phone, decrypted, wherever he chooses. */
+    fun restore(id: String, target: android.net.Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(repository.restore(id, target)) }
+    }
+
+    /** Deletes the video from the vault for good, after the confirmation. */
+    fun delete(id: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            controller.close()
+            repository.deleteFromVault(id)
+            onDone()
+        }
+    }
 
     companion object {
         const val ARG_ID = "id"

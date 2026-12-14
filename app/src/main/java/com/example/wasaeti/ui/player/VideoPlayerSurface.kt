@@ -6,12 +6,16 @@ import android.content.pm.ActivityInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -28,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -66,6 +71,10 @@ fun VideoPlayerSurface(
     onMinimize: (() -> Unit)? = null,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
+    // Only the vault player passes these: they put the same two actions the vault's photo
+    // viewer has - put the file back on the phone, or delete it - on the video as well.
+    onRestore: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
     onReady: (Player) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -288,6 +297,41 @@ fun VideoPlayerSurface(
             )
         }
 
+        if ((onRestore != null || onDelete != null) && controlsVisible && !locked) {
+            val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 104.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onRestore != null) {
+                    VaultBarAction(
+                        icon = androidx.compose.material.icons.Icons.Filled.LockOpen,
+                        label = stringResource(R.string.vault_restore),
+                        onClick = {
+                            haptics.tick()
+                            onRestore()
+                        },
+                    )
+                }
+                if (onDelete != null) {
+                    VaultBarAction(
+                        icon = androidx.compose.material.icons.Icons.Filled.Delete,
+                        label = stringResource(R.string.vault_delete),
+                        onClick = {
+                            haptics.tick()
+                            onDelete()
+                        },
+                    )
+                }
+            }
+        }
+
         if (showAspect) {
             AspectSheet(
                 selected = aspect,
@@ -474,5 +518,34 @@ internal fun applyFullscreen(context: Context, view: android.view.View, fullscre
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     } else {
         controller.show(WindowInsetsCompat.Type.systemBars())
+    }
+}
+
+/** One action in the vault player's bar: icon over label, with a full touch target. */
+@Composable
+private fun VaultBarAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    androidx.compose.foundation.layout.Column(
+        modifier = Modifier
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        androidx.compose.material3.Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(24.dp),
+        )
+        androidx.compose.material3.Text(
+            text = label,
+            color = Color.White,
+            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
