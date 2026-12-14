@@ -329,4 +329,6 @@
     <string name="player_repeat_all">Repeat all</string>
     <string name="player_screenshot_saved">Snapshot saved to your pictures</string>
     <string name="player_screenshot_failed">Could not save the snapshot</string>
+    <string name="settings_last_unlock">Last vault unlock</string>
+    <string name="settings_last_unlock_value">%1$s seconds</string>
 </resources>

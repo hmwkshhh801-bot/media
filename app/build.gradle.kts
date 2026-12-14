@@ -38,7 +38,10 @@ android {
         }
         getByName("release") {
             signingConfig = signingConfigs.getByName("media")
-            isMinifyEnabled = false
+            // R8 shrinks and optimises the release APK: this is what makes the app quick
+            // on a low-end phone. Debug stays unminified so a crash report stays readable.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

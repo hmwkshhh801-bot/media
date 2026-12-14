@@ -208,6 +208,7 @@ class VaultRepository @Inject constructor(
      * this scheme on the spot, so the next unlock is one derivation too.
      */
     suspend fun unlockWithSecret(secret: String): Boolean = withContext(Dispatchers.Default) {
+        val startedAt = android.os.SystemClock.elapsedRealtime()
         val stored = preferences.first()
         val hash = stored[VaultKeys.PIN_HASH] ?: return@withContext false
         val salt = stored[VaultKeys.PIN_SALT] ?: return@withContext false
@@ -220,6 +221,7 @@ class VaultRepository @Inject constructor(
             val key = VaultCrypto.unwrap(blob, VaultCrypto.wrappingKeyFrom(derived))
                 ?: return@withContext false
             VaultCrypto.setVaultKey(key)
+            recordUnlockDuration(startedAt)
             return@withContext true
         }
 
@@ -687,6 +689,22 @@ class VaultRepository @Inject constructor(
         }.getOrDefault(-1)
     }
 
+    /**
+     * The unlock is deliberately expensive (300,000 PBKDF2 rounds), so the time it takes
+     * is worth knowing on a slow phone rather than guessed at.
+     */
+    private suspend fun recordUnlockDuration(startedAt: Long) {
+        val elapsed = android.os.SystemClock.elapsedRealtime() - startedAt
+        runCatching {
+            dataStore.edit { preferences ->
+                preferences[VaultKeys.LAST_UNLOCK_MS] = elapsed
+            }
+        }
+    }
+
+    /** How long the last unlock took, for the settings screen. Null until the first unlock. */
+    val lastUnlockMs: Flow<Long?> = preferences.map { it[VaultKeys.LAST_UNLOCK_MS] }
+
     suspend fun deleteFromVault(id: String) = withContext(Dispatchers.IO) {
         fileFor(id).delete()
         thumbFor(id).delete()
@@ -932,6 +950,7 @@ private object VaultKeys {
     val WRAP_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_wrap_blob")
     val ANSWER_WRAP_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_salt")
     val ANSWER_WRAP_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_blob")
+    val LAST_UNLOCK_MS = androidx.datastore.preferences.core.longPreferencesKey("vault_last_unlock_ms")
 }
 
 /** How far the file currently being moved into the vault has got. */

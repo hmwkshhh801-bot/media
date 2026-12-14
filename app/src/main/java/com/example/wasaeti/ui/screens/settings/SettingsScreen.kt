@@ -76,6 +76,7 @@ fun SettingsScreen(
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val securityQuestion by viewModel.securityQuestion.collectAsStateWithLifecycle()
     val lockMode by viewModel.lockMode.collectAsStateWithLifecycle()
+    val lastUnlockMs by viewModel.lastUnlockMs.collectAsStateWithLifecycle()
     var showSecurityQuestion by remember { mutableStateOf(false) }
     var showLockChange by remember { mutableStateOf(false) }
     var showCrash by remember { mutableStateOf(false) }
@@ -308,6 +309,16 @@ fun SettingsScreen(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 InfoRow(label = stringResource(R.string.settings_version), value = BuildConfig.VERSION_NAME)
+                lastUnlockMs?.let { elapsed ->
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                    InfoRow(
+                        label = stringResource(R.string.settings_last_unlock),
+                        value = stringResource(
+                            R.string.settings_last_unlock_value,
+                            String.format(java.util.Locale.US, "%.1f", elapsed / 1000f),
+                        ),
+                    )
+                }
             }
         }
 

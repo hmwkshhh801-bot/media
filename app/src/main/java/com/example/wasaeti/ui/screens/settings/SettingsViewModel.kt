@@ -54,6 +54,14 @@ class SettingsViewModel @Inject constructor(
             initialValue = LockMode.PATTERN,
         )
 
+    /** How long the last vault unlock took, in milliseconds. */
+    val lastUnlockMs: StateFlow<Long?> = vaultRepository.lastUnlockMs
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
     /** Checks the current lock before the question can be changed. */
     fun verifyLock(secret: String, onResult: (Boolean) -> Unit) {
         viewModelScope.launch { onResult(vaultRepository.checkPin(secret)) }
