@@ -1011,6 +1011,13 @@ class VaultRepository @Inject constructor(
         val payload = JSONObject().put("version", 2).put("items", array).toString().toByteArray()
         val temp = File(vaultDir, "index.tmp")
         VaultCrypto.encryptBytes(payload, temp)
+        // The new index is read back before it is allowed to replace the old one: a write
+        // that cannot be decrypted must never become the vault's index.
+        val readable = decodeIndex(temp) != null
+        if (!readable) {
+            temp.delete()
+            return
+        }
         if (indexFile.exists()) {
             runCatching { indexFile.copyTo(backupFile(), overwrite = true) }
         }
