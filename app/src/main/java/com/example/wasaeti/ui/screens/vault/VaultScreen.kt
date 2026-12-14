@@ -284,7 +284,6 @@ fun VaultScreen(
 
             VaultLockState.NEEDS_PIN -> LockSetup(
                 mode = lockMode,
-                error = pinError,
                 onModeChange = { viewModel.chooseLockMode(it) },
                 onCreate = { secret, confirmation, mode ->
                     viewModel.createPin(secret, confirmation, mode)
@@ -504,7 +503,6 @@ fun VaultScreen(
             Surface(modifier = Modifier.fillMaxSize()) {
                 LockSetup(
                     mode = lockMode,
-                    error = pinError,
                     onModeChange = { viewModel.chooseLockMode(it) },
                     onCreate = { secret, confirmation, mode ->
                         viewModel.finishReset(secret, confirmation, mode)
