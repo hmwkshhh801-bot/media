@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import com.reda.media.data.vault.VaultDataSource
 import com.reda.media.data.vault.VaultPlaybackController
 import com.reda.media.data.vault.VaultItem
+import com.reda.media.data.vault.VaultKind
+import com.reda.media.data.vault.VaultState
 import com.reda.media.data.vault.VaultRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -18,6 +20,11 @@ class VaultPhotoViewModel @Inject constructor(
 ) : ViewModel() {
 
     val id: String = savedStateHandle.get<String>(ARG_ID).orEmpty()
+
+    /** The other photos in the vault, so the viewer can swipe between them. */
+    val photoIds: List<String> = repository.items.value
+        .filter { it.kind == VaultKind.PHOTO && it.state == VaultState.DONE }
+        .map { it.id }
 
     suspend fun photoBytes(id: String): ByteArray? = repository.photoBytes(id)
 

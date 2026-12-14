@@ -1,20 +1,26 @@
 package com.reda.media.ui.screens.vault
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,15 +28,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.reda.media.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-/** One vault photo, decrypted in memory for the screen and never written anywhere. */
+/**
+ * Vault photos, one page at a time: swipe to move between them, pinch to zoom. Every
+ * photo is decrypted in memory for the screen and never written anywhere.
+ */
 @Composable
 fun VaultPhotoScreen(
     onBack: () -> Unit,
@@ -38,50 +51,41 @@ fun VaultPhotoScreen(
     viewModel: VaultPhotoViewModel = hiltViewModel(),
 ) {
     SecureScreen()
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
+
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
     val maxDimensionPx = remember(configuration) {
         with(density) {
-            maxOf(configuration.screenWidthDp.dp.toPx(), configuration.screenHeightDp.dp.toPx()).toInt()
+            maxOf(
+                configuration.screenWidthDp.dp.toPx(),
+                configuration.screenHeightDp.dp.toPx(),
+            ).toInt()
         }
     }
-    var bitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    var failed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(viewModel.id) {
-        val bytes = viewModel.photoBytes(viewModel.id)
-        if (bytes == null) {
-            failed = true
-        } else {
-            // Decoded at screen size: a 50 megapixel photo must not allocate 200 MB.
-            bitmap = withContext(Dispatchers.IO) { decodeScaled(bytes, maxDimensionPx) }
-            if (bitmap == null) failed = true
-        }
+    val ids = remember(viewModel.id) {
+        val all = viewModel.photoIds
+        if (all.contains(viewModel.id) || all.isEmpty()) all else listOf(viewModel.id) + all
     }
+    val startIndex = remember(ids) { ids.indexOf(viewModel.id).coerceAtLeast(0) }
+    val pagerState = rememberPagerState(initialPage = startIndex) { ids.size }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        val image = bitmap
-        when {
-            image != null -> Image(
-                bitmap = image.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 0,
+        ) { page ->
+            val pageId = ids.getOrNull(page) ?: return@HorizontalPager
+            VaultPhotoPage(
+                id = pageId,
+                maxDimensionPx = maxDimensionPx,
+                loadBytes = { id -> viewModel.photoBytes(id) },
             )
-
-            failed -> Text(
-                text = stringResource(R.string.vault_open_failed),
-                color = Color.White,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(24.dp),
-            )
-
-            else -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
         }
 
         IconButton(
@@ -96,11 +100,88 @@ fun VaultPhotoScreen(
                 tint = Color.White,
             )
         }
+
+        if (ids.size > 1) {
+            Text(
+                text = "${pagerState.currentPage + 1} / ${ids.size}",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VaultPhotoPage(
+    id: String,
+    maxDimensionPx: Int,
+    loadBytes: suspend (String) -> ByteArray?,
+) {
+    var bitmap by remember(id) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(id) { mutableStateOf(false) }
+    var scale by remember(id) { mutableFloatStateOf(1f) }
+    var offsetX by remember(id) { mutableFloatStateOf(0f) }
+    var offsetY by remember(id) { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(id) {
+        val bytes = loadBytes(id)
+        if (bytes == null) {
+            failed = true
+        } else {
+            bitmap = withContext(Dispatchers.IO) { decodeScaled(bytes, maxDimensionPx) }
+            if (bitmap == null) failed = true
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(id) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    scale = (scale * zoom).coerceIn(1f, 5f)
+                    if (scale > 1f) {
+                        offsetX += pan.x
+                        offsetY += pan.y
+                    } else {
+                        offsetX = 0f
+                        offsetY = 0f
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        val image = bitmap
+        when {
+            image != null -> Image(
+                bitmap = image.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale,
+                        translationX = offsetX,
+                        translationY = offsetY,
+                    ),
+            )
+
+            failed -> Text(
+                text = stringResource(R.string.vault_open_failed),
+                color = Color.White,
+                modifier = Modifier.padding(24.dp),
+            )
+
+            else -> CircularProgressIndicator()
+        }
     }
 }
 
 /** Decodes the smallest bitmap that still fills the screen. */
-private fun decodeScaled(bytes: ByteArray, maxDimensionPx: Int): android.graphics.Bitmap? {
+private fun decodeScaled(bytes: ByteArray, maxDimensionPx: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     var sample = 1
