@@ -23,6 +23,7 @@ import com.reda.media.R
 fun AspectSheet(
     selected: PlayerAspect,
     softwareDecoder: Boolean,
+    showDecoder: Boolean = true,
     onSelect: (PlayerAspect) -> Unit,
     onDecoder: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -45,6 +46,7 @@ fun AspectSheet(
                     repeat(4 - row.size) { Spacer(modifier = Modifier.weight(1f)) }
                 }
             }
+            if (!showDecoder) return@Column
             HorizontalDivider(
                 color = Color.White.copy(alpha = 0.25f),
                 modifier = Modifier.padding(vertical = 14.dp),

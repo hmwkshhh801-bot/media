@@ -290,6 +290,9 @@ fun VideoPlayerSurface(
             AspectSheet(
                 selected = aspect,
                 softwareDecoder = false,
+                // The vault plays through its own encrypted source, so the decoder is
+                // fixed there; the row is hidden instead of shown doing nothing.
+                showDecoder = false,
                 onSelect = { option ->
                     aspect = option
                     resizeMode = option.resizeMode
