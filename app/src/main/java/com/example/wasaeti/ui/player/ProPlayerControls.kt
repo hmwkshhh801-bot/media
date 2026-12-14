@@ -267,7 +267,7 @@ fun ProPlayerControls(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = Icons.Filled.KeyboardArrowDown,
                     contentDescription = stringResource(R.string.action_back),
                     tint = chrome,
                 )
@@ -280,66 +280,12 @@ fun ProPlayerControls(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            // The chip shows the file's real resolution and opens the track list when
-            // tapped, so it is a control rather than a label.
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = Color(0xFF7C3AED),
-                modifier = Modifier
-                    .heightIn(min = 40.dp)
-                    .clickable(onClick = onQuality),
-            ) {
-                Text(
-                    text = resolutionLabel.ifEmpty { stringResource(R.string.player_quality) },
-                    color = chrome,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-            }
-            IconButton(onClick = onQueue) {
-                Icon(
-                    imageVector = Icons.Filled.PlaylistPlay,
-                    contentDescription = stringResource(R.string.player_queue),
-                    tint = chrome,
-                )
-            }
-            IconButton(onClick = onMenu) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = stringResource(R.string.player_menu),
-                    tint = chrome,
-                )
-            }
-        }
-
-        // Left edge: how the picture is presented, and the volume.
+        // The left side carries the two sliders from his render and nothing else: the
+        // brightness and volume discs that used to sit here are gone.
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            CircleIcon(
-                icon = Icons.Filled.Menu,
-                description = stringResource(R.string.player_aspect),
-                onClick = onAspect,
-            )
-            CircleIcon(
-                icon = Icons.Filled.VolumeUp,
-                description = stringResource(R.string.player_volume),
-                onClick = onSleep,
-            )
-        }
-
-        // Right edge, first: the two sliders the reference puts over the picture. Both are
-        // wired to the real thing - brightness writes the window's own brightness and is put
-        // back when the player closes, volume moves the music stream.
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 8.dp),
+                .padding(start = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -354,39 +300,6 @@ fun ProPlayerControls(
                 description = stringResource(R.string.player_volume),
                 icon = Icons.Filled.VolumeUp,
                 onChange = onVolume,
-            )
-        }
-
-        // Right edge, below the sliders: rotation, fullscreen, the system picture-in-picture
-        // window and the floating window that stays over other apps.
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 6.dp, bottom = 96.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            CircleIcon(
-                icon = Icons.Filled.ScreenRotation,
-                description = stringResource(R.string.player_rotate),
-                onClick = onRotate,
-            )
-            CircleIcon(
-                icon = if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                description = stringResource(R.string.player_fullscreen),
-                onClick = onFullscreen,
-            )
-            onPip?.let { pip ->
-                CircleIcon(
-                    icon = Icons.Filled.PictureInPictureAlt,
-                    description = stringResource(R.string.player_pip),
-                    onClick = pip,
-                )
-            }
-            CircleIcon(
-                icon = Icons.Filled.OpenInNew,
-                description = stringResource(R.string.player_float),
-                onClick = onFloat,
             )
         }
 
@@ -440,23 +353,11 @@ fun ProPlayerControls(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(Color(0xFF7C3AED), CircleShape)
-                        .clickable {
-                            haptics.tick()
-                            onLock()
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Lock,
-                        contentDescription = stringResource(R.string.player_lock),
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                FlatIcon(
+                    icon = Icons.Filled.Lock,
+                    description = stringResource(R.string.player_lock),
+                    onClick = onLock,
+                )
                 StepButton(icon = Icons.Filled.Replay10, description = stringResource(R.string.player_back_10), onClick = onBack10)
                 SkipButton(
                     icon = Icons.Filled.SkipPrevious,
@@ -466,8 +367,8 @@ fun ProPlayerControls(
                 )
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .background(Color(0xFF7C3AED), CircleShape)
+                        .size(58.dp)
+                        .background(Color.White, CircleShape)
                         .clickable {
                             haptics.tick()
                             onTogglePlay()
@@ -479,8 +380,8 @@ fun ProPlayerControls(
                         contentDescription = stringResource(
                             if (isPlaying) R.string.player_pause else R.string.cd_play,
                         ),
-                        tint = Color.White,
-                        modifier = Modifier.size(36.dp),
+                        tint = PlayerAccent,
+                        modifier = Modifier.size(34.dp),
                     )
                 }
                 SkipButton(
@@ -507,8 +408,86 @@ fun ProPlayerControls(
                     )
                 }
             }
+
+            // Everything that used to sit as a big purple disc over the picture lives in
+            // this quiet row now: nothing covers the video except the play button.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (resolutionLabel.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = PlayerAccent.copy(alpha = 0.9f),
+                        onClick = onQuality,
+                    ) {
+                        Text(
+                            text = resolutionLabel,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+                if (subtitleTracks > 0) {
+                    FlatIcon(
+                        icon = Icons.Filled.Subtitles,
+                        description = stringResource(R.string.player_subtitles),
+                        onClick = onSubtitles,
+                    )
+                }
+                FlatIcon(
+                    icon = if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                    description = stringResource(R.string.player_fullscreen),
+                    onClick = onFullscreen,
+                )
+                FlatIcon(
+                    icon = Icons.Filled.ScreenRotation,
+                    description = stringResource(R.string.player_rotate),
+                    onClick = onRotate,
+                )
+                FlatIcon(
+                    icon = Icons.Filled.Menu,
+                    description = stringResource(R.string.player_aspect),
+                    onClick = onAspect,
+                )
+                onPip?.let { pip ->
+                    FlatIcon(
+                        icon = Icons.Filled.PictureInPictureAlt,
+                        description = stringResource(R.string.player_pip),
+                        onClick = pip,
+                    )
+                }
+                FlatIcon(
+                    icon = Icons.Filled.OpenInNew,
+                    description = stringResource(R.string.player_float),
+                    onClick = onFloat,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                FlatIcon(
+                    icon = Icons.Filled.MoreVert,
+                    description = stringResource(R.string.player_menu),
+                    onClick = onMenu,
+                )
+            }
             }
         }
+    }
+}
+
+/** A quiet icon button for the toolbar: no disc, no background, full touch target. */
+@Composable
+private fun FlatIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(38.dp)) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
