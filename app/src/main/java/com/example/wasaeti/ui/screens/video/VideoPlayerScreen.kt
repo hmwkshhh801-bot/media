@@ -236,6 +236,9 @@ fun VideoPlayerScreen(
     var dragPosition by remember { mutableStateOf<Float?>(null) }
     var previewFrame by remember { mutableStateOf<Bitmap?>(null) }
     var videoTracks by remember { mutableStateOf<List<TrackChoice>>(emptyList()) }
+    // The height the player itself reports, so the quality chip tells the truth about the
+    // file that is open even when MediaStore has no size for it.
+    var playedHeight by remember { mutableIntStateOf(0) }
     var confirmDelete by remember { mutableStateOf(false) }
     var playbackEnded by remember { mutableStateOf(false) }
 
@@ -252,6 +255,10 @@ fun VideoPlayerScreen(
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
                 if (!playing) viewModel.savePlaybackPosition((mediaController?.currentPosition ?: 0L))
+            }
+
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (videoSize.height > 0) playedHeight = videoSize.height
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -467,7 +474,7 @@ fun VideoPlayerScreen(
         ) {
             ProPlayerControls(
                 title = video?.name.orEmpty(),
-                resolutionLabel = qualityLabel(video),
+                resolutionLabel = qualityLabel(video, playedHeight),
                 isPlaying = isPlaying,
                 locked = locked,
                 positionMs = positionMs,
@@ -514,6 +521,7 @@ fun VideoPlayerScreen(
                     locked = false
                     controlsVisible = true
                 },
+                onQuality = { showSettings = true },
                 onAspect = { showAspectSheet = true },
                 onSleep = { showSleep = true },
                 onEnhancer = { showEnhancer = true },
@@ -1482,13 +1490,20 @@ private fun frameModifier(aspect: PlayerAspect, video: VideoItem?): Modifier {
     }
 }
 
-private fun qualityLabel(video: VideoItem?): String = when {
-    video == null || video.height <= 0 -> ""
-    video.height >= 2000 -> "4K"
-    video.height >= 1400 -> "2K"
-    video.height >= 1000 -> "FHD"
-    video.height >= 700 -> "HD"
-    else -> "${video.height}p"
+/**
+ * The truth about the file that is open: 4K, 2K, FHD, HD or the file's own height. The
+ * player's own report wins, because a MediaStore row can be missing its size.
+ */
+private fun qualityLabel(video: VideoItem?, playedHeight: Int): String {
+    val height = if (playedHeight > 0) playedHeight else video?.height ?: 0
+    if (height <= 0) return ""
+    return when {
+        height >= 2000 -> "4K"
+        height >= 1400 -> "2K"
+        height >= 1000 -> "FHD"
+        height >= 700 -> "HD"
+        else -> "${height}p"
+    }
 }
 
 private fun formatSpeed(speed: Float): String = String.format(java.util.Locale.US, "%.2fX", speed)
@@ -1609,7 +1624,7 @@ private fun portraitInfoLine(video: VideoItem?, durationMs: Long): String {
     val length = if (durationMs > 0L) durationMs else video.durationMs
     val format = video.name.substringAfterLast('.', "").uppercase()
     val parts = listOfNotNull(
-        qualityLabel(video),
+        qualityLabel(video, 0),
         com.example.wasaeti.ui.components.formatDuration(length),
         com.example.wasaeti.ui.components.formatSize(video.sizeBytes),
         format.takeIf { it.isNotEmpty() },

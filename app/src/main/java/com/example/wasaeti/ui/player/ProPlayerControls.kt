@@ -121,6 +121,7 @@ data class ScrubPreview(val frame: Bitmap?, val positionMs: Long)
 fun ProPlayerControls(
     title: String,
     resolutionLabel: String,
+    onQuality: () -> Unit,
     isPlaying: Boolean,
     locked: Boolean,
     positionMs: Long,
@@ -217,12 +218,15 @@ fun ProPlayerControls(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            // The chip shows the file's real resolution and opens the track list when
+            // tapped, so it is a control rather than a label.
             Surface(
                 shape = RoundedCornerShape(6.dp),
-                color = chrome.copy(alpha = 0.16f),
+                color = Color.Black.copy(alpha = 0.30f),
+                modifier = Modifier.clickable(onClick = onQuality),
             ) {
                 Text(
-                    text = resolutionLabel,
+                    text = resolutionLabel.ifEmpty { stringResource(R.string.player_quality) },
                     color = chrome,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,

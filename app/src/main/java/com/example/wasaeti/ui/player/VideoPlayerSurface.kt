@@ -224,6 +224,7 @@ fun VideoPlayerSurface(
             ProPlayerControls(
                 title = title,
                 resolutionLabel = resolution,
+                onQuality = { showMenu = true },
                 isPlaying = isPlaying,
                 locked = locked,
                 positionMs = positionMs,
