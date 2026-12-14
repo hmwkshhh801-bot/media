@@ -21,18 +21,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +64,7 @@ import com.reda.media.domain.models.Song
 import com.reda.media.ui.components.MediaPermissionCard
 import com.reda.media.ui.components.SectionEmptyScreen
 import com.reda.media.ui.components.formatDuration
+import kotlinx.coroutines.delay
 
 /**
  * Music: every song on the phone, with a search box and a small player bar. Playback runs
@@ -76,6 +85,60 @@ fun MusicScreen(
     var playingId by remember { mutableStateOf<Long?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var playingTitle by remember { mutableStateOf("") }
+    var playingArtist by remember { mutableStateOf("") }
+    var positionMs by remember { mutableLongStateOf(0L) }
+    var durationMs by remember { mutableLongStateOf(0L) }
+    var shuffle by remember { mutableStateOf(false) }
+    var repeat by remember { mutableIntStateOf(0) } // 0 off, 1 all, 2 one
+
+    fun play(song: Song) {
+        val player = controller ?: return
+        player.setMediaItem(song.toMediaItem())
+        player.prepare()
+        player.play()
+        playingId = song.id
+        playingTitle = song.title
+        playingArtist = if (song.artist.isBlank() || song.artist == "<unknown>") {
+            song.album
+        } else {
+            song.artist
+        }
+        durationMs = song.durationMs
+        positionMs = 0L
+    }
+
+    fun nextSong() {
+        val list = viewModel.songs.value
+        if (list.isEmpty()) return
+        val current = list.indexOfFirst { it.id == playingId }
+        if (current < 0) return
+        val next = when {
+            shuffle -> list.indices.filter { it != current }.randomOrNull() ?: current
+            current + 1 < list.size -> current + 1
+            repeat == 1 -> 0
+            else -> return
+        }
+        play(list[next])
+    }
+
+    fun previousSong() {
+        val list = viewModel.songs.value
+        val current = list.indexOfFirst { it.id == playingId }
+        if (current <= 0) return
+        play(list[current - 1])
+    }
+
+    LaunchedEffect(controller) {
+        while (true) {
+            controller?.let { player ->
+                if (player.isPlaying) {
+                    positionMs = player.currentPosition
+                    if (player.duration > 0) durationMs = player.duration
+                }
+            }
+            delay(500)
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -96,6 +159,17 @@ fun MusicScreen(
                 controller?.addListener(object : androidx.media3.common.Player.Listener {
                     override fun onIsPlayingChanged(playing: Boolean) {
                         isPlaying = playing
+                    }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == androidx.media3.common.Player.STATE_ENDED) {
+                            if (repeat == 2) {
+                                controller?.seekTo(0)
+                                controller?.play()
+                            } else {
+                                nextSong()
+                            }
+                        }
                     }
                 })
             },
@@ -171,15 +245,7 @@ fun MusicScreen(
                 SongRow(
                     song = song,
                     playing = song.id == playingId,
-                    onClick = {
-                        controller?.let { player ->
-                            player.setMediaItem(song.toMediaItem())
-                            player.prepare()
-                            player.play()
-                            playingId = song.id
-                            playingTitle = song.title
-                        }
-                    },
+                    onClick = { play(song) },
                 )
             }
         }
@@ -190,37 +256,133 @@ fun MusicScreen(
                 shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.MusicNote,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = playingTitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 10.dp),
-                    )
-                    IconButton(onClick = {
-                        val player = controller ?: return@IconButton
-                        if (player.isPlaying) player.pause() else player.play()
-                    }) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = stringResource(
-                                if (isPlaying) R.string.player_pause else R.string.cd_play,
-                            ),
+                            imageVector = Icons.Filled.MusicNote,
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
                         )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 10.dp),
+                        ) {
+                            Text(
+                                text = playingTitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = playingArtist,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        IconButton(onClick = { shuffle = !shuffle }) {
+                            Icon(
+                                imageVector = Icons.Filled.Shuffle,
+                                contentDescription = stringResource(R.string.music_shuffle),
+                                tint = if (shuffle) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                        IconButton(onClick = {
+                            repeat = (repeat + 1) % 3
+                            controller?.repeatMode = when (repeat) {
+                                0 -> androidx.media3.common.Player.REPEAT_MODE_OFF
+                                1 -> androidx.media3.common.Player.REPEAT_MODE_ALL
+                                else -> androidx.media3.common.Player.REPEAT_MODE_ONE
+                            }
+                        }) {
+                            Icon(
+                                imageVector = if (repeat == 2) {
+                                    Icons.Filled.RepeatOne
+                                } else {
+                                    Icons.Filled.Repeat
+                                },
+                                contentDescription = stringResource(R.string.music_repeat),
+                                tint = if (repeat == 0) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                            )
+                        }
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = formatDuration(positionMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Slider(
+                            value = if (durationMs > 0) {
+                                (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            },
+                            onValueChange = { fraction ->
+                                val target = (fraction * durationMs).toLong()
+                                positionMs = target
+                                controller?.seekTo(target)
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 8.dp),
+                        )
+                        Text(
+                            text = formatDuration(durationMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = { previousSong() }) {
+                            Icon(
+                                imageVector = Icons.Filled.SkipPrevious,
+                                contentDescription = stringResource(R.string.music_previous),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        IconButton(onClick = {
+                            val player = controller ?: return@IconButton
+                            if (player.isPlaying) player.pause() else player.play()
+                        }) {
+                            Icon(
+                                imageVector = if (isPlaying) {
+                                    Icons.Filled.Pause
+                                } else {
+                                    Icons.Filled.PlayArrow
+                                },
+                                contentDescription = stringResource(
+                                    if (isPlaying) R.string.player_pause else R.string.cd_play,
+                                ),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(34.dp),
+                            )
+                        }
+                        IconButton(onClick = { nextSong() }) {
+                            Icon(
+                                imageVector = Icons.Filled.SkipNext,
+                                contentDescription = stringResource(R.string.music_next),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                     }
                 }
             }

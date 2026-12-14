@@ -243,4 +243,8 @@
     <string name="settings_crash_clear">مسح السجل</string>
     <string name="settings_appearance_change">تغيير مظهر التطبيق</string>
     <string name="vault_unlocking">جاري الفتح…</string>
+    <string name="music_shuffle">عشوائي</string>
+    <string name="music_repeat">تكرار</string>
+    <string name="music_previous">السابق</string>
+    <string name="music_next">التالي</string>
 </resources>

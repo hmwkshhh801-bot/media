@@ -239,4 +239,8 @@
     <string name="settings_crash_clear">Clear the log</string>
     <string name="settings_appearance_change">Change the app appearance</string>
     <string name="vault_unlocking">Opening…</string>
+    <string name="music_shuffle">Shuffle</string>
+    <string name="music_repeat">Repeat</string>
+    <string name="music_previous">Previous</string>
+    <string name="music_next">Next</string>
 </resources>
