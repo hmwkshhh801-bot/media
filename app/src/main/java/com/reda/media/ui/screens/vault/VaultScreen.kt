@@ -305,6 +305,7 @@ fun VaultScreen(
                     VaultGrid(
                         items = items,
                         viewModel = viewModel,
+                        modifier = Modifier.weight(1f),
                         onOpen = { item ->
                             when (item.kind) {
                                 VaultKind.PHOTO -> onOpenPhoto(item.id)
@@ -576,10 +577,11 @@ private fun VaultGrid(
     viewModel: VaultViewModel,
     onOpen: (VaultItem) -> Unit,
     onLongPress: (VaultItem) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 110.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
