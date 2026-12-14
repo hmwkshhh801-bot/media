@@ -768,10 +768,14 @@ private fun VaultCell(
     onOpen: (VaultItem) -> Unit,
     onLongPress: (VaultItem) -> Unit,
 ) {
-    var thumbnail by remember(item.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    // Seeded from the session's decrypted set: a photo he has already seen shows its
+    // picture the instant it scrolls back, with no placeholder and no second decrypt.
+    var thumbnail by remember(item.id) {
+        mutableStateOf(viewModel.cachedThumbnail(item.id))
+    }
 
     LaunchedEffect(item.id, item.hasThumbnail) {
-        if (item.hasThumbnail) thumbnail = viewModel.thumbnail(item.id)
+        if (item.hasThumbnail && thumbnail == null) thumbnail = viewModel.thumbnail(item.id)
     }
 
     Box(
