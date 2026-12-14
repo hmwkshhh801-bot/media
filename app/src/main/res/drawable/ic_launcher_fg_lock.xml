@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alternative launcher icon: the vault padlock, drawn from the app's own lock shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M40,50 v-8 a14,14 0 0 1 28,0 v8"
+        android:strokeColor="#4FD1FF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M34,50 h40 a6,6 0 0 1 6,6 v22 a6,6 0 0 1 -6,6 h-40 a6,6 0 0 1 -6,-6 v-22 a6,6 0 0 1 6,-6 z"
+        android:fillColor="#8B7BFF" />
+    <path
+        android:pathData="M54,60 a4,4 0 1,0 0.1,0"
+        android:fillColor="#FFFFFF" />
+</vector>

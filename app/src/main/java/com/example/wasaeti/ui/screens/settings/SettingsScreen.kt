@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +52,7 @@ import com.example.wasaeti.R
 import com.example.wasaeti.domain.models.AccentTone
 import com.example.wasaeti.domain.models.AppAppearance
 import com.example.wasaeti.domain.models.BackgroundTone
+import com.example.wasaeti.data.appicon.AppIcon
 import com.example.wasaeti.data.datastore.HapticPreference
 import com.example.wasaeti.domain.models.ThemeMode
 import com.example.wasaeti.domain.models.ThemePalette
@@ -237,6 +239,63 @@ fun SettingsScreen(
                             HapticPreference.setEnabled(hapticContext, value)
                         },
                     )
+                }
+            }
+        }
+
+        item {
+            // The icon changer sits where the crash record used to be.
+            val iconContext = androidx.compose.ui.platform.LocalContext.current
+            var iconId by remember { mutableStateOf(AppIcon.current(iconContext)) }
+            SettingsGroup(title = stringResource(R.string.settings_icon)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_icon_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        AppIcon.ids.forEach { id ->
+                            val chosen = id == iconId
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(58.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .clickable {
+                                            iconId = id
+                                            AppIcon.apply(iconContext, id)
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    androidx.compose.foundation.Image(
+                                        painter = painterResource(iconForeground(id)),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(46.dp),
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(iconLabel(id)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (chosen) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -499,4 +558,19 @@ internal fun InfoRow(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/** The drawable behind each icon choice, drawn the same way the launcher draws it. */
+private fun iconForeground(id: String): Int = when (id) {
+    AppIcon.PLAY -> R.drawable.ic_launcher_fg_play
+    AppIcon.PHOTO -> R.drawable.ic_launcher_fg_photo
+    AppIcon.LOCK -> R.drawable.ic_launcher_fg_lock
+    else -> R.drawable.ic_launcher_foreground
+}
+
+private fun iconLabel(id: String): Int = when (id) {
+    AppIcon.PLAY -> R.string.settings_icon_play
+    AppIcon.PHOTO -> R.string.settings_icon_photo
+    AppIcon.LOCK -> R.string.settings_icon_lock
+    else -> R.string.settings_icon_classic
 }
