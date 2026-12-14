@@ -488,7 +488,7 @@ private fun VideoList(
         ) {
             items(
                 count = videos.itemCount,
-                key = { index -> videos.peek(index)?.id ?: index.toLong() },
+                key = { index -> "video-${videos.peek(index)?.id ?: index}" },
             ) { index ->
                 val video = videos[index]
                 if (video != null) {

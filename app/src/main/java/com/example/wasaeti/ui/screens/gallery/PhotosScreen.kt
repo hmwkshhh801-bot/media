@@ -423,7 +423,7 @@ private fun PhotoGrid(
                     DayHeader(seconds = photo?.dateAddedSeconds ?: 0L)
                 }
             }
-            item(key = photo?.id ?: index.toLong()) {
+            item(key = "photo-${photo?.id ?: index}") {
                 val loaded = photos[index]
                 if (loaded != null) {
                     LaunchedEffect(loaded.id) { onRegister(loaded.id, loaded.uri) }
@@ -490,7 +490,7 @@ private fun FavouriteGrid(
                     DayHeader(seconds = photo.dateAddedSeconds)
                 }
             }
-            item(key = photo.id) {
+            item(key = "fav-${photo.id}") {
                 PhotoCell(
                     photo = photo,
                     isFavourite = true,

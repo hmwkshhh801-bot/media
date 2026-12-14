@@ -34,10 +34,12 @@ fun MediaNavHost(
         navController = navController,
         startDestination = MediaDestination.START.route,
         modifier = modifier,
+        // The screen being left fades out as the new one fades in. Leaving it fully drawn
+        // under the new screen made two pages look stacked on top of each other.
         enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)) },
-        exitTransition = { androidx.compose.animation.ExitTransition.None },
+        exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
         popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)) },
-        popExitTransition = { androidx.compose.animation.ExitTransition.None },
+        popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
     ) {
         composable(route = MediaDestination.VIDEOS.route) {
             VideosScreen(
