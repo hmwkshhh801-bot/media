@@ -68,18 +68,32 @@ fun LockSetup(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF0E1522), Color(0xFF1B2334)),
+                ),
+            )
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = Icons.Filled.Lock,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(34.dp),
-        )
+        // The glass disc with the purple lock, as the reference draws it.
+        Box(
+            modifier = Modifier
+                .size(92.dp)
+                .background(Color.White.copy(alpha = 0.06f), androidx.compose.foundation.shape.CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.14f), androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = null,
+                tint = Color(0xFF8B5CF6),
+                modifier = Modifier.size(40.dp),
+            )
+        }
         Text(
             text = stringResource(R.string.vault_pin_create_title),
             style = MaterialTheme.typography.titleLarge,
@@ -132,40 +146,96 @@ fun LockSetup(
                     .padding(top = 10.dp),
             )
         } else {
-            var activeField by remember { mutableStateOf(0) }
-            PinEntryRow(
-                label = stringResource(R.string.vault_pin),
-                value = pin,
-                selected = activeField == 0,
-                onClick = { activeField = 0 },
-            )
-            PinEntryRow(
-                label = stringResource(R.string.vault_pin_confirm),
-                value = pinConfirmation,
-                selected = activeField == 1,
-                onClick = { activeField = 1 },
-            )
-            NumberPad(
+            // One glass card, six dots that fill as he types, and the round keypad from
+            // the reference. The first six digits are the code; the next six confirm it.
+            var confirming by remember { mutableStateOf(false) }
+            val typed = if (confirming) pinConfirmation else pin
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 18.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .border(
+                        1.dp,
+                        Color.White.copy(alpha = 0.12f),
+                        androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                    )
+                    .padding(vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (confirming) R.string.lock_confirm_six else R.string.lock_enter_six,
+                    ),
+                    color = Color.White.copy(alpha = 0.92f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Row(
+                    modifier = Modifier.padding(top = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    repeat(6) { index ->
+                        val filled = index < typed.length
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .background(
+                                    if (filled) Color(0xFF8B5CF6) else Color.Transparent,
+                                    androidx.compose.foundation.shape.CircleShape,
+                                )
+                                .border(
+                                    1.5.dp,
+                                    if (filled) Color(0xFF8B5CF6) else Color.White.copy(alpha = 0.35f),
+                                    androidx.compose.foundation.shape.CircleShape,
+                                ),
+                        )
+                    }
+                }
+                if (mismatch) {
+                    Text(
+                        text = stringResource(R.string.lock_pin_mismatch),
+                        color = Color(0xFFFF6B6B),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
+            }
+
+            GlassKeypad(
                 onDigit = { digit ->
-                    if (activeField == 0) {
-                        if (pin.length < 6) pin += digit
-                    } else if (pinConfirmation.length < 6) {
-                        pinConfirmation += digit
+                    if (confirming) {
+                        if (pinConfirmation.length < 6) pinConfirmation += digit
+                    } else if (pin.length < 6) {
+                        pin += digit
                     }
                 },
                 onDelete = {
-                    if (activeField == 0) pin = pin.dropLast(1) else pinConfirmation = pinConfirmation.dropLast(1)
+                    if (confirming) {
+                        pinConfirmation = pinConfirmation.dropLast(1)
+                    } else {
+                        pin = pin.dropLast(1)
+                    }
                 },
-                modifier = Modifier.padding(top = 12.dp),
+                onConfirm = {
+                    if (confirming) {
+                        if (pinConfirmation.length == 6) {
+                            if (pinConfirmation == pin) {
+                                onCreate(pin, pinConfirmation, LockMode.PIN)
+                            } else {
+                                mismatch = true
+                                pinConfirmation = ""
+                                confirming = false
+                                pin = ""
+                            }
+                        }
+                    } else if (pin.length == 6) {
+                        confirming = true
+                        mismatch = false
+                    }
+                },
+                modifier = Modifier.padding(top = 18.dp),
             )
-            Button(
-                onClick = { onCreate(pin, pinConfirmation, LockMode.PIN) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-            ) {
-                Text(text = stringResource(confirmLabel))
-            }
         }
 
         if (error) {
@@ -559,6 +629,84 @@ fun PinPadField(
             onDigit = { digit -> if (value.length < 6) onChange(value + digit) },
             onDelete = { onChange(value.dropLast(1)) },
         )
+    }
+}
+
+/** The round glass keypad from the reference: digits, delete, and the confirm tick. */
+@Composable
+private fun GlassKeypad(
+    onDigit: (Char) -> Unit,
+    onDelete: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
+    val rows = listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                row.forEach { digit ->
+                    GlassKey(onClick = {
+                        haptics.tick()
+                        onDigit(digit)
+                    }) {
+                        Text(
+                            text = digit.toString(),
+                            color = Color.White,
+                            fontSize = 26.sp,
+                        )
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            GlassKey(onClick = {
+                haptics.tick()
+                onDelete()
+            }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Backspace,
+                    contentDescription = stringResource(R.string.lock_delete),
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            GlassKey(onClick = {
+                haptics.tick()
+                onDigit('0')
+            }) {
+                Text(text = "0", color = Color.White, fontSize = 26.sp)
+            }
+            GlassKey(onClick = {
+                haptics.longPress()
+                onConfirm()
+            }) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = stringResource(R.string.vault_pin_save),
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlassKey(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(74.dp)
+            .background(Color.White.copy(alpha = 0.06f), androidx.compose.foundation.shape.CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.10f), androidx.compose.foundation.shape.CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }
 

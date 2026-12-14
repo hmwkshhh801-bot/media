@@ -403,4 +403,7 @@
     <string name="security_save_failed">Could not save the security question. If the vault is locked, open it first and try again.</string>
     <string name="player_unsupported_format">This format is not supported on this device.</string>
     <string name="player_open_elsewhere">Open in another app</string>
+    <string name="lock_enter_six">Enter the 6-digit passcode</string>
+    <string name="lock_confirm_six">Enter the same passcode again</string>
+    <string name="lock_pin_mismatch">The two codes do not match, try again</string>
 </resources>
