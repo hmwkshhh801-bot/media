@@ -431,6 +431,8 @@ private fun PhotoGrid(
         return
     }
 
+    val dayCache = remember { HashMap<Long, Long>() }
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         modifier = modifier.fillMaxSize(),
@@ -441,7 +443,12 @@ private fun PhotoGrid(
         var lastDay = Long.MIN_VALUE
         for (index in 0 until photos.itemCount) {
             val photo = photos.peek(index)
-            val day = photo?.let { dayOf(it.dateAddedSeconds) } ?: Long.MIN_VALUE
+            // The day of each photo is worked out once and kept: it was being recomputed
+            // with a calendar conversion for every loaded photo on every recomposition,
+            // which is what made selecting or favouriting a photo stutter.
+            val day = photo?.let {
+                dayCache.getOrPut(it.id) { dayOf(it.dateAddedSeconds) }
+            } ?: Long.MIN_VALUE
             // One header per day, exactly as the design groups the grid.
             if (index == 0 || day != lastDay) {
                 lastDay = day
