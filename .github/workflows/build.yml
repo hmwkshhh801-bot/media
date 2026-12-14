@@ -47,3 +47,18 @@ jobs:
             --title "Debug APK (latest build)" \
             --notes "Automated debug build from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
             --prerelease
+
+      # When a build fails, put the reason where it can be read without a token.
+      - name: Publish the build error so it can be read
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ./gradlew assembleDebug --stacktrace > build-log.txt 2>&1 || true
+          tail -200 build-log.txt > build-error.txt
+          gh release delete build-log --yes --cleanup-tag 2>/dev/null || true
+          gh release create build-log build-error.txt \
+            --title "Last build error" \
+            --notes "Build log from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
+            --prerelease
