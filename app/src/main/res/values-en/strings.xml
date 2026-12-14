@@ -380,4 +380,8 @@
     <string name="videos_count">%1$d videos</string>
     <string name="icon_chatgpt_launcher">ChatGPT</string>
     <string name="vault_pattern_error">That pattern is not right.</string>
+    <string name="lock_checking_password">Checking the password...</string>
+    <string name="lock_checking_pattern">Checking the pattern...</string>
+    <string name="lock_password_bad">That password is not right ✕</string>
+    <string name="lock_pattern_bad">That pattern is not right ✕</string>
 </resources>

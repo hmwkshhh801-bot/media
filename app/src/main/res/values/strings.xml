@@ -384,4 +384,8 @@
     <string name="videos_count">%1$d فيديو</string>
     <string name="icon_chatgpt_launcher">ChatGPT</string>
     <string name="vault_pattern_error">النمط غير صحيح.</string>
+    <string name="lock_checking_password">جارٍ التحقق من كلمة المرور...</string>
+    <string name="lock_checking_pattern">جارٍ التحقق من النمط...</string>
+    <string name="lock_password_bad">كلمة المرور غير صحيحة ✕</string>
+    <string name="lock_pattern_bad">النمط غير صحيح ✕</string>
 </resources>
