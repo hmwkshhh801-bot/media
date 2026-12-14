@@ -87,7 +87,13 @@ fun MediaApp(
                         )
                     } else if (currentDestination != null) {
                         MediaTopBar(
-                            title = stringResource(currentDestination.labelRes),
+                            // The videos screen carries its own title, laid out the way the
+                            // reference shows it, so the bar keeps only the settings button.
+                            title = if (currentRoute == MediaDestination.VIDEOS.route) {
+                                ""
+                            } else {
+                                stringResource(currentDestination.labelRes)
+                            },
                             actions = {
                                 IconButton(
                                     onClick = {

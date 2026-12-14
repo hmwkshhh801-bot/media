@@ -377,4 +377,5 @@
     <string name="icon_notes_en">Notes</string>
     <string name="icon_chatgpt_en">ChatGPT</string>
     <string name="icon_files_en">Files</string>
+    <string name="videos_count">%1$d videos</string>
 </resources>
