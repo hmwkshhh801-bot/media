@@ -474,10 +474,7 @@ fun VideoPlayerScreen(
                         runCatching {
                             context.startActivity(
                                 Intent(Intent.ACTION_VIEW)
-                                    .setDataAndType(
-                                        current.uri,
-                                        current.mimeType.ifBlank { "video/*" },
-                                    )
+                                    .setDataAndType(current.uri, "video/*")
                                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                             )
                         }
