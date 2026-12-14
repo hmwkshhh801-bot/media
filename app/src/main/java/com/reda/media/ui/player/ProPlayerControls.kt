@@ -164,6 +164,16 @@ fun ProPlayerControls(
     val chromeBack = MaterialTheme.colorScheme.background
 
     Box(modifier = modifier.fillMaxSize()) {
+        if (dragging && scrubPreview != null) {
+            Box(modifier = Modifier.align(Alignment.Center)) {
+                ScrubBubble(
+                    frame = scrubPreview.frame,
+                    positionMs = scrubPreview.positionMs,
+                    deltaMs = scrubPreview.positionMs - positionMs,
+                )
+            }
+        }
+
         if (locked) {
             IconButton(
                 onClick = onUnlock,
@@ -311,15 +321,6 @@ fun ProPlayerControls(
                     positionMs = if (dragging) scrubPreview?.positionMs ?: positionMs else positionMs,
                     durationMs = durationMs,
                     accent = PlayerAccent,
-                    preview = { fraction ->
-                        if (dragging) {
-                            ScrubBubble(
-                                frame = scrubPreview?.frame,
-                                positionMs = (fraction * durationMs).toLong(),
-                                deltaMs = (fraction * durationMs).toLong() - positionMs,
-                            )
-                        }
-                    },
                     onSeekStart = onSeekStart,
                     onSeek = onSeek,
                     onSeekFinished = onSeekFinished,
@@ -458,7 +459,6 @@ private fun ProScrubber(
     positionMs: Long,
     durationMs: Long,
     accent: Color,
-    preview: @Composable (fraction: Float) -> Unit,
     onSeekStart: () -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
@@ -513,15 +513,6 @@ private fun ProScrubber(
                 },
         ) {
             drawTrack(fraction, accent)
-        }
-        if (dragFraction != null) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(bottom = 30.dp),
-            ) {
-                preview(dragFraction!!)
-            }
         }
     }
 }
