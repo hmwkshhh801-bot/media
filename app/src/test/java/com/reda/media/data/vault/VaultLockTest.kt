@@ -1,5 +1,6 @@
 package com.reda.media.data.vault
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +31,28 @@ class VaultLockTest {
         val legacy = legacyHash("2580", salt, 120_000)
         assertTrue(VaultLock.matches("2580", salt, legacy))
         assertFalse(VaultLock.matches("2581", salt, legacy))
+    }
+
+    @Test
+    fun `one derivation both proves the secret and can become the vault key`() {
+        val salt = VaultLock.newSalt()
+        val derived = VaultLock.deriveBytes("1478", salt)
+        val stored = VaultLock.hashFor(derived)
+        assertTrue(VaultLock.verifyDerived(derived, stored))
+        assertEquals(VaultLock.iterationsOf(stored), 300_000)
+        val again = VaultLock.deriveBytes("1478", salt)
+        assertTrue(VaultLock.verifyDerived(again, stored))
+        val wrong = VaultLock.deriveBytes("1479", salt)
+        assertFalse(VaultLock.verifyDerived(wrong, stored))
+    }
+
+    @Test
+    fun `an older hash is not read as a single derivation hash`() {
+        val salt = VaultLock.newSalt()
+        val legacy = legacyHash("2580", salt, 120_000)
+        assertEquals(-1, VaultLock.iterationsOf(legacy))
+        assertFalse(VaultLock.verifyDerived(VaultLock.deriveBytes("2580", salt), legacy))
+        assertTrue(VaultLock.matches("2580", salt, legacy))
     }
 
     private fun legacyHash(secret: String, salt: String, iterations: Int): String {

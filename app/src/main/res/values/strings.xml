@@ -286,4 +286,6 @@
     <string name="aspect_fit_v">Fit-V</string>
     <string name="aspect_fill">املا</string>
     <string name="player_decoder_switched">تم تغيير طريقة فك التشفير</string>
+    <string name="player_close_float">إغلاق النافذة العائمة</string>
+    <string name="player_float_permission">التطبيق يحتاج إذن العرض فوق التطبيقات الأخرى لتشغيل النافذة العائمة.</string>
 </resources>

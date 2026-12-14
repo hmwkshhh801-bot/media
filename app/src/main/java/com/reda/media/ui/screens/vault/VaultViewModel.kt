@@ -231,13 +231,9 @@ class VaultViewModel @Inject constructor(
                 unlockingInternal.value = false
                 return@launch
             }
-            // The lock check and the key derivation are two independent slow operations;
-            // running them together halves the wait instead of adding them up.
-            val result = kotlinx.coroutines.coroutineScope {
-                val check = async(kotlinx.coroutines.Dispatchers.Default) { repository.checkPin(pin) }
-                val key = async(kotlinx.coroutines.Dispatchers.Default) { repository.unlockVaultKey(pin) }
-                check.await() && key.await()
-            }
+            // One derivation does both jobs now: it proves the secret and unwraps the
+            // vault key, so the wait after the last dot is a single slow step.
+            val result = repository.unlockWithSecret(pin)
             if (result) {
                 repository.clearLockFailures()
                 lockBlockUntilInternal.value = 0L

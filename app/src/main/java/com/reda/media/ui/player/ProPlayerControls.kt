@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -151,6 +152,7 @@ fun ProPlayerControls(
     onRotate: () -> Unit,
     onFullscreen: () -> Unit,
     onPip: () -> Unit,
+    onFloat: () -> Unit,
     onSeekStart: () -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,

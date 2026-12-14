@@ -35,7 +35,10 @@ import com.reda.media.ui.navigation.Routes
  * screens are never painted on top of each other.
  */
 @Composable
-fun MediaApp() {
+fun MediaApp(
+    startPlayerId: Long = 0L,
+    onPlayerOpened: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -43,6 +46,14 @@ fun MediaApp() {
     val fullScreen = Routes.isFullScreen(currentRoute)
     // Photos chosen for the vault wait here until the vault is unlocked on its own tab.
     val vaultQueue = remember { androidx.compose.runtime.mutableStateListOf<android.net.Uri>() }
+
+    // Coming back from the floating window opens the player on the same video again.
+    androidx.compose.runtime.LaunchedEffect(startPlayerId) {
+        if (startPlayerId > 0L) {
+            navController.navigate(Routes.player(startPlayerId)) { launchSingleTop = true }
+            onPlayerOpened()
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),

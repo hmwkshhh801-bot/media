@@ -85,6 +85,10 @@ object VaultCrypto {
         return SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
     }
 
+    /** The key that wraps the vault key, taken straight from the unlock's derivation. */
+    fun wrappingKeyFrom(derived: ByteArray): SecretKey =
+        SecretKeySpec(derived.copyOf(32), "AES")
+
     fun newWrappingSalt(): String {
         val salt = ByteArray(16)
         SecureRandom().nextBytes(salt)

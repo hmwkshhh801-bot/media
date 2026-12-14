@@ -31,6 +31,39 @@ object VaultLock {
     fun hash(pin: String, salt: String): String =
         "v$ITERATIONS:" + hashWith(pin, salt, ITERATIONS)
 
+    /**
+     * The one slow step of an unlock. Its bytes both prove the secret and become the key
+     * that opens the vault, so an unlock pays for a single derivation instead of two.
+     */
+    fun deriveBytes(secret: String, salt: String, iterations: Int = ITERATIONS): ByteArray {
+        val spec = PBEKeySpec(
+            secret.toCharArray(),
+            salt.chunked(2).map { it.toInt(16).toByte() }.toByteArray(),
+            iterations,
+            KEY_LENGTH_BITS,
+        )
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        return factory.generateSecret(spec).encoded
+    }
+
+    /** The stored form for a lock that uses one derivation, tagged with its cost. */
+    fun hashFor(derived: ByteArray, iterations: Int = ITERATIONS): String =
+        "v3:" + iterations + ":" + derived.joinToString("") { "%02x".format(it) }
+
+    /** The iteration count carried by a single-derivation hash, or -1 for an older one. */
+    fun iterationsOf(stored: String): Int {
+        if (!stored.startsWith("v3:")) return -1
+        return stored.removePrefix("v3:").substringBefore(':').toIntOrNull() ?: ITERATIONS
+    }
+
+    /** Compares the derived bytes with the stored hash in constant time. */
+    fun verifyDerived(derived: ByteArray, stored: String): Boolean {
+        if (!stored.startsWith("v3:")) return false
+        val expected = stored.removePrefix("v3:").substringAfter(':')
+        val actual = derived.joinToString("") { "%02x".format(it) }
+        return MessageDigest.isEqual(actual.toByteArray(), expected.toByteArray())
+    }
+
     private fun hashWith(pin: String, salt: String, iterations: Int): String {
         val spec = PBEKeySpec(
             pin.toCharArray(),

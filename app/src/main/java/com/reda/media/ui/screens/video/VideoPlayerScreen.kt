@@ -192,6 +192,18 @@ fun VideoPlayerScreen(
     var showEnhancer by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showCustomSleep by remember { mutableStateOf(false) }
+    var showFloatPrompt by remember { mutableStateOf(false) }
+
+    // The floating window needs the draw-over-other-apps permission; the player asks for
+    // it once and then remembers the answer the system keeps.
+    fun openFloating() {
+        if (com.reda.media.playback.FloatingPlayer.canShow(context)) {
+            com.reda.media.playback.FloatingPlayer.show(context)
+            onBack()
+        } else {
+            showFloatPrompt = true
+        }
+    }
     var showAspectSheet by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
@@ -451,6 +463,7 @@ fun VideoPlayerScreen(
                 onRotate = { orientation = orientation.next(); applyOrientation(context, orientation) },
                 onFullscreen = { fullscreen = !fullscreen },
                 onPip = { enterPip(context) },
+                onFloat = { openFloating() },
                 onSeekStart = { },
                 onSeek = { fraction -> dragPosition = fraction * durationMs },
                 onSeekFinished = {
@@ -561,9 +574,32 @@ fun VideoPlayerScreen(
                 },
                 onFloat = {
                     showMenu = false
-                    enterPip(context)
+                    openFloating()
                 },
                 onDismiss = { showMenu = false },
+            )
+        }
+
+        if (showFloatPrompt) {
+            AlertDialog(
+                onDismissRequest = { showFloatPrompt = false },
+                title = { Text(text = stringResource(R.string.player_float)) },
+                text = { Text(text = stringResource(R.string.player_float_permission)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showFloatPrompt = false
+                        runCatching {
+                            context.startActivity(
+                                com.reda.media.playback.FloatingPlayer.permissionIntent(context),
+                            )
+                        }
+                    }) { Text(text = stringResource(R.string.player_on)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showFloatPrompt = false }) {
+                        Text(text = stringResource(R.string.close))
+                    }
+                },
             )
         }
 

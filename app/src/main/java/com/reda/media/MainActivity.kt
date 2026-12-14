@@ -38,9 +38,19 @@ import kotlinx.coroutines.delay
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    /** Set when the floating window sends the person back to the full player. */
+    private var pendingPlayerId by mutableStateOf(0L)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingPlayerId = intent.getLongExtra(EXTRA_OPEN_PLAYER, 0L)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        pendingPlayerId = intent.getLongExtra(EXTRA_OPEN_PLAYER, 0L)
 
         setContent {
             val appViewModel: AppViewModel = hiltViewModel()
@@ -94,11 +104,20 @@ class MainActivity : ComponentActivity() {
                     } else {
                         // The window paints immediately; the screens wait for the saved
                         // theme so nothing is drawn twice in two different colours.
-                        if (ready) MediaApp()
+                        if (ready) {
+                            MediaApp(
+                                startPlayerId = pendingPlayerId,
+                                onPlayerOpened = { pendingPlayerId = 0L },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_PLAYER = "com.reda.media.OPEN_PLAYER"
     }
 }
 

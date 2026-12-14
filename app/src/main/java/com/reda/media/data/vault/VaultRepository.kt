@@ -183,18 +183,63 @@ class VaultRepository @Inject constructor(
         return true
     }
 
-    /** Wraps the in-memory vault key under a new lock secret. */
+    /**
+     * Wraps the in-memory vault key under a new lock secret, using the same salt and the
+     * same single derivation the lock check uses, so an unlock never derives twice.
+     */
     suspend fun wrapUnderSecret(secret: String): Boolean {
         val key = VaultCrypto.currentVaultKey() ?: return false
-        val salt = VaultCrypto.newWrappingSalt()
+        val salt = pinSalt.first() ?: VaultLock.newSalt()
+        val derived = withContext(Dispatchers.Default) { VaultLock.deriveBytes(secret, salt) }
         val wrapped = withContext(Dispatchers.Default) {
-            VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(secret, salt))
+            VaultCrypto.wrap(key, VaultCrypto.wrappingKeyFrom(derived))
         }
         dataStore.edit { preferences ->
             preferences[VaultKeys.WRAP_SALT] = salt
             preferences[VaultKeys.WRAP_BLOB] = wrapped
+            preferences[VaultKeys.PIN_HASH] = VaultLock.hashFor(derived)
         }
         return true
+    }
+
+    /**
+     * Opens the vault with a single derivation: the same bytes prove the secret and unwrap
+     * the vault key. A vault made by an older version is checked the old way and moved onto
+     * this scheme on the spot, so the next unlock is one derivation too.
+     */
+    suspend fun unlockWithSecret(secret: String): Boolean = withContext(Dispatchers.Default) {
+        val stored = preferences.first()
+        val hash = stored[VaultKeys.PIN_HASH] ?: return@withContext false
+        val salt = stored[VaultKeys.PIN_SALT] ?: return@withContext false
+        val blob = stored[VaultKeys.WRAP_BLOB]
+        val wrapSalt = stored[VaultKeys.WRAP_SALT]
+
+        if (hash.startsWith("v3:") && blob != null && wrapSalt == salt) {
+            val derived = VaultLock.deriveBytes(secret, salt, VaultLock.iterationsOf(hash))
+            if (!VaultLock.verifyDerived(derived, hash)) return@withContext false
+            val key = VaultCrypto.unwrap(blob, VaultCrypto.wrappingKeyFrom(derived))
+                ?: return@withContext false
+            VaultCrypto.setVaultKey(key)
+            return@withContext true
+        }
+
+        // An older lock: verify it the way it was written.
+        if (!VaultLock.matches(secret, salt, hash)) return@withContext false
+        val existing = if (blob != null && wrapSalt != null) {
+            VaultCrypto.unwrap(blob, VaultCrypto.deriveWrappingKey(secret, wrapSalt))
+        } else {
+            null
+        }
+        val key = existing ?: VaultCrypto.newVaultKey()
+        val derived = VaultLock.deriveBytes(secret, salt)
+        val rewrapped = VaultCrypto.wrap(key, VaultCrypto.wrappingKeyFrom(derived))
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.WRAP_SALT] = salt
+            preferences[VaultKeys.WRAP_BLOB] = rewrapped
+            preferences[VaultKeys.PIN_HASH] = VaultLock.hashFor(derived)
+        }
+        VaultCrypto.setVaultKey(key)
+        true
     }
 
     fun lockVaultKey() {
