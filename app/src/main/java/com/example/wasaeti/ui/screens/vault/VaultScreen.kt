@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
@@ -73,7 +74,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import com.example.wasaeti.R
+import com.example.wasaeti.data.vault.VaultBiometric
+import kotlinx.coroutines.launch
 import com.example.wasaeti.data.vault.VaultItem
 import com.example.wasaeti.data.vault.VaultKind
 import com.example.wasaeti.data.vault.VaultState
@@ -110,11 +116,46 @@ fun VaultScreen(
     val lockBlockUntil by viewModel.lockBlockUntil.collectAsStateWithLifecycle()
     val unlocking by viewModel.unlocking.collectAsStateWithLifecycle()
     val lockedSummary by viewModel.lockedSummary.collectAsStateWithLifecycle()
+    val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
+    val biometricAvailable = remember { VaultBiometric.isAvailable(context) }
     val transfer by viewModel.transfer.collectAsStateWithLifecycle()
     val backupResult by viewModel.backupResult.collectAsStateWithLifecycle()
 
     // The card is what he sees first; the pad appears when he asks to open the vault.
     var showLockEntry by remember { mutableStateOf(false) }
+    val biometricScope = androidx.compose.runtime.rememberCoroutineScope()
+
+    /** Asks the phone for a fingerprint, then opens the vault with the key it unwraps. */
+    fun promptFingerprint() {
+        val activity = context as? androidx.fragment.app.FragmentActivity ?: return
+        biometricScope.launch {
+            val blob = viewModel.biometricBlob() ?: return@launch
+            val cipher = VaultBiometric.unlockCipher(blob) ?: return@launch
+            val body = VaultBiometric.bodyOf(blob) ?: return@launch
+            val prompt = BiometricPrompt(
+                activity,
+                ContextCompat.getMainExecutor(activity),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(
+                        result: BiometricPrompt.AuthenticationResult,
+                    ) {
+                        val opened = result.cryptoObject?.cipher ?: cipher
+                        val keyBytes = VaultBiometric.open(opened, body) ?: return
+                        viewModel.unlockWithBiometricKey(keyBytes)
+                    }
+                },
+            )
+            prompt.authenticate(
+                BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(context.getString(R.string.vault_fingerprint_title))
+                    .setSubtitle(context.getString(R.string.vault_fingerprint_subtitle))
+                    .setNegativeButtonText(context.getString(R.string.close))
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                    .build(),
+                BiometricPrompt.CryptoObject(cipher),
+            )
+        }
+    }
     var showBackup by remember { mutableStateOf(false) }
 
     LaunchedEffect(lockState) {
@@ -251,7 +292,9 @@ fun VaultScreen(
             VaultLockState.LOCKED -> if (!showLockEntry) {
                 VaultLockedHome(
                     summary = lockedSummary,
+                    fingerprintAvailable = biometricAvailable && biometricEnabled,
                     onOpen = { showLockEntry = true },
+                    onFingerprint = { promptFingerprint() },
                     onAdd = { showLockEntry = true },
                 )
             } else LockEntry(
@@ -289,6 +332,41 @@ fun VaultScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
+                            )
+                        }
+                    }
+                    if (biometricAvailable) {
+                        // Turns the fingerprint copy on and off. It is only offered on a
+                        // phone that has a sensor, and it never replaces the PIN.
+                        IconButton(
+                            onClick = {
+                                if (biometricEnabled) {
+                                    viewModel.disableBiometric()
+                                } else {
+                                    viewModel.enableBiometric { ok ->
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            context.getString(
+                                                if (ok) {
+                                                    R.string.vault_fingerprint_enabled
+                                                } else {
+                                                    R.string.vault_fingerprint_failed
+                                                },
+                                            ),
+                                            android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Fingerprint,
+                                contentDescription = stringResource(R.string.vault_open_fingerprint),
+                                tint = if (biometricEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             )
                         }
                     }

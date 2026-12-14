@@ -36,7 +36,7 @@ import kotlinx.coroutines.delay
  * the whole screen to Compose; every screen lives inside MediaApp.
  */
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     /** Set when the floating window sends the person back to the full player. */
     private var pendingPlayerId by mutableStateOf(0L)

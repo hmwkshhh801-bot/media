@@ -92,6 +92,9 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
 
+    // Fingerprint unlock for the vault, gated by the Android Keystore.
+    implementation(libs.androidx.biometric)
+
     // Paged media queries: the grid never holds more than a page of items.
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.paging.compose)

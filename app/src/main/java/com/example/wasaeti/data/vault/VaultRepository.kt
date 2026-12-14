@@ -721,6 +721,40 @@ class VaultRepository @Inject constructor(
         )
     }
 
+    /** True when a fingerprint copy of the vault key exists. */
+    val biometricEnabled: Flow<Boolean> = preferences.map { it[VaultKeys.BIOMETRIC_BLOB] != null }
+
+    /** The stored fingerprint blob, for the screen that runs the biometric prompt. */
+    suspend fun biometricBlob(): String? = preferences.first()[VaultKeys.BIOMETRIC_BLOB]
+
+    /**
+     * Adds the fingerprint copy of the vault key. Only possible while the vault is open,
+     * because the key has to be in hand to be wrapped; the PIN is never touched.
+     */
+    suspend fun enableBiometricUnlock(): Boolean = withContext(Dispatchers.Default) {
+        val key = VaultCrypto.currentVaultKey() ?: return@withContext false
+        val blob = VaultBiometric.wrap(key.encoded) ?: return@withContext false
+        dataStore.edit { preferences -> preferences[VaultKeys.BIOMETRIC_BLOB] = blob }
+        true
+    }
+
+    /** Removes the fingerprint copy and the Keystore key behind it. The PIN still works. */
+    suspend fun disableBiometricUnlock() = withContext(Dispatchers.IO) {
+        VaultBiometric.forget()
+        dataStore.edit { preferences -> preferences.remove(VaultKeys.BIOMETRIC_BLOB) }
+    }
+
+    /** Opens the vault with the key the fingerprint just unwrapped. */
+    suspend fun finishBiometricUnlock(keyBytes: ByteArray): Boolean = withContext(Dispatchers.Default) {
+        val startedAt = android.os.SystemClock.elapsedRealtime()
+        runCatching {
+            val key = javax.crypto.spec.SecretKeySpec(keyBytes, "AES")
+            VaultCrypto.setVaultKey(key)
+            recordUnlockDuration(startedAt)
+            true
+        }.getOrDefault(false)
+    }
+
     /** How long the last unlock took, for the settings screen. Null until the first unlock. */
     val lastUnlockMs: Flow<Long?> = preferences.map { it[VaultKeys.LAST_UNLOCK_MS] }
 
@@ -1020,6 +1054,7 @@ private object VaultKeys {
     val PHOTO_COUNT = androidx.datastore.preferences.core.intPreferencesKey("vault_photo_count")
     val VIDEO_COUNT = androidx.datastore.preferences.core.intPreferencesKey("vault_video_count")
     val RECENT_IDS = androidx.datastore.preferences.core.stringSetPreferencesKey("vault_recent_ids")
+    val BIOMETRIC_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_biometric_blob")
 }
 
 /** How far the file currently being moved into the vault has got. */

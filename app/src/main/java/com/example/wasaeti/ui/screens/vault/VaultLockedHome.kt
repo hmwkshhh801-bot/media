@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -44,7 +45,9 @@ import com.example.wasaeti.data.vault.VaultCounts
 @Composable
 fun VaultLockedHome(
     summary: VaultCounts,
+    fingerprintAvailable: Boolean,
     onOpen: () -> Unit,
+    onFingerprint: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,13 +90,54 @@ fun VaultLockedHome(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = stringResource(R.string.vault_protected_hint),
+                    text = stringResource(
+                        if (fingerprintAvailable) {
+                            R.string.vault_protected_hint_fingerprint
+                        } else {
+                            R.string.vault_protected_hint
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+                if (fingerprintAvailable) {
+                    // Only drawn when there is a fingerprint copy to open: no dead button.
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(percent = 50),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .clickable(onClick = onFingerprint),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 14.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Fingerprint,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.vault_open_fingerprint),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                }
+
                 Surface(
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (fingerprintAvailable) {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                     shape = RoundedCornerShape(percent = 50),
                     modifier = Modifier
                         .fillMaxWidth()

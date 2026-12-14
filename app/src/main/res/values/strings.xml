@@ -342,4 +342,10 @@
     <string name="vault_hidden_videos">فيديو مخفي</string>
     <string name="vault_recent_added">آخر المضاف</string>
     <string name="vault_add_files">إضافة ملفات إلى الخزانة</string>
+    <string name="vault_open_fingerprint">فتح بالبصمة</string>
+    <string name="vault_protected_hint_fingerprint">تُفتح بالبصمة أو الرمز السري</string>
+    <string name="vault_fingerprint_title">فتح الخزنة</string>
+    <string name="vault_fingerprint_subtitle">حط إصبعك على المستشعر</string>
+    <string name="vault_fingerprint_enabled">تم تفعيل فتح الخزنة بالبصمة</string>
+    <string name="vault_fingerprint_failed">تعذّر تفعيل البصمة. افتح الخزنة الأول وجرّب تاني.</string>
 </resources>

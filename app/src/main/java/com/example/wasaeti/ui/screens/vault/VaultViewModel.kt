@@ -58,6 +58,47 @@ class VaultViewModel @Inject constructor(
     private val lockModeInternal = MutableStateFlow(LockMode.PATTERN)
     val lockMode: StateFlow<LockMode> = lockModeInternal.asStateFlow()
 
+    /** True when a fingerprint copy of the vault key exists. */
+    val biometricEnabled: StateFlow<Boolean> = repository.biometricEnabled
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false,
+        )
+
+    /** The stored blob the screen needs to run the fingerprint prompt. */
+    suspend fun biometricBlob(): String? = repository.biometricBlob()
+
+    /** Adds the fingerprint copy while the vault is open. The PIN is untouched. */
+    fun enableBiometric(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(repository.enableBiometricUnlock()) }
+    }
+
+    fun disableBiometric() {
+        viewModelScope.launch { repository.disableBiometricUnlock() }
+    }
+
+    /** Opens the vault with the key the fingerprint just unwrapped. */
+    fun unlockWithBiometricKey(keyBytes: ByteArray) {
+        if (unlockingInternal.value) return
+        unlockingInternal.value = true
+        viewModelScope.launch {
+            val opened = repository.finishBiometricUnlock(keyBytes)
+            if (opened) {
+                repository.clearLockFailures()
+                lockBlockUntilInternal.value = 0L
+                pinErrorInternal.value = false
+                repository.load()
+                lockStateInternal.value = VaultLockState.UNLOCKED
+                unlockingInternal.value = false
+                startMigration()
+            } else {
+                unlockingInternal.value = false
+                pinErrorInternal.value = true
+            }
+        }
+    }
+
     /** Counts and three empty tiles the locked screen may show, no names. */
     val lockedSummary: StateFlow<VaultCounts> = repository.lockedSummary
         .stateIn(
