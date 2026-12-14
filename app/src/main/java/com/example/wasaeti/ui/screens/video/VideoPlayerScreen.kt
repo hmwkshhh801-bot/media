@@ -572,6 +572,72 @@ fun VideoPlayerScreen(
             )
         }
 
+        // The quality badge and the settings button used to set flags that nothing drew,
+        // so both were dead buttons. The panel they were meant to open is rendered here.
+        if (showSettings) {
+            PlayerSettingsPanel(
+                tracks = videoTracks,
+                aspect = aspect,
+                speed = speed,
+                locked = locked,
+                fullscreen = fullscreen,
+                orientation = orientation,
+                onSelectTrack = { choice ->
+                    val controller = mediaController
+                    if (controller != null && choice != null) {
+                        runCatching {
+                            controller.trackSelectionParameters =
+                                controller.trackSelectionParameters.buildUpon()
+                                    .setOverrideForType(
+                                        androidx.media3.common.TrackSelectionOverride(
+                                            choice.group.mediaTrackGroup,
+                                            choice.trackIndex,
+                                        ),
+                                    )
+                                    .build()
+                        }
+                    }
+                    showSettings = false
+                },
+                onAspect = {
+                    showSettings = false
+                    showAspectSheet = true
+                },
+                onSpeed = {
+                    speed = nextSpeed(speed)
+                    mediaController?.setPlaybackSpeed(speed)
+                },
+                onToggleLock = {
+                    locked = !locked
+                    showSettings = false
+                },
+                onFullscreen = { fullscreen = !fullscreen },
+                onOrientation = { mode ->
+                    orientation = mode
+                    applyOrientation(context, mode)
+                },
+                onDismiss = { showSettings = false },
+            )
+        }
+
+        if (showVolume) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { showVolume = false },
+                contentAlignment = Alignment.Center,
+            ) {
+                VolumePanel(
+                    volume = mediaVolume,
+                    onChange = { value ->
+                        mediaVolume = value
+                        com.example.wasaeti.ui.player.writeVolumeValue(context, value)
+                    },
+                    onDismiss = { showVolume = false },
+                )
+            }
+        }
+
         if (showQueue) {
             QueuePanel(
                 items = queue,
