@@ -164,13 +164,23 @@ fun VideoPlayerScreen(
             ComponentName(context, com.example.wasaeti.playback.PlaybackService::class.java),
         )
         val future = MediaController.Builder(context, token).buildAsync()
+        // A controller that arrives after the screen is gone used to be kept alive by
+        // nothing, still holding its session: that is what made the app hang when he
+        // opened a video and moved on before it finished connecting.
+        var disposed = false
         future.addListener(
             {
-                mediaController = runCatching { future.get() }.getOrNull()
+                val connected = runCatching { future.get() }.getOrNull()
+                if (disposed) {
+                    connected?.release()
+                } else {
+                    mediaController = connected
+                }
             },
             ContextCompat.getMainExecutor(context),
         )
         onDispose {
+            disposed = true
             mediaController?.release()
             mediaController = null
         }
