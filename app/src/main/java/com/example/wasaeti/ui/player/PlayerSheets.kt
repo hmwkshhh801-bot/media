@@ -216,6 +216,9 @@ fun MoreSheet(
     onSleep: (() -> Unit)? = null,
     onEnhancer: (() -> Unit)? = null,
     onPip: (() -> Unit)? = null,
+    onRepeat: (() -> Unit)? = null,
+    repeatOn: Boolean = false,
+    onScreenshot: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     PlayerSheet(title = stringResource(R.string.player_menu), onDismiss = onDismiss) {
@@ -263,6 +266,23 @@ fun MoreSheet(
                     icon = PlayerMenuIcons.pip,
                     label = stringResource(R.string.player_pip),
                     onClick = onPip,
+                )
+            }
+            // Repeat and screenshot used to live only on the portrait page that opened
+            // before the player. They belong to the player itself, so they are here now.
+            if (onRepeat != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.repeat,
+                    label = stringResource(R.string.player_repeat_one),
+                    onClick = onRepeat,
+                    selected = repeatOn,
+                )
+            }
+            if (onScreenshot != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.screenshot,
+                    label = stringResource(R.string.player_screenshot),
+                    onClick = onScreenshot,
                 )
             }
             if (onFloat != null) {

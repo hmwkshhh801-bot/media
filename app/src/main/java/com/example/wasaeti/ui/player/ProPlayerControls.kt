@@ -47,7 +47,9 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Share
@@ -82,9 +84,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.example.wasaeti.R
+import kotlin.math.roundToInt
 import com.example.wasaeti.ui.components.formatDuration
 
 /** The picture colour used for the progress bar and every active element. */
@@ -181,6 +186,12 @@ fun ProPlayerControls(
     // Over a video the bars are always dark and see-through, never the theme's background:
     // in the light theme that was a pale band across the picture.
     val chromeBack = Color.Black.copy(alpha = 0.35f)
+    // The seek bar's own geometry, so the preview bubble is placed from the same numbers the
+    // knob is drawn from instead of from the screen's width.
+    var barWidthPx by remember { mutableFloatStateOf(0f) }
+    var bubbleHeightPx by remember { mutableFloatStateOf(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val gapPx = with(density) { 10.dp.toPx() }
 
     Box(
         modifier = modifier
@@ -193,62 +204,20 @@ fun ProPlayerControls(
             )
             .padding(12.dp),
     ) {
-        if (dragging && scrubPreview != null) {
-            // The bubble travels with the finger: centred when the scrubber is in the
-            // middle of the bar, and shifted to either end as he drags, never off screen.
-            val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
-            val bubbleWidth = 176.dp
-            val travel = (screenWidth - bubbleWidth).coerceAtLeast(0.dp)
-            val fraction = if (durationMs > 0L) {
-                (scrubPreview.positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-            } else {
-                0.5f
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(x = travel * fraction - travel / 2),
-            ) {
-                ScrubBubble(
-                    frame = scrubPreview.frame,
-                    positionMs = scrubPreview.positionMs,
-                    deltaMs = scrubPreview.positionMs - positionMs,
-                )
-            }
-        }
-
         if (locked) {
-            // Locked, the screen shows one thing and it is the way back: a real button,
-            // in a thumb's reach at the bottom and clear of the screen edge. A control
-            // floating in the middle read as decoration and he did not find it.
-            Column(
+            // Locked, the one control is the lock itself, in the place it was pressed: the
+            // start of the bottom row. Nothing appears in the middle of the picture.
+            Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 40.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Color.Black.copy(alpha = 0.62f))
-                    .clickable(onClick = onUnlock)
-                    .padding(horizontal = 30.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .background(Color(0xFF7C3AED), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.LockOpen,
-                        contentDescription = stringResource(R.string.player_unlock),
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.player_unlock),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
+                FlatIcon(
+                    icon = Icons.Filled.LockOpen,
+                    description = stringResource(R.string.player_unlock),
+                    onClick = onUnlock,
                 )
             }
             return@Box
@@ -294,6 +263,22 @@ fun ProPlayerControls(
             }
         }
 
+        // Volume on the start edge and brightness on the end edge, each on its own side of
+        // the picture as the reference draws them, instead of crammed into the bottom row.
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            VerticalLevel(
+                value = volume,
+                description = stringResource(R.string.player_volume),
+                icon = Icons.Filled.VolumeUp,
+                onChange = onVolume,
+            )
+        }
+
         // The brightness slider sits on the picture's own edge, as in the reference.
         Column(
             modifier = Modifier
@@ -330,17 +315,55 @@ fun ProPlayerControls(
                     color = chrome,
                     style = MaterialTheme.typography.labelMedium,
                 )
-                ProScrubber(
-                    positionMs = if (dragging) scrubPreview?.positionMs ?: positionMs else positionMs,
-                    durationMs = durationMs,
-                    accent = PlayerAccent,
-                    onSeekStart = onSeekStart,
-                    onSeek = onSeek,
-                    onSeekFinished = onSeekFinished,
+                Box(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 10.dp),
-                )
+                ) {
+                    ProScrubber(
+                        positionMs = if (dragging) {
+                            scrubPreview?.positionMs ?: positionMs
+                        } else {
+                            positionMs
+                        },
+                        durationMs = durationMs,
+                        accent = PlayerAccent,
+                        onSeekStart = onSeekStart,
+                        onSeek = onSeek,
+                        onSeekFinished = onSeekFinished,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { barWidthPx = it.width.toFloat() },
+                    )
+                    val shown = scrubPreview
+                    if (dragging && shown != null && barWidthPx > 0f) {
+                        // The bubble is placed from the bar's own width and the very same
+                        // fraction the knob is drawn from, then clamped at both ends: it
+                        // tracks the knob instead of being a second, independent estimate.
+                        val bubbleWidthPx = with(density) { 176.dp.toPx() }
+                        val fraction = if (durationMs > 0L) {
+                            (shown.positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        val left = (fraction * barWidthPx - bubbleWidthPx / 2f)
+                            .coerceIn(0f, (barWidthPx - bubbleWidthPx).coerceAtLeast(0f))
+                        val rise = if (bubbleHeightPx > 0f) {
+                            bubbleHeightPx
+                        } else {
+                            with(density) { 140.dp.toPx() }
+                        }
+                        ScrubBubble(
+                            frame = shown.frame,
+                            positionMs = shown.positionMs,
+                            deltaMs = shown.positionMs - positionMs,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .offset { IntOffset(left.roundToInt(), -(rise + gapPx).toInt()) }
+                                .onSizeChanged { bubbleHeightPx = it.height.toFloat() },
+                        )
+                    }
+                }
                 Text(
                     text = formatDuration(durationMs),
                     color = chrome,
@@ -357,27 +380,13 @@ fun ProPlayerControls(
                         .fillMaxWidth()
                         .padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    // Volume and its slider, as the reference draws it.
-                    Icon(
-                        imageVector = Icons.Filled.VolumeUp,
-                        contentDescription = stringResource(R.string.player_volume),
-                        tint = chrome,
-                        modifier = Modifier.size(20.dp),
+                    FlatIcon(
+                        icon = Icons.Filled.Lock,
+                        description = stringResource(R.string.player_lock),
+                        onClick = onLock,
                     )
-                    androidx.compose.material3.Slider(
-                        value = volume.coerceIn(0f, 1f),
-                        onValueChange = onVolume,
-                        modifier = Modifier
-                            .width(84.dp)
-                            .padding(horizontal = 6.dp),
-                        colors = androidx.compose.material3.SliderDefaults.colors(
-                            thumbColor = Color.White,
-                            activeTrackColor = PlayerAccent,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.35f),
-                        ),
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
                     if (hasPrevious) {
                         SkipButton(
                             icon = Icons.Filled.SkipPrevious,
@@ -442,11 +451,6 @@ fun ProPlayerControls(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                         )
                     }
-                    FlatIcon(
-                        icon = Icons.Filled.Lock,
-                        description = stringResource(R.string.player_lock),
-                        onClick = onLock,
-                    )
                     FlatIcon(
                         icon = Icons.Filled.ScreenRotation,
                         description = stringResource(R.string.player_rotate),
@@ -659,8 +663,14 @@ private fun DrawScope.drawTrack(fraction: Float, accent: Color) {
 
 /** The little picture and time that ride above the thumb while scrubbing. */
 @Composable
-fun ScrubBubble(frame: Bitmap?, positionMs: Long, deltaMs: Long) {
+fun ScrubBubble(
+    frame: Bitmap?,
+    positionMs: Long,
+    deltaMs: Long,
+    modifier: Modifier = Modifier,
+) {
     Surface(
+        modifier = modifier,
         shape = RoundedCornerShape(8.dp),
         color = Color.Black.copy(alpha = 0.82f),
     ) {
@@ -920,6 +930,8 @@ object PlayerMenuIcons {
     val sleep: ImageVector = Icons.Filled.Bedtime
     val enhancer: ImageVector = Icons.Filled.AutoAwesome
     val pip: ImageVector = Icons.Filled.PictureInPictureAlt
+    val repeat: ImageVector = Icons.Filled.Repeat
+    val screenshot: ImageVector = Icons.Filled.PhotoCamera
     val fullscreen: ImageVector = Icons.Filled.Fullscreen
     val menu: ImageVector = Icons.Filled.MoreVert
     val spacerHeight = 10.dp

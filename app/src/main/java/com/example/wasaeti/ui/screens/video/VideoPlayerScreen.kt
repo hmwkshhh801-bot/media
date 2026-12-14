@@ -404,19 +404,12 @@ fun VideoPlayerScreen(
 
     // Upright, the design keeps the picture in a 16:9 box at the top and puts the tools
     // under it; sideways, the picture keeps the whole screen.
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val portrait = configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
-    val videoArea: Modifier = if (portrait) {
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(16f / 9f)
-    } else {
-        Modifier.fillMaxSize()
-    }
+    // There is no portrait detail page any more: opening a video is the player, the whole
+    // screen, in the file's own orientation. Every tool that page carried is in the player's
+    // own menu or chrome, so nothing is lost by removing it.
     var repeatMode by remember { mutableStateOf(androidx.media3.common.Player.REPEAT_MODE_OFF) }
     var screenshotSaved by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(portrait) { if (portrait) viewModel.loadQueue() }
     // The snapshot is a real file in the gallery, so the screen says so or says it failed.
     LaunchedEffect(screenshotSaved) {
         val saved = screenshotSaved ?: return@LaunchedEffect
@@ -443,7 +436,7 @@ fun VideoPlayerScreen(
             .background(MaterialTheme.colorScheme.background),
     ) {
         Box(
-            modifier = if (portrait) videoArea.align(Alignment.TopCenter) else videoArea,
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             AndroidView(
@@ -469,7 +462,7 @@ fun VideoPlayerScreen(
             )
         }
 
-        Box(modifier = if (portrait) videoArea.align(Alignment.TopCenter) else videoArea) {
+        Box(modifier = Modifier.fillMaxSize()) {
         PlayerGestureLayer(
             enabled = !locked,
             currentPositionMs = positionMs,
@@ -527,7 +520,7 @@ fun VideoPlayerScreen(
             }
         }
 
-        Box(modifier = if (portrait) videoArea.align(Alignment.TopCenter) else videoArea) {
+        Box(modifier = Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = controlsVisible || locked,
             enter = fadeIn(),
@@ -779,6 +772,31 @@ fun VideoPlayerScreen(
                     viewModel.loadQueue()
                     showQueue = true
                 },
+                onRepeat = {
+                    showMenu = false
+                    repeatMode = when (repeatMode) {
+                        androidx.media3.common.Player.REPEAT_MODE_OFF ->
+                            androidx.media3.common.Player.REPEAT_MODE_ONE
+                        androidx.media3.common.Player.REPEAT_MODE_ONE ->
+                            androidx.media3.common.Player.REPEAT_MODE_ALL
+                        else -> androidx.media3.common.Player.REPEAT_MODE_OFF
+                    }
+                    mediaController?.repeatMode = repeatMode
+                },
+                repeatOn = repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF,
+                onScreenshot = {
+                    showMenu = false
+                    val current = video
+                    if (current != null) {
+                        scope.launch {
+                            screenshotSaved = com.example.wasaeti.ui.player.saveCurrentFrame(
+                                context,
+                                current.uri,
+                                positionMs,
+                            )
+                        }
+                    }
+                },
                 onFloat = {
                     showMenu = false
                     openFloating()
@@ -848,57 +866,6 @@ fun VideoPlayerScreen(
             )
         }
 
-        if (portrait) {
-            com.example.wasaeti.ui.player.PortraitPlayerPanel(
-                title = video?.name.orEmpty(),
-                infoLine = portraitInfoLine(video, durationMs),
-                nextName = queue.firstOrNull { it.id == neighbours.nextId }?.name,
-                repeatLabel = when (repeatMode) {
-                    androidx.media3.common.Player.REPEAT_MODE_ONE ->
-                        stringResource(R.string.player_repeat_one)
-                    androidx.media3.common.Player.REPEAT_MODE_ALL ->
-                        stringResource(R.string.player_repeat_all)
-                    else -> null
-                },
-                // Sits right under the 16:9 picture, which is as tall as the screen is wide.
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = (configuration.screenWidthDp * 9f / 16f).dp)
-                    .fillMaxWidth(),
-                onSpeed = { showSettings = true },
-                onSubtitles = { cycleSubtitles(mediaController) },
-                onAudio = { showVolume = true },
-                onAspect = { showAspectSheet = true },
-                onSleep = { showSleep = true },
-                onLock = {
-                    locked = true
-                    controlsVisible = false
-                },
-                onScreenshot = {
-                    val current = video
-                    if (current != null) {
-                        scope.launch {
-                            screenshotSaved = com.example.wasaeti.ui.player.saveCurrentFrame(
-                                context,
-                                current.uri,
-                                positionMs,
-                            )
-                        }
-                    }
-                },
-                onRepeat = {
-                    repeatMode = when (repeatMode) {
-                        androidx.media3.common.Player.REPEAT_MODE_OFF ->
-                            androidx.media3.common.Player.REPEAT_MODE_ONE
-                        androidx.media3.common.Player.REPEAT_MODE_ONE ->
-                            androidx.media3.common.Player.REPEAT_MODE_ALL
-                        else -> androidx.media3.common.Player.REPEAT_MODE_OFF
-                    }
-                    mediaController?.repeatMode = repeatMode
-                },
-                onOpenNext = { neighbours.nextId?.let(onOpenVideo) },
-            )
-        }
     }
 
     if (confirmDelete) {
@@ -1465,18 +1432,4 @@ private fun writeScreenBrightness(context: Context, value: Float) {
         attributes.screenBrightness = value.coerceIn(0.01f, 1f)
         activity.window.attributes = attributes
     }
-}
-
-/** "1080p · 33:20 · 1.2 GB · MP4", the line the design puts under the file name. */
-private fun portraitInfoLine(video: VideoItem?, durationMs: Long): String {
-    if (video == null) return ""
-    val length = if (durationMs > 0L) durationMs else video.durationMs
-    val format = video.name.substringAfterLast('.', "").uppercase()
-    val parts = listOfNotNull(
-        qualityLabel(video, 0),
-        com.example.wasaeti.ui.components.formatDuration(length),
-        com.example.wasaeti.ui.components.formatSize(video.sizeBytes),
-        format.takeIf { it.isNotEmpty() },
-    )
-    return parts.joinToString(" · ")
 }

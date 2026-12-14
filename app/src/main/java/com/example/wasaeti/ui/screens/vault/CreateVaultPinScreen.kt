@@ -42,11 +42,23 @@ import androidx.compose.ui.unit.sp
 import com.example.wasaeti.R
 import com.example.wasaeti.ui.feedback.rememberHaptics
 
+/** The purple the reference uses for the lock, the dots and the keypad. */
+internal val VaultLockAccent = Color(0xFF8B5CF6)
+/** The dot and line colour that reads on the dark glass. */
+internal val VaultLockIdle = Color.White.copy(alpha = 0.55f)
+/** The two dark tones of the reference backdrop. */
+internal val VaultLockTop = Color(0xFF0E1522)
+internal val VaultLockBottom = Color(0xFF1B2334)
+
 /**
- * The create-a-passcode screen from his reference: the dark glass backdrop, the purple lock
- * disc, the title and its warning, the digits/pattern switch, the six dots and the round
- * keypad. Everything on it does real work - the dots fill as he types, delete removes one
- * digit, the tick only accepts six, and the second six have to match the first.
+ * The create-a-lock screen from his reference, in both of its states: the dark glass
+ * backdrop, the purple lock disc, the title and its warning, the digits/pattern switch,
+ * and then either the six dots and the round keypad or the nine-dot pattern grid drawn in
+ * the same language. Switching between them redraws the inside of one page, so there is no
+ * reload and no flash of another theme.
+ *
+ * Everything on it does real work - the dots fill as he types, delete removes one digit,
+ * the tick only accepts six, and the second entry has to match the first.
  */
 @Composable
 fun CreateVaultPinScreen(
@@ -64,29 +76,39 @@ fun CreateVaultPinScreen(
 
     val typed = if (confirming) confirmation else first
 
+    fun finish(second: String) {
+        if (second == first && first.isNotEmpty()) {
+            onCreate(first, second, mode)
+        } else {
+            haptics.longPress()
+            mismatch = true
+            first = ""
+            confirmation = ""
+            confirming = false
+        }
+    }
+
     fun submit() {
         if (confirming) {
-            if (confirmation.length == 6) {
-                if (confirmation == first) {
-                    onCreate(first, confirmation, LockMode.PIN)
-                } else {
-                    haptics.longPress()
-                    mismatch = true
-                    first = ""
-                    confirmation = ""
-                    confirming = false
-                }
-            }
-        } else if (first.length == 6) {
+            if (confirmation.isNotEmpty()) finish(confirmation)
+        } else if (first.isNotEmpty()) {
             confirming = true
             mismatch = false
         }
     }
 
+    fun reset() {
+        first = ""
+        confirmation = ""
+        confirming = false
+        mismatch = false
+        full = false
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF0E1522), Color(0xFF1B2334))))
+            .background(Brush.verticalGradient(listOf(VaultLockTop, VaultLockBottom)))
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp, vertical = 18.dp),
@@ -102,7 +124,7 @@ fun CreateVaultPinScreen(
             Icon(
                 imageVector = Icons.Filled.Lock,
                 contentDescription = null,
-                tint = Color(0xFF8B5CF6),
+                tint = VaultLockAccent,
                 modifier = Modifier.size(40.dp),
             )
         }
@@ -125,133 +147,188 @@ fun CreateVaultPinScreen(
         LockModeSwitch(
             mode = mode,
             onChange = { next ->
-                mismatch = false
-                first = ""
-                confirmation = ""
-                confirming = false
+                reset()
                 onModeChange(next)
             },
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 18.dp)
-                .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(22.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
-                .padding(vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(
-                    if (confirming) R.string.lock_confirm_six else R.string.lock_enter_six,
-                ),
-                color = Color.White.copy(alpha = 0.92f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Row(
-                modifier = Modifier.padding(top = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+        if (mode == LockMode.PATTERN) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 18.dp)
+                    .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(22.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
+                    .padding(vertical = 18.dp, horizontal = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                repeat(6) { index ->
-                    val filled = index < typed.length
-                    Box(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .background(
-                                if (filled) Color(0xFF8B5CF6) else Color.Transparent,
-                                CircleShape,
-                            )
-                            .border(
-                                1.5.dp,
-                                if (filled) Color(0xFF8B5CF6) else Color.White.copy(alpha = 0.35f),
-                                CircleShape,
-                            ),
+                Text(
+                    text = stringResource(
+                        if (confirming) R.string.lock_draw_again else R.string.lock_draw_new,
+                    ),
+                    color = Color.White.copy(alpha = 0.92f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                PatternLock(
+                    onComplete = { pattern ->
+                        if (confirming) {
+                            confirmation = pattern
+                            finish(pattern)
+                        } else {
+                            first = pattern
+                            confirming = true
+                            mismatch = false
+                        }
+                    },
+                    accentColor = VaultLockAccent,
+                    idleColor = VaultLockIdle,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                )
+                if (mismatch) {
+                    Text(
+                        text = stringResource(R.string.lock_pin_mismatch),
+                        color = Color(0xFFFF6B6B),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 10.dp),
                     )
                 }
             }
-            if (mismatch) {
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 18.dp)
+                    .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(22.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
+                    .padding(vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(
-                    text = stringResource(R.string.lock_pin_mismatch),
-                    color = Color(0xFFFF6B6B),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 10.dp),
+                    text = stringResource(
+                        if (confirming) R.string.lock_confirm_six else R.string.lock_enter_six,
+                    ),
+                    color = Color.White.copy(alpha = 0.92f),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-            } else if (full) {
-                Text(
-                    text = stringResource(R.string.lock_six_only),
-                    color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
+                Row(
+                    modifier = Modifier.padding(top = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    repeat(6) { index ->
+                        val filled = index < typed.length
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .background(
+                                    if (filled) VaultLockAccent else Color.Transparent,
+                                    CircleShape,
+                                )
+                                .border(
+                                    1.5.dp,
+                                    if (filled) VaultLockAccent else Color.White.copy(alpha = 0.35f),
+                                    CircleShape,
+                                ),
+                        )
+                    }
+                }
+                if (mismatch) {
+                    Text(
+                        text = stringResource(R.string.lock_pin_mismatch),
+                        color = Color(0xFFFF6B6B),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                } else if (full) {
+                    Text(
+                        text = stringResource(R.string.lock_six_only),
+                        color = Color.White.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
             }
-        }
 
-        Column(
-            modifier = Modifier.padding(top = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9')).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    row.forEach { digit ->
-                        GlassKey(onClick = {
-                            haptics.tick()
-                            full = false
-                            if (confirming) {
-                                if (confirmation.length < 6) confirmation += digit else full = true
-                            } else if (first.length < 6) {
-                                first += digit
-                            } else {
-                                full = true
+            Column(
+                modifier = Modifier.padding(top = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
+                    .forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                            row.forEach { digit ->
+                                GlassKey(onClick = {
+                                    haptics.tick()
+                                    full = false
+                                    if (confirming) {
+                                        if (confirmation.length < 6) {
+                                            confirmation += digit
+                                        } else {
+                                            full = true
+                                        }
+                                    } else if (first.length < 6) {
+                                        first += digit
+                                    } else {
+                                        full = true
+                                    }
+                                    // Six digits is the whole code: the screen moves on by itself.
+                                    if (!confirming && first.length == 6) {
+                                        confirming = true
+                                        mismatch = false
+                                    }
+                                }) {
+                                    Text(
+                                        text = digit.toString(),
+                                        color = Color.White,
+                                        fontSize = 26.sp,
+                                    )
+                                }
                             }
-                            // Six digits is the whole code: the screen moves on by itself.
-                            if (!confirming && first.length == 6) {
-                                confirming = true
-                                mismatch = false
-                            }
-                        }) {
-                            Text(text = digit.toString(), color = Color.White, fontSize = 26.sp)
                         }
                     }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                GlassKey(onClick = {
-                    haptics.tick()
-                    full = false
-                    if (confirming) confirmation = confirmation.dropLast(1) else first = first.dropLast(1)
-                }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Backspace,
-                        contentDescription = stringResource(R.string.lock_delete),
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                GlassKey(onClick = {
-                    haptics.tick()
-                    full = false
-                    if (confirming) {
-                        if (confirmation.length < 6) confirmation += '0' else full = true
-                    } else if (first.length < 6) {
-                        first += '0'
-                    } else {
-                        full = true
+                Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                    GlassKey(onClick = {
+                        haptics.tick()
+                        full = false
+                        if (confirming) {
+                            confirmation = confirmation.dropLast(1)
+                        } else {
+                            first = first.dropLast(1)
+                        }
+                    }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Backspace,
+                            contentDescription = stringResource(R.string.lock_delete),
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp),
+                        )
                     }
-                }) {
-                    Text(text = "0", color = Color.White, fontSize = 26.sp)
-                }
-                GlassKey(onClick = {
-                    haptics.longPress()
-                    submit()
-                }) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = stringResource(R.string.vault_pin_save),
-                        tint = Color.White,
-                        modifier = Modifier.size(28.dp),
-                    )
+                    GlassKey(onClick = {
+                        haptics.tick()
+                        full = false
+                        if (confirming) {
+                            if (confirmation.length < 6) confirmation += '0' else full = true
+                        } else if (first.length < 6) {
+                            first += '0'
+                        } else {
+                            full = true
+                        }
+                    }) {
+                        Text(text = "0", color = Color.White, fontSize = 26.sp)
+                    }
+                    GlassKey(onClick = {
+                        haptics.longPress()
+                        submit()
+                    }) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = stringResource(R.string.vault_pin_save),
+                            tint = Color.White,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
                 }
             }
         }
@@ -260,7 +337,7 @@ fun CreateVaultPinScreen(
 
 /** One round glass key from the reference. */
 @Composable
-private fun GlassKey(onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun GlassKey(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .size(74.dp)

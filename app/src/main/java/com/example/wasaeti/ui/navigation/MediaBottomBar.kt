@@ -60,10 +60,10 @@ fun MediaBottomBar(
                             selected = selected,
                             role = Role.Tab,
                             onClick = {
-                                if (!selected) {
-                                    haptics.tick()
-                                    onNavigate(destination)
-                                }
+                                // The click is on the press itself, before anything loads,
+                                // and it fires on the tab that is already open too.
+                                haptics.tick()
+                                if (!selected) onNavigate(destination)
                             },
                         )
                         .padding(vertical = 10.dp, horizontal = 2.dp),

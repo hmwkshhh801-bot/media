@@ -356,6 +356,14 @@ class VaultViewModel @Inject constructor(
                 if (repository.unlockVaultKey(current)) {
                     repository.setPin(newSecret, if (mode == LockMode.PIN) "PIN" else "PATTERN")
                     repository.wrapUnderSecret(newSecret)
+                    // Proof, not a claim: the new passcode has to open the copy of the
+                    // vault key that was just written for it, before anything is reported
+                    // as changed. If it cannot, the change failed and he is told so,
+                    // instead of being locked out on the next unlock.
+                    if (!repository.unlockWithSecret(newSecret)) {
+                        onDone(false)
+                        return@launch
+                    }
                     lockModeInternal.value = mode
                     if (!wasUnlocked) repository.lockVaultKey()
                 } else {

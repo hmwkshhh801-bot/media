@@ -35,12 +35,13 @@ fun MediaNavHost(
         navController = navController,
         startDestination = MediaDestination.START.route,
         modifier = modifier,
-        // The screen being left fades out as the new one fades in. Leaving it fully drawn
-        // under the new screen made two pages look stacked on top of each other.
-        enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)) },
-        exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
-        popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)) },
-        popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+        // No transition at all: the new page is simply there on the next frame, and the page
+        // being left is never drawn again. A shorter fade was still something his eye could
+        // catch, which is what he asked to stop seeing.
+        enterTransition = { androidx.compose.animation.EnterTransition.None },
+        exitTransition = { androidx.compose.animation.ExitTransition.None },
+        popEnterTransition = { androidx.compose.animation.EnterTransition.None },
+        popExitTransition = { androidx.compose.animation.ExitTransition.None },
     ) {
         composable(route = MediaDestination.VIDEOS.route) {
             VideosScreen(
