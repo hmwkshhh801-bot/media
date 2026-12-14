@@ -97,7 +97,13 @@ class VaultPlaybackController @Inject constructor(
                 created.setMediaItem(
                     MediaItem.Builder()
                         .setUri(android.net.Uri.fromFile(local))
-                        .setMimeType(item.mimeType.takeIf { it.isNotBlank() })
+                        // Only a type the player understands is passed on; anything else is
+                        // left out so ExoPlayer works it out from the file's own extension.
+                        .setMimeType(
+                            item.mimeType.takeIf {
+                                it.startsWith("video/") || it.startsWith("audio/")
+                            },
+                        )
                         .build(),
                 )
                 created.prepare()

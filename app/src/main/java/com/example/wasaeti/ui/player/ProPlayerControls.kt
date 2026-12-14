@@ -161,7 +161,9 @@ fun ProPlayerControls(
     // The chrome takes the app's own colour, so it follows the appearance setting; the
     // menus over the picture stay dark so the text reads on any frame.
     val chrome = MaterialTheme.colorScheme.onBackground
-    val chromeBack = MaterialTheme.colorScheme.background
+    // Over a video the bars are always dark and see-through, never the theme's background:
+    // in the light theme that was a pale band across the picture.
+    val chromeBack = Color.Black.copy(alpha = 0.35f)
 
     Box(modifier = modifier.fillMaxSize()) {
         if (dragging && scrubPreview != null) {
@@ -364,7 +366,7 @@ fun ProPlayerControls(
                 Box(
                     modifier = Modifier
                         .size(58.dp)
-                        .background(chrome.copy(alpha = 0.12f), CircleShape)
+                        .background(Color.Black.copy(alpha = 0.30f), CircleShape)
                         .clickable(onClick = onTogglePlay),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -411,7 +413,7 @@ private fun CircleIcon(icon: ImageVector, description: String, onClick: () -> Un
     Box(
         modifier = Modifier
             .size(40.dp)
-            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f), CircleShape)
+            .background(Color.Black.copy(alpha = 0.30f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

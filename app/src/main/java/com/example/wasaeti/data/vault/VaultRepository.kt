@@ -794,8 +794,7 @@ class VaultRepository @Inject constructor(
 
     private fun readMetadata(uri: Uri): SourceMetadata? {
         val resolver = context.contentResolver
-        val mime = resolver.getType(uri) ?: return null
-        var name = "file"
+        var name = uri.lastPathSegment?.substringAfterLast('/') ?: "file"
         var size = 0L
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
             ?.use { cursor ->
@@ -806,8 +805,37 @@ class VaultRepository @Inject constructor(
                     if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex)
                 }
             }
+        // A file picked from some providers comes with no type at all. Dropping it there
+        // was why a video could be chosen and then simply never appear in the vault.
+        val mime = resolver.getType(uri) ?: mimeFromName(name) ?: return null
         return SourceMetadata(name = name, mimeType = mime, size = size)
     }
+
+    /** The type a file's own extension promises, when the provider does not say. */
+    private fun mimeFromName(name: String): String? =
+        when (name.substringAfterLast('.', "").lowercase()) {
+            "mp4", "m4v" -> "video/mp4"
+            "mkv" -> "video/x-matroska"
+            "webm" -> "video/webm"
+            "3gp" -> "video/3gpp"
+            "avi" -> "video/x-msvideo"
+            "mov" -> "video/quicktime"
+            "ts" -> "video/mp2t"
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            "heic", "heif" -> "image/heic"
+            "gif" -> "image/gif"
+            "bmp" -> "image/bmp"
+            "mp3" -> "audio/mpeg"
+            "m4a" -> "audio/mp4"
+            "aac" -> "audio/aac"
+            "wav" -> "audio/wav"
+            "ogg" -> "audio/ogg"
+            "flac" -> "audio/flac"
+            "opus" -> "audio/opus"
+            else -> null
+        }
 
     private fun createThumbnail(uri: Uri): ByteArray? = runCatching {
         val bitmap = context.contentResolver.loadThumbnail(uri, Size(256, 256), null)
