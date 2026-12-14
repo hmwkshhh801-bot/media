@@ -618,7 +618,6 @@ fun VaultLockChangeDialog(
     var verifying by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
     var current by remember { mutableStateOf("") }
-    var changeError by remember { mutableStateOf(false) }
     // Writing the new lock costs a real derivation, so the screen says it is working
     // instead of looking frozen for the few seconds it takes.
     var working by remember { mutableStateOf(false) }
@@ -741,14 +740,11 @@ fun VaultLockChangeDialog(
                 Box(modifier = Modifier.weight(1f)) {
                     LockSetup(
                         mode = mode,
-                        error = changeError,
-                        confirmLabel = R.string.vault_lock_change,
                         onModeChange = { },
                         onCreate = { secret, confirmation, newMode ->
                             working = true
                             onChange(current, secret, confirmation, newMode) { ok ->
                                 working = false
-                                changeError = !ok
                                 if (ok) onDismiss()
                             }
                             true
