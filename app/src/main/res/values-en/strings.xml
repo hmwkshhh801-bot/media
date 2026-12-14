@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Media</string>
+    <string name="app_name">وسائطي</string>
     <string name="app_tagline">Media player and private vault</string>
     <string name="nav_videos">Videos</string>
     <string name="nav_photos">Photos</string>

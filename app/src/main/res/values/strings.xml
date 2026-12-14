@@ -4,7 +4,7 @@
     language that is not English. English lives in res/values-en/strings.xml.
 -->
 <resources>
-    <string name="app_name">Media</string>
+    <string name="app_name">وسائطي</string>
     <string name="app_tagline">مشغل الوسائط والخزنة الخاصة</string>
     <string name="nav_videos">الفيديو</string>
     <string name="nav_photos">الصور</string>
