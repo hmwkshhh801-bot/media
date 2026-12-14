@@ -106,6 +106,10 @@ fun MusicScreen(
     viewModel: MusicViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    // The shared connection: the music session outlives this screen, so the screen only
+    // attaches its listener and detaches it on the way out. Declared first because the
+    // sleep timer and the transport controls above the listener all use it.
+    val controller = com.example.wasaeti.playback.rememberMediaController()
     val songs by viewModel.songs.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -220,9 +224,6 @@ fun MusicScreen(
         if (permission == MediaPermissionStatus.FULL) viewModel.reload()
     }
 
-    // The shared connection: the music session outlives this screen, so the screen only
-    // attaches its listener and detaches it on the way out.
-    val controller = com.example.wasaeti.playback.rememberMediaController()
     val listener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) {
             isPlaying = playing
