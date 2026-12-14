@@ -28,6 +28,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
+            // The media notification needs this on Android 13 and later, otherwise
+            // playback continues but its controls stay hidden.
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                    contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                ) { }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        android.Manifest.permission.POST_NOTIFICATIONS,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    if (!granted) {
+                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            }
+
             val appViewModel: AppViewModel = hiltViewModel()
             val appearance by appViewModel.appearance.collectAsStateWithLifecycle()
 
