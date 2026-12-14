@@ -12,6 +12,8 @@ import com.reda.media.ui.screens.gallery.PhotoViewerScreen
 import com.reda.media.ui.screens.gallery.PhotosScreen
 import com.reda.media.ui.screens.music.MusicScreen
 import com.reda.media.ui.screens.settings.SettingsScreen
+import com.reda.media.ui.screens.vault.VaultPhotoScreen
+import com.reda.media.ui.screens.vault.VaultPlayerScreen
 import com.reda.media.ui.screens.vault.VaultScreen
 import com.reda.media.ui.screens.video.VideoPlayerScreen
 import com.reda.media.ui.screens.video.VideosScreen
@@ -49,7 +51,24 @@ fun MediaNavHost(
             )
         }
         composable(route = MediaDestination.MUSIC.route) { MusicScreen() }
-        composable(route = MediaDestination.VAULT.route) { VaultScreen() }
+        composable(route = MediaDestination.VAULT.route) {
+            VaultScreen(
+                onOpenPhoto = { id -> navController.navigate(Routes.vaultPhoto(id)) },
+                onOpenPlayer = { id -> navController.navigate(Routes.vaultPlayer(id)) },
+            )
+        }
+        composable(
+            route = Routes.VAULT_PHOTO,
+            arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.StringType }),
+        ) {
+            VaultPhotoScreen(onBack = { navController.popBackStack() })
+        }
+        composable(
+            route = Routes.VAULT_PLAYER,
+            arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.StringType }),
+        ) {
+            VaultPlayerScreen(onBack = { navController.popBackStack() })
+        }
         composable(route = Routes.SETTINGS) {
             // The app bar in MediaApp owns the back arrow for this route.
             SettingsScreen()
@@ -91,18 +110,25 @@ object Routes {
     const val SETTINGS = "settings"
 
     const val ARG_VIDEO_ID = "videoId"
+    const val ARG_ID = "id"
     const val ARG_ALBUM_ID = "albumId"
     const val ARG_PHOTO_ID = "photoId"
 
     const val PLAYER = "player/{$ARG_VIDEO_ID}"
     const val VIEWER = "viewer?$ARG_ALBUM_ID={$ARG_ALBUM_ID}&$ARG_PHOTO_ID={$ARG_PHOTO_ID}"
+    const val VAULT_PHOTO = "vault/photo/{$ARG_ID}"
+    const val VAULT_PLAYER = "vault/player/{$ARG_ID}"
 
     fun player(videoId: Long): String = "player/$videoId"
+
+    fun vaultPhoto(id: String): String = "vault/photo/$id"
+
+    fun vaultPlayer(id: String): String = "vault/player/$id"
 
     fun viewer(albumId: String?, photoId: Long): String =
         "viewer?$ARG_ALBUM_ID=${Uri.encode(albumId.orEmpty())}&$ARG_PHOTO_ID=$photoId"
 
     /** True for the routes that draw edge to edge, without the bars. */
     fun isFullScreen(route: String?): Boolean =
-        route == PLAYER || route == VIEWER
+        route == PLAYER || route == VIEWER || route == VAULT_PHOTO || route == VAULT_PLAYER
 }

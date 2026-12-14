@@ -153,4 +153,31 @@
     <string name="player_orientation_landscape">Landscape</string>
     <string name="player_on">On</string>
     <string name="close">Close</string>
+
+    <string name="vault_items_count">%1$d files</string>
+    <string name="vault_add">Add files to the vault</string>
+    <string name="vault_restore">Restore to phone</string>
+    <string name="vault_delete">Delete from the vault</string>
+    <string name="vault_restore_done">The file was restored to the location you chose.</string>
+    <string name="vault_restore_failed">The restore failed. Try again.</string>
+    <string name="vault_open_failed">Could not open this file.</string>
+    <string name="vault_pin_settings">Vault settings</string>
+    <string name="vault_pin_create_title">Create a vault PIN</string>
+    <string name="vault_pin_enter_title">Enter the vault PIN</string>
+    <string name="vault_pin_warning">Keep this PIN safe: there is no way to recover it, and losing it means losing the files.</string>
+    <string name="vault_pin">PIN</string>
+    <string name="vault_pin_confirm">Confirm PIN</string>
+    <string name="vault_pin_current">Current PIN</string>
+    <string name="vault_pin_new">New PIN</string>
+    <string name="vault_pin_save">Save</string>
+    <string name="vault_pin_unlock">Open the vault</string>
+    <string name="vault_pin_change">Change the vault PIN</string>
+    <string name="vault_pin_error">Wrong PIN, or it is not 4 to 6 digits.</string>
+    <string name="vault_state_pending">Pending</string>
+    <string name="vault_state_copying">Copying</string>
+    <string name="vault_state_encrypting">Encrypting and checking</string>
+    <string name="vault_state_waiting">Waiting for delete consent</string>
+    <string name="vault_state_done">Moved</string>
+    <string name="vault_state_original_kept">Safe copy, original kept</string>
+    <string name="vault_state_failed">Transfer failed</string>
 </resources>

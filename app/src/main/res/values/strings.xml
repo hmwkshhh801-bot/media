@@ -157,4 +157,31 @@
     <string name="player_orientation_landscape">عرضي</string>
     <string name="player_on">مفعّل</string>
     <string name="close">إغلاق</string>
+
+    <string name="vault_items_count">%1$d ملف</string>
+    <string name="vault_add">إضافة ملفات إلى الخزنة</string>
+    <string name="vault_restore">استرجاع إلى الهاتف</string>
+    <string name="vault_delete">حذف من الخزنة</string>
+    <string name="vault_restore_done">تم استرجاع الملف إلى المكان الذي اخترته.</string>
+    <string name="vault_restore_failed">لم يتم الاسترجاع. حاول مرة أخرى.</string>
+    <string name="vault_open_failed">تعذر فتح الملف.</string>
+    <string name="vault_pin_settings">إعدادات الخزنة</string>
+    <string name="vault_pin_create_title">أنشئ رمزًا للخزنة</string>
+    <string name="vault_pin_enter_title">أدخل رمز الخزنة</string>
+    <string name="vault_pin_warning">احفظ الرمز جيدًا: لا توجد طريقة لاستعادته، وفقدانه يعني فقدان الملفات.</string>
+    <string name="vault_pin">الرمز</string>
+    <string name="vault_pin_confirm">تأكيد الرمز</string>
+    <string name="vault_pin_current">الرمز الحالي</string>
+    <string name="vault_pin_new">الرمز الجديد</string>
+    <string name="vault_pin_save">حفظ</string>
+    <string name="vault_pin_unlock">فتح الخزنة</string>
+    <string name="vault_pin_change">تغيير رمز الخزنة</string>
+    <string name="vault_pin_error">الرمز غير صحيح، أو ليس من 4 إلى 6 أرقام.</string>
+    <string name="vault_state_pending">في الانتظار</string>
+    <string name="vault_state_copying">جارٍ النسخ</string>
+    <string name="vault_state_encrypting">جارٍ التشفير والتحقق</string>
+    <string name="vault_state_waiting">بانتظار موافقة الحذف</string>
+    <string name="vault_state_done">تم النقل</string>
+    <string name="vault_state_original_kept">نسخة آمنة، والأصل باقٍ</string>
+    <string name="vault_state_failed">فشل النقل</string>
 </resources>
