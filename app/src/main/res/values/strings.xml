@@ -289,4 +289,5 @@
     <string name="player_close_float">إغلاق النافذة العائمة</string>
     <string name="player_float_permission">التطبيق يحتاج إذن العرض فوق التطبيقات الأخرى لتشغيل النافذة العائمة.</string>
     <string name="player_auto_rotate">تدوير الشاشة تلقائياً</string>
+    <string name="music_broken_file">تعذّر تشغيل ملف صوتي، تم تجاوزه.</string>
 </resources>

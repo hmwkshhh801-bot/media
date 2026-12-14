@@ -17,7 +17,11 @@ import kotlinx.coroutines.launch
 class MusicViewModel @Inject constructor(
     private val dataSource: MediaStoreDataSource,
     mediaChanges: MediaChangeNotifier,
+    @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
 ) : ViewModel() {
+
+    /** The last song and position, so the section opens where he left it. */
+    val prefs = com.reda.media.data.music.MusicPrefs(context)
 
     private val songsState = MutableStateFlow<List<Song>>(emptyList())
     val songs: StateFlow<List<Song>> = songsState.asStateFlow()

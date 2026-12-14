@@ -113,6 +113,7 @@ fun MusicScreen(
     var shuffle by remember { mutableStateOf(false) }
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var sleepMinutes by remember { mutableIntStateOf(0) }
+    var brokenFile by remember { mutableStateOf(false) }
     var sleepLeft by remember { mutableIntStateOf(0) }
 
     fun syncFromPlayer(player: Player) {
@@ -144,12 +145,31 @@ fun MusicScreen(
         syncFromPlayer(player)
     }
 
+    // Coming back to the section shows the song he was on, stopped where it stopped.
+    LaunchedEffect(controller, songs) {
+        val player = controller ?: return@LaunchedEffect
+        if (player.currentMediaItem != null) return@LaunchedEffect
+        val lastId = viewModel.prefs.lastSongId
+        if (lastId == 0L) return@LaunchedEffect
+        val index = songs.indexOfFirst { it.id == lastId }
+        if (index < 0) return@LaunchedEffect
+        val position = viewModel.prefs.lastPositionMs
+        player.setMediaItems(songs.map { it.toMediaItem() }, index, position)
+        player.prepare()
+        player.pause()
+        player.shuffleModeEnabled = viewModel.prefs.shuffle
+        player.repeatMode = viewModel.prefs.repeatMode
+        syncFromPlayer(player)
+        positionMs = position
+    }
+
     LaunchedEffect(controller) {
         while (true) {
             controller?.let { player ->
                 if (player.isPlaying) {
                     positionMs = player.currentPosition
                     if (player.duration > 0) durationMs = player.duration
+                    viewModel.prefs.lastPositionMs = player.currentPosition
                 }
             }
             delay(500)
@@ -190,7 +210,23 @@ fun MusicScreen(
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                controller?.let { syncFromPlayer(it) }
+                controller?.let {
+                    syncFromPlayer(it)
+                    viewModel.prefs.lastSongId = it.currentMediaItem?.mediaId?.toLongOrNull() ?: 0L
+                    viewModel.prefs.lastPositionMs = it.currentPosition
+                }
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                // One unreadable file must not stop the music: move on and say so.
+                brokenFile = true
+                val player = controller
+                if (player != null && player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    player.play()
+                } else {
+                    player?.pause()
+                }
             }
 
             override fun onShuffleModeEnabledChanged(enabled: Boolean) {
@@ -309,6 +345,15 @@ fun MusicScreen(
             }
         }
 
+        if (brokenFile) {
+            Text(
+                text = stringResource(R.string.music_broken_file),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+
         if (playingId != null) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
@@ -405,6 +450,7 @@ fun MusicScreen(
                             val player = controller ?: return@IconButton
                             player.shuffleModeEnabled = !player.shuffleModeEnabled
                             shuffle = player.shuffleModeEnabled
+                            viewModel.prefs.shuffle = shuffle
                         }) {
                             Icon(
                                 imageVector = Icons.Filled.Shuffle,
@@ -472,6 +518,7 @@ fun MusicScreen(
                                 else -> Player.REPEAT_MODE_OFF
                             }
                             repeatMode = player.repeatMode
+                            viewModel.prefs.repeatMode = repeatMode
                         }) {
                             Icon(
                                 imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) {
