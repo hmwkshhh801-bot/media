@@ -80,10 +80,19 @@ object VaultCrypto {
     /** Derives the key that wraps the vault key from what the user typed. */
     fun deriveWrappingKey(secret: String, saltBase64: String): SecretKey {
         val salt = java.util.Base64.getDecoder().decode(saltBase64)
-        val spec = PBEKeySpec(secret.toCharArray(), salt, WRAP_ITERATIONS, 256)
+        // This was the last derivation that handed PBKDF2 whatever it was given. An empty
+        // secret made it throw "password empty" and closed the app. The guard is a string
+        // that cannot be typed into any field (it carries a NUL), so an empty secret can
+        // only ever derive a key that fails to unwrap a real vault: it is refused, never
+        // accepted, and PBKDF2 itself is never given an empty password.
+        val material = if (secret.isEmpty()) EMPTY_SECRET_GUARD else secret
+        val spec = PBEKeySpec(material.toCharArray(), salt, WRAP_ITERATIONS, 256)
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
         return SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
     }
+
+    /** Not typeable: a NUL character, so no user secret can ever equal it. */
+    private const val EMPTY_SECRET_GUARD = "\u0000empty"
 
     /** The key that wraps the vault key, taken straight from the unlock's derivation. */
     fun wrappingKeyFrom(derived: ByteArray): SecretKey =
