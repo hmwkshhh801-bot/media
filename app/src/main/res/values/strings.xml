@@ -351,4 +351,7 @@
     <string name="vault_lock_change">تغيير القفل</string>
     <string name="vault_lock_changing">بنجهّز القفل الجديد…</string>
     <string name="music_loading">بنجيب أغانيك…</string>
+    <string name="settings_haptics">الاهتزاز</string>
+    <string name="settings_haptics_title">اهتزاز خفيف عند اللمس</string>
+    <string name="settings_haptics_body">نفس اهتزاز الجوال، خفيف وقصير. لو الاهتزاز متوقف في إعدادات الجوال، يفضل متوقف.</string>
 </resources>

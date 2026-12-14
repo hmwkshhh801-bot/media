@@ -265,6 +265,8 @@ fun NumberPad(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Every digit gives the phone's own short tick, through the app's haptic switch.
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     val rows = listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -278,7 +280,10 @@ fun NumberPad(
                 row.forEach { digit ->
                     KeypadKey(
                         label = digit.toString(),
-                        onClick = { onDigit(digit) },
+                        onClick = {
+                            haptics.tick()
+                            onDigit(digit)
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -291,7 +296,10 @@ fun NumberPad(
             Box(modifier = Modifier.weight(1f))
             KeypadKey(
                 label = "0",
-                onClick = { onDigit('0') },
+                onClick = {
+                    haptics.tick()
+                    onDigit('0')
+                },
                 modifier = Modifier.weight(1f),
             )
             Box(

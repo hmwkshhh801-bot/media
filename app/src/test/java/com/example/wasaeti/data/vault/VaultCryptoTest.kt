@@ -6,6 +6,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,5 +85,42 @@ class VaultCryptoTest {
         } finally {
             file.delete()
         }
+    }
+
+    /**
+     * Encryption at rest, for any file the vault holds - a video included, because the
+     * cipher does not care what the bytes mean. The plaintext must not appear anywhere in
+     * the file that is actually written to the phone.
+     */
+    @Test
+    fun `the encrypted file on disk holds no plaintext`() = withVaultKey { _ ->
+        val plain = ByteArray(300_000) { ((it * 31) % 251).toByte() }
+        val file = File.createTempFile("vault-test", ".vlt")
+        try {
+            plain.inputStream().use { stream -> VaultCrypto.encrypt(stream, file) }
+            val onDisk = file.readBytes()
+            val needle = plain.copyOfRange(50_000, 50_064)
+            assertFalse(
+                "the plaintext must not be readable in the encrypted file",
+                contains(onDisk, needle),
+            )
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun contains(haystack: ByteArray, needle: ByteArray): Boolean {
+        if (needle.isEmpty() || haystack.size < needle.size) return false
+        for (start in 0..haystack.size - needle.size) {
+            var matched = true
+            for (offset in needle.indices) {
+                if (haystack[start + offset] != needle[offset]) {
+                    matched = false
+                    break
+                }
+            }
+            if (matched) return true
+        }
+        return false
     }
 }

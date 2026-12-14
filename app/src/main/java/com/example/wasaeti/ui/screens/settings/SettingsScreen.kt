@@ -52,6 +52,7 @@ import com.example.wasaeti.R
 import com.example.wasaeti.domain.models.AccentTone
 import com.example.wasaeti.domain.models.AppAppearance
 import com.example.wasaeti.domain.models.BackgroundTone
+import com.example.wasaeti.data.datastore.HapticPreference
 import com.example.wasaeti.domain.models.ThemeMode
 import com.example.wasaeti.domain.models.ThemePalette
 import com.example.wasaeti.ui.screens.vault.VaultLockChangeDialog
@@ -203,6 +204,40 @@ fun SettingsScreen(
                             }
                         },
                         onDismiss = { showSecurityQuestion = false },
+                    )
+                }
+            }
+        }
+
+        item {
+            // The app's own haptic switch. The phone's setting always wins on top of it.
+            val hapticContext = androidx.compose.ui.platform.LocalContext.current
+            var hapticsOn by remember { mutableStateOf(HapticPreference.isEnabled(hapticContext)) }
+            SettingsGroup(title = stringResource(R.string.settings_haptics)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_haptics_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_haptics_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = hapticsOn,
+                        onCheckedChange = { value ->
+                            hapticsOn = value
+                            HapticPreference.setEnabled(hapticContext, value)
+                        },
                     )
                 }
             }

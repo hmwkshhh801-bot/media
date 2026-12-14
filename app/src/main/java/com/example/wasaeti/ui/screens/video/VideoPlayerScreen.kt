@@ -289,10 +289,12 @@ fun VideoPlayerScreen(
             // Leaving closes the video: the picture and the sound stop with it, unless he
             // turned background playback on himself. Read at the moment he leaves.
             if (!com.example.wasaeti.ui.player.PlayerPrefs.backgroundPlayback(context)) {
+                // Stop the picture and the sound, but keep the item in the player: clearing
+                // it left the next screen with an empty player and nothing to draw, which is
+                // the black screen he saw after using the player's own actions.
                 runCatching {
                     player.pause()
                     player.stop()
-                    player.clearMediaItems()
                 }
             }
         }

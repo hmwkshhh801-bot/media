@@ -183,6 +183,11 @@ fun LockEntry(
 ) {
     var pin by remember { mutableStateOf("") }
     var secondsLeft by remember { mutableLongStateOf(0L) }
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
+    // The phone's own "that worked" or "that did not" buzz, once per attempt.
+    LaunchedEffect(error, unlocking) {
+        if (error && !unlocking) haptics.reject()
+    }
 
     LaunchedEffect(blockUntilMs) {
         while (true) {
