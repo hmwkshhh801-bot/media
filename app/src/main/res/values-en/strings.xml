@@ -387,4 +387,7 @@
     <string name="lock_saving">Checking...</string>
     <string name="lock_saved_password">The password was changed ✓</string>
     <string name="lock_saved_pattern">The pattern was changed ✓</string>
+    <string name="music_song_options">Song options</string>
+    <string name="music_play">Play</string>
+    <string name="music_create">Create</string>
 </resources>

@@ -69,6 +69,9 @@ fun MediaNavHost(
                 onOpenPlayer = {
                     navController.navigate(Routes.MUSIC_PLAYER) { launchSingleTop = true }
                 },
+                onOpenSettings = {
+                    navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                },
             )
         }
         composable(route = Routes.MUSIC_PLAYER) {

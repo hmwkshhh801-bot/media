@@ -391,4 +391,7 @@
     <string name="lock_saving">جارٍ التحقق...</string>
     <string name="lock_saved_password">تم تغيير كلمة المرور بنجاح ✓</string>
     <string name="lock_saved_pattern">تم تغيير النمط بنجاح ✓</string>
+    <string name="music_song_options">خيارات الأغنية</string>
+    <string name="music_play">تشغيل</string>
+    <string name="music_create">إنشاء</string>
 </resources>
