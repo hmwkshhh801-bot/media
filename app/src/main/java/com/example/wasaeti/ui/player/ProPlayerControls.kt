@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -216,7 +218,16 @@ fun ProPlayerControls(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .background(chromeBack)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 6.dp, vertical = 4.dp)
+                // The row used to sit flush against the very top edge, where a thumb cannot
+                // reach it. This keeps every control clear of the screen edge.
+                .windowInsetsPadding(
+                    androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
+                    ),
+                )
+                .padding(top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -238,8 +249,10 @@ fun ProPlayerControls(
             // tapped, so it is a control rather than a label.
             Surface(
                 shape = RoundedCornerShape(6.dp),
-                color = Color.Black.copy(alpha = 0.30f),
-                modifier = Modifier.clickable(onClick = onQuality),
+                color = Color(0xFF7C3AED),
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .clickable(onClick = onQuality),
             ) {
                 Text(
                     text = resolutionLabel.ifEmpty { stringResource(R.string.player_quality) },

@@ -220,8 +220,17 @@ fun VideoPlayerScreen(
     // The floating window needs the draw-over-other-apps permission; the player asks for
     // it once and then remembers the answer the system keeps.
     fun openFloating() {
-        if (com.example.wasaeti.playback.FloatingPlayer.canShow(context)) {
+        if (!com.example.wasaeti.playback.FloatingPlayer.canShow(context)) {
+            showFloatPrompt = true
+            return
+        }
+        // Only leave the player once the small window is really on screen. Leaving first
+        // was the black screen he described: the window failed and nothing was left to show.
+        val shown = runCatching {
             com.example.wasaeti.playback.FloatingPlayer.show(context)
+            com.example.wasaeti.playback.FloatingPlayer.showing()
+        }.getOrDefault(false)
+        if (shown) {
             onBack()
         } else {
             showFloatPrompt = true
