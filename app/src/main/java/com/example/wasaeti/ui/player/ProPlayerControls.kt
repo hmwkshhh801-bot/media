@@ -217,16 +217,17 @@ fun ProPlayerControls(
         }
 
         if (locked) {
-            // Locked, the screen shows one thing and it is the way back: a big purple
-            // button in the middle. The old control sat in a corner and a tap in the middle
-            // of the screen did nothing at all.
+            // Locked, the screen shows one thing and it is the way back: a real button,
+            // in a thumb's reach at the bottom and clear of the screen edge. A control
+            // floating in the middle read as decoration and he did not find it.
             Column(
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 40.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Color.Black.copy(alpha = 0.62f))
                     .clickable(onClick = onUnlock)
-                    .padding(horizontal = 26.dp, vertical = 18.dp),
+                    .padding(horizontal = 30.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
