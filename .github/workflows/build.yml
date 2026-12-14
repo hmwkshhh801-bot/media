@@ -28,6 +28,9 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Build release APK
+        run: ./gradlew assembleRelease --stacktrace
+
       - name: Upload debug APK as a run artifact
         uses: actions/upload-artifact@v7
         with:
@@ -61,4 +64,17 @@ jobs:
           gh release create build-log build-error.txt \
             --title "Last build error" \
             --notes "Build log from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
+            --prerelease
+
+      - name: Publish the release APK too
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/release/*.apk app-release.apk
+          gh release delete release-apk --yes --cleanup-tag 2>/dev/null || true
+          gh release create release-apk app-release.apk \
+            --title "Release APK (latest build)" \
+            --notes "Automated release build from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
             --prerelease

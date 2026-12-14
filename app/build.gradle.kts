@@ -25,7 +25,9 @@ android {
             isMinifyEnabled = false
         }
         getByName("release") {
-            // Turned on in phase 13, together with release signing.
+            // Signed with the same key the debug build uses, so it installs straight over
+            // the copy already on his phone and keeps the vault and the settings.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

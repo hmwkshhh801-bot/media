@@ -13,6 +13,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -114,6 +121,11 @@ fun MusicScreen(
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var sleepMinutes by remember { mutableIntStateOf(0) }
     var brokenFile by remember { mutableStateOf(false) }
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val activePlaylist by viewModel.activePlaylist.collectAsStateWithLifecycle()
+    var showNewPlaylist by remember { mutableStateOf(false) }
+    var newPlaylistName by remember { mutableStateOf("") }
+    var actionSong by remember { mutableStateOf<Song?>(null) }
     var sleepLeft by remember { mutableIntStateOf(0) }
 
     fun syncFromPlayer(player: Player) {
@@ -331,6 +343,34 @@ fun MusicScreen(
             }
         }
 
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                FilterChip(
+                    selected = activePlaylist == null,
+                    onClick = { viewModel.selectPlaylist(null) },
+                    label = { Text(text = stringResource(R.string.music_playlist_all)) },
+                )
+            }
+            items(items = playlists, key = { it.id }) { playlist ->
+                FilterChip(
+                    selected = activePlaylist == playlist.id,
+                    onClick = { viewModel.selectPlaylist(playlist.id) },
+                    label = { Text(text = playlist.name) },
+                )
+            }
+            item {
+                FilterChip(
+                    selected = false,
+                    onClick = { newPlaylistName = ""; showNewPlaylist = true },
+                    label = { Text(text = stringResource(R.string.music_playlist_new)) },
+                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                )
+            }
+        }
+
         val visible = viewModel.visibleSongs()
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -341,8 +381,18 @@ fun MusicScreen(
                     song = song,
                     playing = song.id == playingId,
                     onClick = { playFrom(visible, index) },
+                    onLongClick = { actionSong = song },
                 )
             }
+        }
+
+        if (visible.isEmpty() && activePlaylist != null) {
+            Text(
+                text = stringResource(R.string.music_playlist_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
         }
 
         if (brokenFile) {
@@ -539,6 +589,89 @@ fun MusicScreen(
             }
         }
     }
+
+    if (showNewPlaylist) {
+        AlertDialog(
+            onDismissRequest = { showNewPlaylist = false },
+            title = { Text(text = stringResource(R.string.music_playlist_new)) },
+            text = {
+                OutlinedTextField(
+                    value = newPlaylistName,
+                    onValueChange = { newPlaylistName = it.take(40) },
+                    label = { Text(text = stringResource(R.string.music_playlist_name)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.createPlaylist(newPlaylistName)
+                    showNewPlaylist = false
+                }) { Text(text = stringResource(R.string.player_on)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewPlaylist = false }) {
+                    Text(text = stringResource(R.string.close))
+                }
+            },
+        )
+    }
+
+    actionSong?.let { song ->
+        AlertDialog(
+            onDismissRequest = { actionSong = null },
+            title = { Text(text = song.title) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.music_add_to_playlist),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    playlists.forEach { playlist ->
+                        Text(
+                            text = playlist.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.addToPlaylist(playlist.id, song.id)
+                                    actionSong = null
+                                }
+                                .padding(vertical = 10.dp),
+                        )
+                    }
+                    val current = activePlaylist
+                    if (current != null) {
+                        Text(
+                            text = stringResource(R.string.music_remove_from_playlist),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.removeFromPlaylist(current, song.id)
+                                    actionSong = null
+                                }
+                                .padding(vertical = 10.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    newPlaylistName = ""
+                    showNewPlaylist = true
+                    actionSong = null
+                }) { Text(text = stringResource(R.string.music_playlist_new)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { actionSong = null }) {
+                    Text(text = stringResource(R.string.close))
+                }
+            },
+        )
+    }
 }
 
 private fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
@@ -614,12 +747,18 @@ private fun loadAlbumArt(context: Context, albumId: Long, size: Dp): Bitmap? {
     }.getOrNull()
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun SongRow(song: Song, playing: Boolean, onClick: () -> Unit) {
+private fun SongRow(
+    song: Song,
+    playing: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

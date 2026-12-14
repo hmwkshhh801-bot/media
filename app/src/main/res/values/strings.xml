@@ -290,4 +290,12 @@
     <string name="player_float_permission">التطبيق يحتاج إذن العرض فوق التطبيقات الأخرى لتشغيل النافذة العائمة.</string>
     <string name="player_auto_rotate">تدوير الشاشة تلقائياً</string>
     <string name="music_broken_file">تعذّر تشغيل ملف صوتي، تم تجاوزه.</string>
+    <string name="music_playlists">قوائم التشغيل</string>
+    <string name="music_playlist_all">كل الأغاني</string>
+    <string name="music_playlist_new">قائمة جديدة</string>
+    <string name="music_playlist_name">اسم القائمة</string>
+    <string name="music_add_to_playlist">إضافة إلى قائمة تشغيل</string>
+    <string name="music_remove_from_playlist">إزالة من القائمة</string>
+    <string name="music_playlist_delete">حذف القائمة</string>
+    <string name="music_playlist_empty">لا توجد أغاني في هذه القائمة</string>
 </resources>
