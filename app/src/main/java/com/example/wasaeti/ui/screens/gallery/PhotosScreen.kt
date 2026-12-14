@@ -452,7 +452,7 @@ private fun PhotoGrid(
             // One header per day, exactly as the design groups the grid.
             if (index == 0 || day != lastDay) {
                 lastDay = day
-                item(span = { GridItemSpan(maxLineSpan) }, key = "day-$index") {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "day-$day") {
                     DayHeader(seconds = photo?.dateAddedSeconds ?: 0L)
                 }
             }
