@@ -44,6 +44,13 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     /** Files shared into the app from another app, waiting to go into the vault. */
     private var sharedUris by mutableStateOf<List<android.net.Uri>>(emptyList())
 
+    override fun onDestroy() {
+        // The playback session outlives every screen, but not the app: a controller left
+        // behind here would be handed to the next screen as a dead connection.
+        if (isFinishing) com.example.wasaeti.playback.MediaConnection.release()
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
         // Back in the app: the small floating window has no place on top of it.

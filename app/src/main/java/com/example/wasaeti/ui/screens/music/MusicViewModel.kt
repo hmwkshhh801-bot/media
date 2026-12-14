@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 
 /** The song list, read from the phone's own library and refreshed when it changes. */
@@ -71,7 +72,8 @@ class MusicViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             reload()
-            mediaChanges.changes.collect { reload() }
+            // One refresh per burst of library changes instead of one per change.
+            mediaChanges.changes.debounce(800).collect { reload() }
         }
     }
 

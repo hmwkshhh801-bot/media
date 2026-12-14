@@ -62,6 +62,19 @@ object MediaConnection {
             ContextCompat.getMainExecutor(app),
         )
     }
+
+    /**
+     * Drops the connection when the app itself is going away. The session lives in the
+     * service, so a dead controller has to be thrown away rather than kept: a screen that
+     * attaches to it later would listen to nothing and look broken.
+     */
+    fun release() {
+        val current = controller
+        controller = null
+        connecting = false
+        waiting.clear()
+        runCatching { current?.release() }
+    }
 }
 
 /**
