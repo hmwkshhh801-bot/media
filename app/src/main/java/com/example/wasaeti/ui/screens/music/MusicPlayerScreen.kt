@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -101,6 +104,12 @@ private val PlayerBlack = Color(0xFF120A1F)
 private val RowBlack = Color(0xFF1E1330)
 private val LightPurple = Color(0xFFC4B5FD)
 
+/** The colours of his player design: the light page, the purple, dark ink and calm grey. */
+private val MusicPlayerPage = Color(0xFFF3EFFD)
+private val MusicPlayerPurple = Color(0xFF653BDB)
+private val MusicPlayerInk = Color(0xFF1B1533)
+private val MusicPlayerMuted = Color(0xFF8A86A0)
+
 /**
  * The full music player, opened by tapping a song. It drives the same media session as the
  * music list, so the song that was tapped is already playing and nothing restarts here.
@@ -127,6 +136,7 @@ fun MusicPlayerScreen(
     val playlistStore = remember { com.example.wasaeti.data.music.PlaylistStore(context) }
     val playlists by playlistStore.playlists.collectAsStateWithLifecycle(initialValue = emptyList())
     var showPlaylists by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var favourite by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -203,33 +213,29 @@ fun MusicPlayerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(PlayerBlack, Color(0xFF1E1330)))),
+            .background(MusicPlayerPage),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Header
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Top: the three dots on the right, the way back on the left.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = Gold)
-                }
-                Text(
-                    text = stringResource(R.string.music_player_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Gold,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                )
-                Icon(Icons.Filled.Headphones, contentDescription = null, tint = Gold)
-                // The three dots used to do nothing. It now opens the same two actions the
-                // song list offers: add to a playlist, and the favourite toggle.
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.player_menu), tint = Gold)
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.player_menu),
+                            tint = MusicPlayerInk,
+                        )
                     }
                     androidx.compose.material3.DropdownMenu(
                         expanded = menuOpen,
@@ -243,6 +249,13 @@ fun MusicPlayerScreen(
                             },
                         )
                         androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(stringResource(R.string.player_queue)) },
+                            onClick = {
+                                menuOpen = false
+                                showQueue = true
+                            },
+                        )
+                        androidx.compose.material3.DropdownMenuItem(
                             text = { Text(stringResource(if (favourite) R.string.music_remove_favourite else R.string.music_add_favourite)) },
                             onClick = {
                                 menuOpen = false
@@ -252,307 +265,323 @@ fun MusicPlayerScreen(
                         )
                     }
                 }
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(Color.White)
+                        .clickable {
+                            haptics.tick()
+                            onBack()
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = MusicPlayerInk,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
 
-            // The disc, with the waveform either side.
-            Row(
+            // The cover, with the heart in its top corner.
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(top = 14.dp)
+                    .size(292.dp)
+                    .clip(RoundedCornerShape(28.dp)),
             ) {
-                Waveform(playing = isPlaying, modifier = Modifier.size(width = 60.dp, height = 90.dp))
-                Disc(albumId = albumId, playing = isPlaying, modifier = Modifier.size(220.dp))
-                Waveform(playing = isPlaying, modifier = Modifier.size(width = 60.dp, height = 90.dp))
+                Disc(
+                    albumId = albumId,
+                    playing = isPlaying,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                        .size(40.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(Color.White.copy(alpha = 0.85f))
+                        .clickable {
+                            haptics.tick()
+                            val id = controller?.currentMediaItem?.mediaId?.toLongOrNull()
+                            if (id != null) favourite = prefs.toggleFavourite(id).contains(id)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (favourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = stringResource(R.string.cd_favourite),
+                        tint = MusicPlayerPurple,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
 
             Text(
                 text = title.ifBlank { stringResource(R.string.music_no_song) },
                 style = MaterialTheme.typography.headlineSmall,
-                color = Gold,
                 fontWeight = FontWeight.Bold,
+                color = MusicPlayerInk,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 18.dp, start = 24.dp, end = 24.dp),
+                modifier = Modifier.padding(top = 16.dp, start = 8.dp, end = 8.dp),
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Filled.Person,
-                    contentDescription = null,
-                    tint = Gold.copy(alpha = 0.75f),
-                    modifier = Modifier.size(15.dp),
-                )
-                Text(
-                    text = artist.ifBlank { stringResource(R.string.music_unknown_artist) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Gold.copy(alpha = 0.75f),
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            }
+            Text(
+                text = artist.ifBlank { stringResource(R.string.music_unknown_artist) },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MusicPlayerMuted,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
 
-            // Progress: elapsed on the right, total on the left, gold bar between them.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // The real progress bar: elapsed on the left, total on the right, draggable, and
+            // it moves the audio itself.
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                    androidx.compose.ui.unit.LayoutDirection.Ltr,
             ) {
-                Text(
-                    text = formatDuration(if (durationMs > 0) (durationMs - positionMs).coerceAtLeast(0) else 0L),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.8f),
-                )
-                GoldScrubber(
-                    positionMs = positionMs,
-                    durationMs = durationMs,
-                    onSeek = { target -> controller?.seekTo(target) },
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 10.dp),
-                )
-                Text(
-                    text = formatDuration(positionMs),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.8f),
-                )
-            }
-
-            // Transport
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp, start = 18.dp, end = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                IconButton(onClick = {
-                    controller?.let { it.repeatMode = nextRepeat(it.repeatMode) }
-                }) {
-                    Icon(
-                        imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                        contentDescription = stringResource(R.string.music_repeat),
-                        tint = if (repeatMode == Player.REPEAT_MODE_OFF) Gold.copy(alpha = 0.5f) else Gold,
-                    )
-                }
-                IconButton(onClick = {
-                    controller?.let { if (it.currentPosition > 3_000L) it.seekTo(0L) else if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem() }
-                }) {
-                    Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.music_previous), tint = Gold, modifier = Modifier.size(34.dp))
-                }
-                Box(
-                    modifier = Modifier
-                        .size(74.dp)
-                        .clip(CircleShape)
-                        .background(Brush.radialGradient(listOf(Gold, GoldDeep)))
-                        .clickable {
-                            haptics.tick()
-                            controller?.let { if (it.isPlaying) it.pause() else it.play() }
-                        },
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .padding(top = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.cd_play),
-                        tint = Color.Black,
-                        modifier = Modifier.size(40.dp),
+                    Text(
+                        text = formatDuration(positionMs),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MusicPlayerMuted,
                     )
-                }
-                IconButton(onClick = { controller?.let { if (it.hasNextMediaItem()) it.seekToNextMediaItem() } }) {
-                    Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.music_next), tint = Gold, modifier = Modifier.size(34.dp))
-                }
-                IconButton(onClick = { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }) {
-                    Icon(
-                        Icons.Filled.Shuffle,
-                        contentDescription = stringResource(R.string.music_shuffle),
-                        tint = if (shuffle) Gold else Gold.copy(alpha = 0.5f),
-                    )
-                }
-            }
-
-            // The ten-second jumps: they move the real audio, not a decoration.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, start = 44.dp, end = 44.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TenSecondPill(
-                    label = "10s",
-                    minus = true,
-                    onClick = {
-                        haptics.tick()
-                        controller?.let {
-                            it.seekTo((it.currentPosition - 10_000L).coerceAtLeast(0L))
-                        }
-                    },
-                )
-                TenSecondPill(
-                    label = "10s",
-                    minus = false,
-                    onClick = {
-                        haptics.tick()
-                        controller?.let {
-                            val end = if (it.duration > 0) it.duration else it.currentPosition + 10_000L
-                            it.seekTo((it.currentPosition + 10_000L).coerceAtMost(end))
-                        }
-                    },
-                )
-            }
-
-            // Volume
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.VolumeDown, contentDescription = null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
-                GoldScrubber(
-                    positionMs = (volume * 1000).toLong(),
-                    durationMs = 1000L,
-                    onSeek = { target ->
-                        volume = target / 1000f
-                        controller?.volume = volume
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 10.dp),
-                )
-                Icon(Icons.Filled.VolumeUp, contentDescription = null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
-            }
-
-            // Queue
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.PlaylistPlay, contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp))
-                Text(
-                    text = stringResource(R.string.player_queue),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = Gold,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 8.dp),
-                    textAlign = TextAlign.End,
-                )
-            }
-
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                itemsIndexed(items = queue, key = { index, row -> "${row.index}-$index" }) { index, row ->
-                    val current = index == currentIndex
-                    Row(
+                    GoldScrubber(
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        onSeek = { target -> controller?.seekTo(target) },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 3.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (current) Gold.copy(alpha = 0.12f) else RowBlack)
-                            .clickable { controller?.seekTo(index, 0L) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .weight(1f)
+                            .padding(horizontal = 10.dp),
+                    )
+                    Text(
+                        text = formatDuration(if (durationMs > 0) durationMs else 0L),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MusicPlayerMuted,
+                    )
+                }
+            }
+
+            // Shuffle, previous, the large pause, next, repeat - in the order of his design.
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                    androidx.compose.ui.unit.LayoutDirection.Ltr,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    IconButton(onClick = {
+                        haptics.tick()
+                        controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Filled.Shuffle,
+                            contentDescription = stringResource(R.string.music_shuffle),
+                            tint = if (shuffle) MusicPlayerPurple else MusicPlayerMuted,
+                        )
+                    }
+                    IconButton(onClick = {
+                        haptics.tick()
+                        controller?.let {
+                            if (it.currentPosition > 3_000L) it.seekTo(0L)
+                            else if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem()
+                        }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Filled.SkipPrevious,
+                            contentDescription = stringResource(R.string.music_previous),
+                            tint = MusicPlayerInk,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(76.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(MusicPlayerPurple)
+                            .clickable {
+                                haptics.tick()
+                                controller?.let { if (it.isPlaying) it.pause() else it.play() }
+                            },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        AlbumCover(albumId = row.albumId, size = 38.dp)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 10.dp),
-                        ) {
-                            Text(
-                                text = row.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (current) Gold else Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = row.artist,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.55f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (current) {
-                            Waveform(playing = isPlaying, modifier = Modifier.size(width = 26.dp, height = 22.dp))
-                        } else {
-                            Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color.White.copy(alpha = 0.25f), modifier = Modifier.size(16.dp))
-                        }
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.cd_play),
+                            tint = Color.White,
+                            modifier = Modifier.size(40.dp),
+                        )
+                    }
+                    IconButton(onClick = {
+                        haptics.tick()
+                        controller?.let { if (it.hasNextMediaItem()) it.seekToNextMediaItem() }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Filled.SkipNext,
+                            contentDescription = stringResource(R.string.music_next),
+                            tint = MusicPlayerInk,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                    IconButton(onClick = {
+                        haptics.tick()
+                        controller?.let { it.repeatMode = nextRepeat(it.repeatMode) }
+                    }) {
+                        Icon(
+                            imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                            contentDescription = stringResource(R.string.music_repeat),
+                            tint = if (repeatMode == Player.REPEAT_MODE_OFF) MusicPlayerMuted else MusicPlayerPurple,
+                        )
                     }
                 }
             }
 
-            if (showPlaylists) {
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = { showPlaylists = false },
-                    title = { Text(text = stringResource(R.string.music_add_to_playlist)) },
-                    text = {
-                        Column {
-                            if (playlists.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.music_playlist_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                            playlists.forEach { playlist ->
-                                Text(
-                                    text = playlist.name,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            val id = controller?.currentMediaItem?.mediaId?.toLongOrNull()
-                                            if (id != null) {
-                                                scope.launch { playlistStore.addSong(playlist.id, id) }
-                                            }
-                                            showPlaylists = false
-                                        }
-                                        .padding(vertical = 10.dp),
-                                )
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = { showPlaylists = false }) {
-                            Text(text = stringResource(R.string.close))
-                        }
-                    },
-                )
-            }
-
-            // Bottom bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF0E0E10))
-                    .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                    androidx.compose.ui.unit.LayoutDirection.Ltr,
             ) {
-                BottomAction(
-                    icon = Icons.Filled.PlaylistAdd,
-                    label = stringResource(R.string.music_add_to_playlist),
-                ) { showPlaylists = true }
-                BottomAction(
-                    icon = if (favourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    label = stringResource(R.string.cd_favourite),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, start = 20.dp, end = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val id = controller?.currentMediaItem?.mediaId?.toLongOrNull()
-                    if (id != null) favourite = prefs.toggleFavourite(id).contains(id)
+                    TenSecondPill(
+                        label = "10s",
+                        minus = true,
+                        onClick = {
+                            haptics.tick()
+                            controller?.let {
+                                it.seekTo((it.currentPosition - 10_000L).coerceAtLeast(0L))
+                            }
+                        },
+                    )
+                    TenSecondPill(
+                        label = "10s",
+                        minus = false,
+                        onClick = {
+                            haptics.tick()
+                            controller?.let {
+                                val end = if (it.duration > 0) it.duration else it.currentPosition + 10_000L
+                                it.seekTo((it.currentPosition + 10_000L).coerceAtMost(end))
+                            }
+                        },
+                    )
                 }
             }
+
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
+
+            // The purple waveform across the bottom.
+            Waveform(
+                playing = isPlaying,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+                    .padding(bottom = 12.dp),
+            )
+        }
+
+        if (showQueue) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showQueue = false },
+                title = { Text(text = stringResource(R.string.player_queue)) },
+                text = {
+                    androidx.compose.foundation.lazy.LazyColumn {
+                        items(queue.size) { index ->
+                            val row = queue[index]
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        haptics.tick()
+                                        controller?.seekTo(index, 0L)
+                                        showQueue = false
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = row.title.ifBlank { stringResource(R.string.music_no_song) },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (index == currentIndex) MusicPlayerPurple else MusicPlayerInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = row.artist,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MusicPlayerMuted,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showQueue = false }) {
+                        Text(text = stringResource(R.string.close))
+                    }
+                },
+            )
+        }
+
+        if (showPlaylists) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showPlaylists = false },
+                title = { Text(text = stringResource(R.string.music_add_to_playlist)) },
+                text = {
+                    Column {
+                        if (playlists.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.music_playlist_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MusicPlayerMuted,
+                            )
+                        }
+                        playlists.forEach { playlist ->
+                            Text(
+                                text = playlist.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MusicPlayerInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val id = controller?.currentMediaItem?.mediaId?.toLongOrNull()
+                                        if (id != null) playlistStore.addSong(playlist.id, id)
+                                        showPlaylists = false
+                                    }
+                                    .padding(vertical = 10.dp),
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showPlaylists = false }) {
+                        Text(text = stringResource(R.string.close))
+                    }
+                },
+            )
         }
     }
 }
