@@ -445,15 +445,27 @@ fun SecurityQuestionDialog(
 fun QuestionPicker(selected: String?, onSelect: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
 
-    OutlinedTextField(
-        value = securityQuestionText(selected),
-        onValueChange = {},
-        readOnly = true,
-        label = { Text(text = stringResource(R.string.security_question_pick)) },
+    // The field is only a label: the tap has to reach the box around it, because a
+    // read-only text field keeps the touch and the list never opened.
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { open = true },
-    )
+    ) {
+        OutlinedTextField(
+            value = securityQuestionText(selected),
+            onValueChange = {},
+            readOnly = true,
+            enabled = false,
+            label = { Text(text = stringResource(R.string.security_question_pick)) },
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledBorderColor = MaterialTheme.colorScheme.outline,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 
     if (open) {
         AlertDialog(

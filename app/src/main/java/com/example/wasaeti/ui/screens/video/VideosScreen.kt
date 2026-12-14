@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
@@ -549,15 +550,28 @@ private fun VideoRow(
                 .padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.Start,
         ) {
-            Text(
-                text = video.name,
-                color = VideoTitleInk,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Start,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // A favourite he can see, not only a menu line: the star shows on the card.
+                if (isFavourite) {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = stringResource(R.string.cd_favourite),
+                        tint = VideoAccent,
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(14.dp),
+                    )
+                }
+                Text(
+                    text = video.name,
+                    color = VideoTitleInk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Start,
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 5.dp),

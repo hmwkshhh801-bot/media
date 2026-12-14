@@ -207,9 +207,12 @@ fun MusicPlayerScreen(
         while (true) {
             controller?.let { player ->
                 if (player.duration > 0) durationMs = player.duration
-                positionMs = player.currentPosition
+                // Only the second that is showing goes into state, so the screen is not
+                // recomposed twice a second while the music plays.
+                val next = player.currentPosition
+                if (next / 1000L != positionMs / 1000L) positionMs = next
             }
-            delay(400)
+            delay(250)
         }
     }
 
