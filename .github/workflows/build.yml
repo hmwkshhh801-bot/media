@@ -25,11 +25,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
-
-      - name: Build release APK
-        run: ./gradlew assembleRelease --stacktrace
+      - name: Build the APKs
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug assembleRelease --stacktrace 2>&1 | tee build-output.txt
 
       - name: Upload debug APK as a run artifact
         uses: actions/upload-artifact@v7
@@ -58,8 +57,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ./gradlew assembleDebug --stacktrace > build-log.txt 2>&1 || true
-          tail -200 build-log.txt > build-error.txt
+          tail -200 build-output.txt > build-error.txt || true
           gh release delete build-log --yes --cleanup-tag 2>/dev/null || true
           gh release create build-log build-error.txt \
             --title "Last build error" \
