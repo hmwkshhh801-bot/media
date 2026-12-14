@@ -356,10 +356,8 @@
     <string name="settings_haptics_body">نفس اهتزاز الجوال، خفيف وقصير. لو الاهتزاز متوقف في إعدادات الجوال، يفضل متوقف.</string>
     <string name="music_add_favourite">أضف إلى المفضلة</string>
     <string name="music_remove_favourite">شيله من المفضلة</string>
-    <string name="settings_icon">أيقونة التطبيق</string>
-    <string name="settings_icon_hint">اختار الشكل اللي يعجبك. الأيقونة على الشاشة الرئيسية تتغير وتفضل زي ما هي بعد ما تقفل التطبيق وتفتحه تاني.</string>
     <string name="settings_icon">شكل الأيقونة الخارجي</string>
-    <string name="settings_icon_hint">الأيقونة اللي على الشاشة الرئيسية بس. تختار شكل، والأيقونة تتغير وتفضل زي ما هي بعد ما تقفل التطبيق وتفتحه تاني.</string>
+    <string name="settings_icon_hint">اختار الشكل اللي يعجبك. الأيقونة على الشاشة الرئيسية تتغير وتفضل زي ما هي بعد ما تقفل التطبيق وتفتحه تاني.</string>
     <string name="settings_icon_row">تغيير شكل الأيقونة الخارجي</string>
     <string name="icon_classic">وسائطي</string>
     <string name="icon_facebook">فيسبوك</string>

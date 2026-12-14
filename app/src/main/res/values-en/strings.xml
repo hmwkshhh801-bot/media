@@ -354,8 +354,6 @@
     <string name="music_remove_favourite">Remove from favourites</string>
     <string name="settings_icon">App icon</string>
     <string name="settings_icon_hint">Pick the shape you like. The home screen icon changes and stays that way after the app is closed and opened again.</string>
-    <string name="settings_icon">App icon</string>
-    <string name="settings_icon_hint">The icon on the home screen only. Pick a shape and it stays that way after the app is closed and opened again.</string>
     <string name="settings_icon_row">Change the app icon</string>
     <string name="icon_classic">Media</string>
     <string name="icon_facebook">Facebook</string>
