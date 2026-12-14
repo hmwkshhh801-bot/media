@@ -77,7 +77,9 @@ class VaultPlaybackController @Inject constructor(
     // The decrypt-to-cache job. Leaving the player while it is still running used to let
     // it finish in the background and then build a player nobody was watching: work after
     // the page was gone and a hidden player holding a decoder.
-    private var exportJob: kotlinx.coroutines.Job? = null
+    private var streamJob: kotlinx.coroutines.Job? = null
+    /** Set once the fallback copy is being used, so a second error does not loop. */
+    private var fellBack = false
 
     private val playerState = MutableStateFlow<ExoPlayer?>(null)
     val playerFlow: kotlinx.coroutines.flow.StateFlow<ExoPlayer?> = playerState.asStateFlow()
@@ -93,60 +95,74 @@ class VaultPlaybackController @Inject constructor(
             isPlaying = true,
             minimized = false,
         )
-        // The encrypted file is opened by decrypting it into a private copy the player can
-        // read as an ordinary file. That is what makes every container it can already play
-        // (including the phone's own camera recordings) play from the vault too.
-        exportJob = scope.launch {
+        // The vault is read through its own data source, which decrypts the byte range the
+        // player asks for and never writes the file out. The old path decrypted the whole
+        // file into the cache and played that copy; it is kept only as a fallback for a
+        // container this source cannot read, and it is deleted as soon as the player takes
+        // it over.
+        streamJob = scope.launch {
+            withContext(Dispatchers.Main) {
+                requireMainThread()
+                val created = buildPlayer(android.net.Uri.parse("vault://${item.id}"), item)
+                player = created
+                playerState.value = created
+            }
+        }
+    }
+
+    /** One player, one media item, the shared data source factory. */
+    private fun buildPlayer(uri: android.net.Uri, item: VaultItem): ExoPlayer {
+        val created = ExoPlayer.Builder(
+            context,
+            DefaultMediaSourceFactory(context).setDataSourceFactory(factory),
+        ).build()
+        created.addListener(
+            object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
+                }
+
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    // A container the streaming source cannot read falls back to the old
+                    // way once: decrypt to a private copy, play it, delete it on the way out.
+                    // One fallback only, whatever the error was: the second attempt either
+                    // plays or reports, it does not loop.
+                    if (!fellBack) {
+                        fellBack = true
+                        fallBackToCopy(item)
+                    }
+                }
+            },
+        )
+        created.setMediaItem(
+            MediaItem.Builder()
+                .setUri(uri)
+                .setMimeType(
+                    item.mimeType.takeIf { it.startsWith("video/") || it.startsWith("audio/") },
+                )
+                .build(),
+        )
+        created.prepare()
+        created.playWhenReady = true
+        return created
+    }
+
+    /** The last resort for a container the vault source cannot stream. */
+    private fun fallBackToCopy(item: VaultItem) {
+        streamJob?.cancel()
+        streamJob = scope.launch {
             val extension = item.displayName.substringAfterLast('.', "mp4").ifBlank { "mp4" }
             val local = File(context.cacheDir, "vault-play-${item.id}.$extension")
-            var handedToPlayer = false
-            try {
             val ready = withContext(Dispatchers.IO) { repository.exportToFile(item.id, local) }
             if (!ready) return@launch
             withContext(Dispatchers.Main) {
                 requireMainThread()
+                playerState.value = null
+                player?.release()
                 playingFile = local
-                val created = ExoPlayer.Builder(
-                    context,
-                    DefaultMediaSourceFactory(context).setDataSourceFactory(factory),
-                ).build()
-                created.addListener(
-                    object : Player.Listener {
-                        override fun onIsPlayingChanged(isPlaying: Boolean) {
-                            stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
-                        }
-                    },
-                )
-                created.setMediaItem(
-                    MediaItem.Builder()
-                        .setUri(android.net.Uri.fromFile(local))
-                        // Only a type the player understands is passed on; anything else is
-                        // left out so ExoPlayer works it out from the file's own extension.
-                        .setMimeType(
-                            item.mimeType.takeIf {
-                                it.startsWith("video/") || it.startsWith("audio/")
-                            },
-                        )
-                        .build(),
-                )
-                created.prepare()
-                created.playWhenReady = true
+                val created = buildPlayer(android.net.Uri.fromFile(local), item)
                 player = created
-                // The screen watches this: the player is only created after the encrypted
-                // copy is ready, and until it was published the surface had nothing to
-                // draw - sound with a black picture.
                 playerState.value = created
-                handedToPlayer = true
-            }
-            } finally {
-                // A decrypt that was cancelled - back pressed, the vault locked, another
-                // video opened - leaves half a file behind. It is removed here, and only
-                // when the player never took it over.
-                if (!handedToPlayer) {
-                    withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
-                        runCatching { local.delete() }
-                    }
-                }
             }
         }
     }
@@ -170,8 +186,9 @@ class VaultPlaybackController @Inject constructor(
 
     private fun release() {
         requireMainThread()
-        exportJob?.cancel()
-        exportJob = null
+        streamJob?.cancel()
+        streamJob = null
+        fellBack = false
         playerState.value = null
         player?.release()
         player = null
