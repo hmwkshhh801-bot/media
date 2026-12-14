@@ -59,14 +59,23 @@ class MediaCountsViewModel @Inject constructor(
     }
 
     fun refresh() {
-        viewModelScope.launch { refreshMediaCounts() }
+        viewModelScope.launch { runRefresh() }
+    }
+
+    /**
+     * Counting before the permission is granted throws inside the provider, which took the
+     * app down on first launch. A refused read now simply leaves the counts at zero until
+     * the permission arrives.
+     */
+    private suspend fun runRefresh() {
+        runCatching { refreshMediaCounts() }
     }
 
     private fun scheduleRefresh() {
         pendingRefresh?.cancel()
         pendingRefresh = viewModelScope.launch {
             delay(800)
-            refreshMediaCounts()
+            runRefresh()
         }
     }
 

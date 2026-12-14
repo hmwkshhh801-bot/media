@@ -651,10 +651,13 @@ private fun VideoRow(
 }
 
 /** The file's own date, written the way the reference writes it. */
+// Built once: the row date used to allocate a formatter for every visible card.
+private val fileDateFormat: ThreadLocal<SimpleDateFormat> =
+    ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
+
 private fun fileDate(seconds: Long): String {
     if (seconds <= 0L) return ""
-    val format = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    return format.format(Date(seconds * 1000L))
+    return fileDateFormat.get()?.format(Date(seconds * 1000L)).orEmpty()
 }
 
 /** The bar that appears while videos are selected: share, delete, and a way out. */
