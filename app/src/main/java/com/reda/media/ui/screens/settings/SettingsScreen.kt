@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reda.media.BuildConfig
+import com.reda.media.CrashLogger
 import com.reda.media.R
 import com.reda.media.domain.models.AccentTone
 import com.reda.media.domain.models.AppAppearance
@@ -76,6 +77,7 @@ fun SettingsScreen(
     val lockMode by viewModel.lockMode.collectAsStateWithLifecycle()
     var showSecurityQuestion by remember { mutableStateOf(false) }
     var showLockChange by remember { mutableStateOf(false) }
+    var showCrash by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -255,6 +257,86 @@ fun SettingsScreen(
                             saved
                         },
                         onDismiss = { showSecurityQuestion = false },
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingsGroup(title = stringResource(R.string.settings_support)) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                var crash by remember { mutableStateOf(CrashLogger.lastCrash(context)) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (crash == null) crash = CrashLogger.lastCrash(context)
+                            showCrash = true
+                        }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_crash_log),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = if (crash == null) {
+                                stringResource(R.string.settings_crash_none)
+                            } else {
+                                stringResource(R.string.settings_crash_present)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (showCrash) {
+                    val context2 = androidx.compose.ui.platform.LocalContext.current
+                    val text = crash ?: stringResource(R.string.settings_crash_none)
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showCrash = false },
+                        title = { Text(text = stringResource(R.string.settings_crash_log)) },
+                        text = {
+                            androidx.compose.foundation.layout.Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = text.take(2000),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                val share = android.content.Intent(android.content.Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                runCatching {
+                                    context2.startActivity(
+                                        android.content.Intent.createChooser(
+                                            share,
+                                            context2.getString(R.string.crash_share),
+                                        ),
+                                    )
+                                }
+                            }) { Text(text = stringResource(R.string.crash_share)) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = {
+                                CrashLogger.clear(context2)
+                                crash = null
+                                showCrash = false
+                            }) { Text(text = stringResource(R.string.settings_crash_clear)) }
+                        },
                     )
                 }
             }

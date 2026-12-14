@@ -236,4 +236,9 @@
     <string name="crash_title">التطبيق قفل المرة اللي فاتت</string>
     <string name="crash_body">ده تفاصيل العطل، ولو بعتّهولي أقدر أصلحه بالظبط.</string>
     <string name="crash_share">إرسال التفاصيل</string>
+    <string name="settings_support">المساعدة</string>
+    <string name="settings_crash_log">سجل آخر عطل</string>
+    <string name="settings_crash_none">مفيش أعطال مسجّلة</string>
+    <string name="settings_crash_present">فيه عطل مسجّل، اضغط للعرض والإرسال</string>
+    <string name="settings_crash_clear">مسح السجل</string>
 </resources>
