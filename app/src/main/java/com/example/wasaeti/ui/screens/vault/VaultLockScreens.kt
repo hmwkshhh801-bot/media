@@ -188,6 +188,10 @@ fun LockEntry(
     LaunchedEffect(error, unlocking) {
         if (error && !unlocking) haptics.reject()
     }
+    // The moment the code is accepted and the vault starts opening: one short confirming buzz.
+    LaunchedEffect(unlocking) {
+        if (unlocking && !error) haptics.confirm()
+    }
 
     LaunchedEffect(blockUntilMs) {
         while (true) {

@@ -34,8 +34,14 @@ fun MediaTopBar(
             )
         },
         navigationIcon = {
+            val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                IconButton(
+                    onClick = {
+                        haptics.tick()
+                        onBack()
+                    },
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.action_back),
