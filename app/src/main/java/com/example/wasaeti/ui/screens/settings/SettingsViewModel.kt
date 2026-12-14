@@ -64,9 +64,11 @@ class SettingsViewModel @Inject constructor(
 
     /** Checks the current lock before the question can be changed. */
     fun verifyLock(secret: String, onResult: (Boolean) -> Unit) {
-        // A full unlock, not just a hash check: the new security answer has to wrap the
-        // vault key, and the key only exists in memory once the vault has been opened.
-        viewModelScope.launch { onResult(vaultRepository.unlockVaultKey(secret)) }
+        // The same unlock the vault itself uses: it checks the stored pattern hash first and
+        // only then opens the key copy, and it moves an older lock onto the current scheme.
+        // The old check here opened the key copy alone, so a correct pattern was rejected
+        // whenever that copy was stale - which is what he kept hitting in this dialog.
+        viewModelScope.launch { onResult(vaultRepository.unlockWithSecret(secret)) }
     }
 
     /** Changes the vault lock from settings, after checking the current one. */
