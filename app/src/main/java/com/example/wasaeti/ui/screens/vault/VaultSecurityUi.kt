@@ -251,6 +251,9 @@ fun VaultSecuritySettingsDialog(
 ) {
     var verified by remember { mutableStateOf(false) }
     var verifyError by remember { mutableStateOf(false) }
+    // The check runs off the touch path, so the dialog says it is working and only turns
+    // green once the real check has come back.
+    var verifying by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
 
     if (!verified) {
@@ -273,13 +276,51 @@ fun VaultSecuritySettingsDialog(
                     } else {
                         PatternLock(
                             onComplete = { pattern ->
+                                verifying = true
                                 onVerify(pattern) { ok ->
+                                    verifying = false
                                     verified = ok
                                     verifyError = !ok
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+                    if (verifying) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                            )
+                            Text(
+                                text = stringResource(R.string.lock_saving),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                    if (verified) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = androidx.compose.ui.graphics.Color(0xFF1B8A3A),
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (mode == LockMode.PATTERN) {
+                                        R.string.lock_pattern_ok
+                                    } else {
+                                        R.string.lock_password_ok
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = androidx.compose.ui.graphics.Color(0xFF1B8A3A),
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
                     }
                     if (verifyError) {
                         Text(
@@ -301,7 +342,9 @@ fun VaultSecuritySettingsDialog(
             confirmButton = {
                 if (mode == LockMode.PIN) {
                     TextButton(onClick = {
+                        verifying = true
                         onVerify(pin) { ok ->
+                            verifying = false
                             verified = ok
                             verifyError = !ok
                         }
@@ -549,6 +592,9 @@ fun VaultLockChangeDialog(
 ) {
     var verified by remember { mutableStateOf(false) }
     var verifyError by remember { mutableStateOf(false) }
+    // The check runs off the touch path, so the dialog says it is working and only turns
+    // green once the real check has come back.
+    var verifying by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
     var current by remember { mutableStateOf("") }
     var changeError by remember { mutableStateOf(false) }
@@ -577,13 +623,51 @@ fun VaultLockChangeDialog(
                         PatternLock(
                             onComplete = { pattern ->
                                 current = pattern
+                                verifying = true
                                 onVerify(pattern) { ok ->
+                                    verifying = false
                                     verified = ok
                                     verifyError = !ok
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+                    if (verifying) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                            )
+                            Text(
+                                text = stringResource(R.string.lock_saving),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                    if (verified) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = androidx.compose.ui.graphics.Color(0xFF1B8A3A),
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (mode == LockMode.PATTERN) {
+                                        R.string.lock_pattern_ok
+                                    } else {
+                                        R.string.lock_password_ok
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = androidx.compose.ui.graphics.Color(0xFF1B8A3A),
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
                     }
                     if (verifyError) {
                         Text(
@@ -606,7 +690,9 @@ fun VaultLockChangeDialog(
                 if (mode == LockMode.PIN) {
                     TextButton(onClick = {
                         current = pin
+                        verifying = true
                         onVerify(pin) { ok ->
+                            verifying = false
                             verified = ok
                             verifyError = !ok
                         }
