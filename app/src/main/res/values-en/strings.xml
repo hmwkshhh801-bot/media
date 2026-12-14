@@ -220,4 +220,6 @@
     <string name="security_continue">Continue</string>
     <string name="security_verify_title">Confirm your current lock</string>
     <string name="security_verify_body">Enter the current lock before changing the security question.</string>
+    <string name="vault_index_damaged">The vault index could not be read and neither could its backup. The files themselves are still on the phone and need a repair before anything new is added.</string>
+    <string name="recovery_stale">That answer is right, but the question was saved before the encryption update, so it cannot open the vault. Set the security question again from settings while you still remember the pattern.</string>
 </resources>

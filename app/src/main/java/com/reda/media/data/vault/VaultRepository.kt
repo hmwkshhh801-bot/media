@@ -53,6 +53,14 @@ class VaultRepository @Inject constructor(
     private val itemsState = MutableStateFlow<List<VaultItem>>(emptyList())
     val items: StateFlow<List<VaultItem>> = itemsState.asStateFlow()
 
+    /** True when the index exists but neither the index nor its backup could be read. */
+    private val indexDamagedState = MutableStateFlow(false)
+    val indexDamaged: StateFlow<Boolean> = indexDamagedState.asStateFlow()
+
+    /** How many files still use the old Keystore key, and how many of them are migrated. */
+    private val migrationState = MutableStateFlow(MigrationProgress())
+    val migration: StateFlow<MigrationProgress> = migrationState.asStateFlow()
+
     val pinSalt: Flow<String?> = preferences.map { it[VaultKeys.PIN_SALT] }
     val pinHash: Flow<String?> = preferences.map { it[VaultKeys.PIN_HASH] }
     val lockMode: Flow<String?> = preferences.map { it[VaultKeys.LOCK_MODE] }
@@ -64,6 +72,122 @@ class VaultRepository @Inject constructor(
 
     suspend fun load() = withContext(Dispatchers.IO) {
         mutex.withLock { itemsState.value = readIndex() }
+    }
+
+    // ------------------------------------------------------------- vault key
+
+    /**
+     * Rebuilds the vault key from the secret the user just typed. On the first run after
+     * this version, or on a fresh vault, it creates the key and wraps it with that secret.
+     * Files that were encrypted with the old Keystore key keep opening; they are migrated
+     * in the background by [migrateLegacyFiles].
+     */
+    suspend fun unlockVaultKey(secret: String): Boolean {
+        val stored = preferences.first()
+        val blob = stored[VaultKeys.WRAP_BLOB]
+        if (blob == null) {
+            val key = VaultCrypto.newVaultKey()
+            val salt = VaultCrypto.newWrappingSalt()
+            val wrapped = VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(secret, salt))
+            dataStore.edit { preferences ->
+                preferences[VaultKeys.WRAP_SALT] = salt
+                preferences[VaultKeys.WRAP_BLOB] = wrapped
+            }
+            VaultCrypto.setVaultKey(key)
+            return true
+        }
+        val salt = stored[VaultKeys.WRAP_SALT] ?: return false
+        val key = VaultCrypto.unwrap(blob, VaultCrypto.deriveWrappingKey(secret, salt)) ?: return false
+        VaultCrypto.setVaultKey(key)
+        return true
+    }
+
+    /** Rebuilds the vault key from the security answer, for a forgotten lock. */
+    suspend fun unlockVaultKeyWithAnswer(answer: String): Boolean {
+        val stored = preferences.first()
+        val blob = stored[VaultKeys.ANSWER_WRAP_BLOB] ?: return false
+        val salt = stored[VaultKeys.ANSWER_WRAP_SALT] ?: return false
+        val normalised = VaultRecovery.normalize(answer)
+        if (normalised.isEmpty()) return false
+        val key = VaultCrypto.unwrap(blob, VaultCrypto.deriveWrappingKey(normalised, salt))
+            ?: return false
+        VaultCrypto.setVaultKey(key)
+        return true
+    }
+
+    /** Adds the copy of the vault key that the security answer opens. */
+    suspend fun wrapUnderAnswer(answer: String): Boolean {
+        val key = VaultCrypto.currentVaultKey() ?: return false
+        val normalised = VaultRecovery.normalize(answer)
+        if (normalised.isEmpty()) return false
+        val salt = VaultCrypto.newWrappingSalt()
+        val wrapped = VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(normalised, salt))
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.ANSWER_WRAP_SALT] = salt
+            preferences[VaultKeys.ANSWER_WRAP_BLOB] = wrapped
+        }
+        return true
+    }
+
+    /** Wraps the in-memory vault key under a new lock secret. */
+    suspend fun wrapUnderSecret(secret: String): Boolean {
+        val key = VaultCrypto.currentVaultKey() ?: return false
+        val salt = VaultCrypto.newWrappingSalt()
+        val wrapped = VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(secret, salt))
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.WRAP_SALT] = salt
+            preferences[VaultKeys.WRAP_BLOB] = wrapped
+        }
+        return true
+    }
+
+    fun lockVaultKey() {
+        VaultCrypto.setVaultKey(null)
+        itemsState.value = emptyList()
+    }
+
+    /**
+     * Re-encrypts every file that still uses the old Keystore key with the vault key.
+     * Each file is written to a temporary file, verified, and only then renamed over the
+     * original, so an interruption leaves the old file untouched and readable.
+     */
+    suspend fun migrateLegacyFiles(): Int = withContext(Dispatchers.IO) {
+        if (!VaultCrypto.hasVaultKey()) return@withContext 0
+        val candidates = itemsState.value.filter { it.state == VaultState.DONE || it.state == VaultState.ORIGINAL_KEPT }
+        var migrated = 0
+        migrationState.value = MigrationProgress(total = candidates.size, done = 0)
+        for (item in candidates) {
+            val source = fileFor(item.id)
+            if (!source.exists()) continue
+            val header = runCatching { VaultCrypto.headerOf(source) }.getOrNull() ?: continue
+            if (header.version >= VaultCrypto.VERSION_VAULT) {
+                migrated++
+                migrationState.value = MigrationProgress(total = candidates.size, done = migrated)
+                continue
+            }
+            val temp = File(vaultDir, "${item.id}.mig")
+            val result = runCatching {
+                DecryptingInputStream(header, source).use { plain ->
+                    VaultCrypto.encrypt(plain, temp)
+                }
+            }.getOrNull()
+            val ok = result != null &&
+                readBackChecksum(temp) == result.sha256 &&
+                temp.length() == result.sizeBytes
+            if (!ok) {
+                temp.delete()
+                continue
+            }
+            if (!temp.renameTo(source)) {
+                runCatching { temp.copyTo(source, overwrite = true) }
+                temp.delete()
+            }
+            update(item.copy(sha256 = result.sha256, plainSizeBytes = result.plainSize))
+            migrated++
+            migrationState.value = MigrationProgress(total = candidates.size, done = migrated)
+        }
+        migrationState.value = MigrationProgress(total = candidates.size, done = migrated, finished = true)
+        migrated
     }
 
     suspend fun setPin(secret: String, mode: String) {
@@ -351,10 +475,59 @@ class VaultRepository @Inject constructor(
     }
 
     private fun readIndex(): List<VaultItem> {
-        if (!indexFile.exists()) return emptyList()
-        val bytes = VaultCrypto.decryptAll(indexFile, MAX_INDEX_BYTES) ?: return emptyList()
-        val json = runCatching { JSONObject(String(bytes)) }.getOrNull() ?: return emptyList()
-        val array = json.optJSONArray("items") ?: return emptyList()
+        decodeIndex(indexFile)?.let {
+            indexDamagedState.value = false
+            return it
+        }
+        // A damaged index must never look like an empty vault.
+        decodeIndex(backupFile())?.let {
+            indexDamagedState.value = true
+            return it
+        }
+        indexDamagedState.value = indexFile.exists()
+        return emptyList()
+    }
+
+    private fun writeIndex(items: List<VaultItem>) {
+        // The index is written to a temporary file and renamed, so a crash can never
+        // leave a half-written index. The previous version is kept as a backup.
+        val array = JSONArray()
+        items.forEach { item ->
+            array.put(
+                JSONObject().apply {
+                    put("id", item.id)
+                    put("name", item.displayName)
+                    put("mime", item.mimeType)
+                    put("kind", item.kind.name)
+                    put("size", item.plainSizeBytes)
+                    put("added", item.addedAtMs)
+                    put("sha", item.sha256)
+                    put("state", item.state.name)
+                    put("original", item.originalUri.orEmpty())
+                    put("thumb", item.hasThumbnail)
+                },
+            )
+        }
+        val payload = JSONObject().put("version", 2).put("items", array).toString().toByteArray()
+        val temp = File(vaultDir, "index.tmp")
+        VaultCrypto.encryptBytes(payload, temp)
+        if (indexFile.exists()) {
+            runCatching { indexFile.copyTo(backupFile(), overwrite = true) }
+        }
+        if (!temp.renameTo(indexFile)) {
+            runCatching { temp.copyTo(indexFile, overwrite = true) }
+            temp.delete()
+        }
+    }
+
+    private fun backupFile(): File = File(vaultDir, "index.bak")
+
+    private fun decodeIndex(file: File): List<VaultItem>? {
+        if (!file.exists()) return null
+        val bytes = runCatching { VaultCrypto.decryptAll(file, MAX_INDEX_BYTES) }.getOrNull()
+            ?: return null
+        val json = runCatching { JSONObject(String(bytes)) }.getOrNull() ?: return null
+        val array = json.optJSONArray("items") ?: return null
         val items = mutableListOf<VaultItem>()
         for (index in 0 until array.length()) {
             val entry = array.optJSONObject(index) ?: continue
@@ -378,29 +551,39 @@ class VaultRepository @Inject constructor(
         return items.sortedByDescending { it.addedAtMs }
     }
 
-    private fun writeIndex(items: List<VaultItem>) {
-        val array = JSONArray()
-        items.forEach { item ->
-            array.put(
-                JSONObject().apply {
-                    put("id", item.id)
-                    put("name", item.displayName)
-                    put("mime", item.mimeType)
-                    put("kind", item.kind.name)
-                    put("size", item.plainSizeBytes)
-                    put("added", item.addedAtMs)
-                    put("sha", item.sha256)
-                    put("state", item.state.name)
-                    put("original", item.originalUri.orEmpty())
-                    put("thumb", item.hasThumbnail)
-                },
-            )
-        }
-        val payload = JSONObject().put("version", 1).put("items", array).toString().toByteArray()
-        VaultCrypto.encryptBytes(payload, indexFile)
-    }
-
     private data class SourceMetadata(val name: String, val mimeType: String, val size: Long)
+
+    /** Reads the plaintext of an old file chunk by chunk, so migration never loads it whole. */
+    private class DecryptingInputStream(
+        private val header: VaultHeader,
+        private val file: File,
+    ) : java.io.InputStream() {
+
+        private var chunkIndex = 0
+        private var chunk = ByteArray(0)
+        private var position = 0
+
+        override fun read(): Int {
+            val single = ByteArray(1)
+            val count = read(single, 0, 1)
+            return if (count <= 0) -1 else single[0].toInt() and 0xFF
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            if (length == 0) return 0
+            if (position >= chunk.size) {
+                if (chunkIndex >= header.chunks) return -1
+                chunk = VaultCrypto.decryptChunkUsing(header, file, chunkIndex)
+                chunkIndex++
+                position = 0
+                if (chunk.isEmpty()) return -1
+            }
+            val count = minOf(length, chunk.size - position)
+            System.arraycopy(chunk, position, buffer, offset, count)
+            position += count
+            return count
+        }
+    }
 
     private companion object {
         const val MAX_PHOTO_BYTES = 48L * 1024 * 1024
@@ -418,4 +601,15 @@ private object VaultKeys {
     val ANSWER_HASH = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_hash")
     val RECOVERY_FAILS = androidx.datastore.preferences.core.intPreferencesKey("vault_recovery_fails")
     val RECOVERY_BLOCK = androidx.datastore.preferences.core.longPreferencesKey("vault_recovery_block")
+    val WRAP_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_wrap_salt")
+    val WRAP_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_wrap_blob")
+    val ANSWER_WRAP_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_salt")
+    val ANSWER_WRAP_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_blob")
 }
+
+/** How far the one-time re-encryption of old files has got. */
+data class MigrationProgress(
+    val total: Int = 0,
+    val done: Int = 0,
+    val finished: Boolean = false,
+)

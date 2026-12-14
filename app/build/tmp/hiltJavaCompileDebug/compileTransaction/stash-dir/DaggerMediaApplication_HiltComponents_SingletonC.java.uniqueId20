@@ -673,7 +673,7 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
           return (T) new PhotosViewModel(viewModelCImpl.observePhotosUseCase(), viewModelCImpl.observeAlbumsUseCase(), viewModelCImpl.observePhotoFavouritesUseCase());
 
           case 4: // com.reda.media.ui.screens.settings.SettingsViewModel
-          return (T) new SettingsViewModel(viewModelCImpl.observeAppearanceUseCase(), viewModelCImpl.setThemeModeUseCase(), viewModelCImpl.setPaletteUseCase(), viewModelCImpl.setAccentUseCase(), viewModelCImpl.setBackgroundUseCase(), viewModelCImpl.resetAppearanceUseCase());
+          return (T) new SettingsViewModel(viewModelCImpl.observeAppearanceUseCase(), viewModelCImpl.setThemeModeUseCase(), viewModelCImpl.setPaletteUseCase(), viewModelCImpl.setAccentUseCase(), viewModelCImpl.setBackgroundUseCase(), viewModelCImpl.resetAppearanceUseCase(), componentImpl.vaultRepositoryProvider.get());
 
           case 5: // com.reda.media.ui.screens.vault.VaultPhotoViewModel
           return (T) new VaultPhotoViewModel(viewModelCImpl.savedStateHandle, componentImpl.vaultRepositoryProvider.get());
@@ -805,7 +805,7 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
     }
 
     @Override
-    public void injectMediaApplication(MediaApplication arg0) {
+    public void injectMediaApplication(MediaApplication mediaApplication) {
     }
 
     @Override

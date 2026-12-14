@@ -108,6 +108,7 @@ string player_unlock
 string player_volume
 string recovery_continue
 string recovery_cooldown
+string recovery_stale
 string recovery_title
 string recovery_wrong
 string screen_vault_locked_note
@@ -184,6 +185,7 @@ string tone_warm
 string vault_add
 string vault_delete
 string vault_importing
+string vault_index_damaged
 string vault_items_count
 string vault_open_failed
 string vault_pin

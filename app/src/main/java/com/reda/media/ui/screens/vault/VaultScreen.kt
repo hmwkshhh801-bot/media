@@ -102,6 +102,8 @@ fun VaultScreen(
     val recoveryError by viewModel.recoveryError.collectAsStateWithLifecycle()
     val recoveryBlockUntil by viewModel.recoveryBlockUntil.collectAsStateWithLifecycle()
     val securityQuestion by viewModel.securityQuestion.collectAsStateWithLifecycle()
+    val recoveryStale by viewModel.recoveryStale.collectAsStateWithLifecycle()
+    val indexDamaged by viewModel.indexDamaged.collectAsStateWithLifecycle()
 
     var actionItem by remember { mutableStateOf<VaultItem?>(null) }
     var restoreTarget by remember { mutableStateOf<VaultItem?>(null) }
@@ -249,6 +251,23 @@ fun VaultScreen(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
 
+                if (indexDamaged) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.vault_index_damaged),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
+
                 if (items.isEmpty()) {
                     EmptyVault(onAdd = { launchPicker(picker, onCover = { systemFlow = true }) })
                 } else {
@@ -299,6 +318,7 @@ fun VaultScreen(
                     questionId = securityQuestion,
                     error = recoveryError,
                     blockUntilMs = recoveryBlockUntil,
+                    stale = recoveryStale,
                     onSubmit = { answer -> viewModel.submitAnswer(answer) },
                     onCancel = { viewModel.cancelRecovery() },
                 )

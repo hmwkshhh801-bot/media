@@ -20,6 +20,7 @@ import java.io.RandomAccessFile
 class VaultDataSource(private val vaultDir: File) : BaseDataSource(true) {
 
     private var file: RandomAccessFile? = null
+    private var openedFile: File? = null
     private var header: VaultHeader? = null
     private var uri: Uri? = null
 
@@ -37,6 +38,7 @@ class VaultDataSource(private val vaultDir: File) : BaseDataSource(true) {
 
         val opened = RandomAccessFile(target, "r")
         file = opened
+        openedFile = target
         val parsed = VaultCrypto.headerOf(target)
         header = parsed
 
@@ -49,9 +51,10 @@ class VaultDataSource(private val vaultDir: File) : BaseDataSource(true) {
         }
 
         val startChunk = (dataSpec.position / parsed.chunkSize).toInt()
-        positionInChunk = (dataSpec.position % parsed.chunkSize).toInt()
-        chunkIndex = startChunk - 1
+        val offsetInChunk = (dataSpec.position % parsed.chunkSize).toInt()
         loadChunk(startChunk)
+        // loadChunk leaves the chunk at its first byte; the request may start later in it.
+        positionInChunk = offsetInChunk.coerceAtMost(chunk.size)
 
         transferStarted(dataSpec)
         return bytesRemaining
@@ -96,31 +99,10 @@ class VaultDataSource(private val vaultDir: File) : BaseDataSource(true) {
             positionInChunk = 0
             return
         }
-        val target = file ?: return
-        val start = VaultCrypto.HEADER_SIZE.toLong() + index.toLong() * (parsed.chunkSize + 16)
-        val plainLength = minOf(parsed.chunkSize.toLong(), parsed.plainSize - index.toLong() * parsed.chunkSize).toInt()
-        val encrypted = ByteArray(plainLength + 16)
-        target.seek(start)
-        target.readFully(encrypted)
-
-        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            javax.crypto.Cipher.DECRYPT_MODE,
-            VaultCrypto.key(),
-            javax.crypto.spec.GCMParameterSpec(128, nonceFor(parsed.baseNonce, index.toLong())),
-        )
-        cipher.updateAAD(java.nio.ByteBuffer.allocate(8).putLong(index.toLong()).array())
-        chunk = cipher.doFinal(encrypted)
+        val source = openedFile ?: return
+        chunk = VaultCrypto.decryptChunkUsing(parsed, source, index)
         chunkIndex = index
         positionInChunk = 0
-    }
-
-    private fun nonceFor(base: ByteArray, index: Long): ByteArray {
-        val nonce = base.copyOf()
-        for (byte in 0 until 8) {
-            nonce[11 - byte] = ((index ushr (8 * byte)) and 0xFF).toByte()
-        }
-        return nonce
     }
 
     /** Builds data sources for vault:// URIs and leaves every other URI alone. */

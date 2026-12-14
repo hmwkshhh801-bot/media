@@ -106,6 +106,7 @@ int string player_unlock 0x0
 int string player_volume 0x0
 int string recovery_continue 0x0
 int string recovery_cooldown 0x0
+int string recovery_stale 0x0
 int string recovery_title 0x0
 int string recovery_wrong 0x0
 int string screen_vault_locked_note 0x0
@@ -182,6 +183,7 @@ int string tone_warm 0x0
 int string vault_add 0x0
 int string vault_delete 0x0
 int string vault_importing 0x0
+int string vault_index_damaged 0x0
 int string vault_items_count 0x0
 int string vault_open_failed 0x0
 int string vault_pin 0x0

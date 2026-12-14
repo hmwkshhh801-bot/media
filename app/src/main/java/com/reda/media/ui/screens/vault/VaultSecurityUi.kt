@@ -428,6 +428,7 @@ fun RecoveryAnswerScreen(
     questionId: String?,
     error: Boolean,
     blockUntilMs: Long,
+    stale: Boolean,
     onSubmit: (String) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
@@ -472,6 +473,15 @@ fun RecoveryAnswerScreen(
             enabled = secondsLeft == 0L,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (stale) {
+            Text(
+                text = stringResource(R.string.recovery_stale),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         if (error) {
             Text(
                 text = stringResource(R.string.recovery_wrong),

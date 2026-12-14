@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.reda.media.data.vault.VaultItem
 import com.reda.media.data.vault.VaultPlaybackController
 import com.reda.media.data.vault.VaultPlaybackState
+import com.reda.media.data.vault.MigrationProgress
 import com.reda.media.data.vault.VaultRecovery
 import com.reda.media.data.vault.VaultRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -51,6 +52,9 @@ class VaultViewModel @Inject constructor(
     private val lockModeInternal = MutableStateFlow(LockMode.PATTERN)
     val lockMode: StateFlow<LockMode> = lockModeInternal.asStateFlow()
 
+    val indexDamaged: StateFlow<Boolean> = repository.indexDamaged
+    val migration: StateFlow<MigrationProgress> = repository.migration
+
     private val securityQuestionInternal = MutableStateFlow<String?>(null)
     val securityQuestion: StateFlow<String?> = securityQuestionInternal.asStateFlow()
 
@@ -67,6 +71,10 @@ class VaultViewModel @Inject constructor(
     private val recoveryBlockUntilInternal = MutableStateFlow(0L)
     val recoveryBlockUntil: StateFlow<Long> = recoveryBlockUntilInternal.asStateFlow()
 
+    /** The answer was right, but the vault key was never wrapped with it. */
+    private val recoveryStaleInternal = MutableStateFlow(false)
+    val recoveryStale: StateFlow<Boolean> = recoveryStaleInternal.asStateFlow()
+
     private var recoveryGranted = false
 
     /** Thumbnails already decrypted in this session, so returning to the grid is instant. */
@@ -74,7 +82,8 @@ class VaultViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            repository.load()
+            // The file index is encrypted with the vault key, so it is only read once the
+            // user has unlocked: nothing about the vault is in memory before that.
             val hasPin = repository.pinHash.first() != null
             lockModeInternal.value = if (repository.lockMode.first() == "PIN") {
                 LockMode.PIN
@@ -94,10 +103,13 @@ class VaultViewModel @Inject constructor(
         }
         viewModelScope.launch {
             repository.setPin(secret, if (mode == LockMode.PIN) "PIN" else "PATTERN")
+            repository.unlockVaultKey(secret)
+            repository.load()
             lockModeInternal.value = mode
             pinErrorInternal.value = false
             lockStateInternal.value = VaultLockState.UNLOCKED
             needsSecuritySetupInternal.value = repository.securityQuestion.first() == null
+            startMigration()
         }
         return true
     }
@@ -108,6 +120,9 @@ class VaultViewModel @Inject constructor(
         if (VaultRecovery.normalize(answer).isEmpty()) return false
         viewModelScope.launch {
             repository.setSecurityQuestion(questionId, answer)
+            // The same answer also wraps a copy of the vault key, so it can recover the
+            // vault itself and not only the screen.
+            repository.wrapUnderAnswer(answer)
             securityQuestionInternal.value = questionId
         }
         return true
@@ -134,6 +149,7 @@ class VaultViewModel @Inject constructor(
 
     fun cancelRecovery() {
         recoveryGranted = false
+        recoveryStaleInternal.value = false
         recoveryErrorInternal.value = false
         recoveryStepInternal.value = RecoveryStep.NONE
     }
@@ -141,12 +157,18 @@ class VaultViewModel @Inject constructor(
     fun submitAnswer(answer: String) {
         viewModelScope.launch {
             if (System.currentTimeMillis() < recoveryBlockUntilInternal.value) return@launch
-            if (repository.checkAnswer(answer)) {
+            val answerRight = repository.checkAnswer(answer)
+            if (answerRight && repository.unlockVaultKeyWithAnswer(answer)) {
+                recoveryStaleInternal.value = false
                 recoveryGranted = true
                 recoveryErrorInternal.value = false
                 repository.clearRecoveryFailures()
                 recoveryBlockUntilInternal.value = 0L
                 recoveryStepInternal.value = RecoveryStep.RESET
+            } else if (answerRight) {
+                // A question set before this version has no copy of the vault key.
+                recoveryStaleInternal.value = true
+                recoveryErrorInternal.value = false
             } else {
                 val status = repository.recordRecoveryFailure()
                 recoveryErrorInternal.value = true
@@ -165,12 +187,16 @@ class VaultViewModel @Inject constructor(
         }
         viewModelScope.launch {
             repository.setPin(secret, if (mode == LockMode.PIN) "PIN" else "PATTERN")
+            // The key was already rebuilt from the security answer; wrap it under the new lock.
+            repository.wrapUnderSecret(secret)
+            repository.load()
             lockModeInternal.value = mode
             pinErrorInternal.value = false
             recoveryGranted = false
             recoveryStepInternal.value = RecoveryStep.NONE
             lockStateInternal.value = VaultLockState.UNLOCKED
             needsSecuritySetupInternal.value = false
+            startMigration()
         }
         return true
     }
@@ -182,13 +208,20 @@ class VaultViewModel @Inject constructor(
 
     fun unlock(pin: String) {
         viewModelScope.launch {
-            if (repository.checkPin(pin)) {
+            if (repository.checkPin(pin) && repository.unlockVaultKey(pin)) {
+                repository.load()
                 pinErrorInternal.value = false
                 lockStateInternal.value = VaultLockState.UNLOCKED
+                startMigration()
             } else {
                 pinErrorInternal.value = true
             }
         }
+    }
+
+    /** Re-encrypts any file still using the old key, without blocking the screen. */
+    private fun startMigration() {
+        viewModelScope.launch { repository.migrateLegacyFiles() }
     }
 
     fun changePin(
@@ -206,8 +239,18 @@ class VaultViewModel @Inject constructor(
             }
             val ok = repository.checkPin(current) && valid && newSecret == confirmation
             if (ok) {
-                repository.setPin(newSecret, if (mode == LockMode.PIN) "PIN" else "PATTERN")
-                lockModeInternal.value = mode
+                val wasUnlocked = lockStateInternal.value == VaultLockState.UNLOCKED
+                // The current secret rebuilds the vault key so it can be wrapped again
+                // under the new one; nothing is re-encrypted, only the wrapping changes.
+                if (repository.unlockVaultKey(current)) {
+                    repository.setPin(newSecret, if (mode == LockMode.PIN) "PIN" else "PATTERN")
+                    repository.wrapUnderSecret(newSecret)
+                    lockModeInternal.value = mode
+                    if (!wasUnlocked) repository.lockVaultKey()
+                } else {
+                    onDone(false)
+                    return@launch
+                }
             }
             onDone(ok)
         }
@@ -216,6 +259,9 @@ class VaultViewModel @Inject constructor(
     fun lock() {
         viewModelScope.launch {
             if (repository.pinHash.first() != null) {
+                // Dropping the key is what actually locks the vault: without it the files
+                // cannot be read, even by this app.
+                repository.lockVaultKey()
                 lockStateInternal.value = VaultLockState.LOCKED
             }
         }

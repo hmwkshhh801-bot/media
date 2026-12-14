@@ -224,4 +224,6 @@
     <string name="security_continue">متابعة</string>
     <string name="security_verify_title">تأكيد النمط الحالي</string>
     <string name="security_verify_body">لازم تدخل النمط الحالي قبل ما تغيّر سؤال الأمان.</string>
+    <string name="vault_index_damaged">تعذّر قراءة فهرس الخزنة، ودي نسخة احتياطية. الملفات نفسها موجودة، ومحتاجة إصلاح من المطوّر قبل أي إضافة جديدة.</string>
+    <string name="recovery_stale">الإجابة صحيحة، لكن سؤال الأمان ده اتحفظ قبل تحديث التشفير، فمش قادر يفتح الخزنة. سجّل سؤال الأمان من جديد من الإعدادات وأنت لسه فاكر النمط.</string>
 </resources>

@@ -8,19 +8,30 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
- * The vault's cryptography. One AES-256-GCM key lives in the Android Keystore and never
- * leaves it: the app can ask the Keystore to encrypt and decrypt, but can never read the
- * key itself, and there is no plain text copy anywhere.
+ * The vault's cryptography.
+ *
+ * Two keys exist. The vault key is a random AES-256 key that actually encrypts the files.
+ * It is never stored in the clear: it is wrapped (encrypted) with a key derived from the
+ * user's pattern or number password, and a second copy is wrapped with a key derived from
+ * the security answer, so the vault can be recovered without the pattern. Neither derived
+ * key is stored either; both are rebuilt from what the user types.
+ *
+ * Files written before this scheme (version 1) were encrypted with a key held in the
+ * Android Keystore, which the app could use without the user. They still open, and the
+ * repository re-encrypts each one with the vault key when it is next unlocked.
  *
  * Files are encrypted in 1 MiB chunks, each with its own nonce and its own GCM tag, so a
- * player can seek to the middle of a film and decrypt only the chunk it needs instead of
- * the whole file.
+ * player can seek to the middle of a film and decrypt only the chunk it needs.
  *
  * File layout: magic "MVLT" | version | chunk size | plain size | base nonce | chunks.
  * Every chunk is chunkSize + 16 bytes (the tag), which is what makes offsets computable.
@@ -31,15 +42,82 @@ object VaultCrypto {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val TAG_BITS = 128
+    private const val WRAP_TRANSFORMATION = "AES/GCM/NoPadding"
+    private const val WRAP_IV_BYTES = 12
+    private const val WRAP_TAG_BYTES = 16
 
     const val CHUNK_SIZE = 1 shl 20
     const val HEADER_SIZE = 4 + 1 + 4 + 8 + 12
     private const val TAG_BYTES = 16
-    private val MAGIC = byteArrayOf('M'.code.toByte(), 'V'.code.toByte(), 'L'.code.toByte(), 'T'.code.toByte())
-    private const val VERSION: Byte = 1
 
-    /** The Keystore key, created on first use and reused afterwards. */
-    fun key(): SecretKey {
+    /** Version 1 files use the Keystore key, version 2 files use the vault key. */
+    const val VERSION_KEYSTORE: Byte = 1
+    const val VERSION_VAULT: Byte = 2
+
+    private val MAGIC = byteArrayOf('M'.code.toByte(), 'V'.code.toByte(), 'L'.code.toByte(), 'T'.code.toByte())
+
+    /** The unwrapped vault key, in memory only while the vault is unlocked. */
+    @Volatile
+    private var sessionKey: SecretKey? = null
+
+    fun setVaultKey(key: SecretKey?) {
+        sessionKey = key
+    }
+
+    fun hasVaultKey(): Boolean = sessionKey != null
+
+    fun currentVaultKey(): SecretKey? = sessionKey
+
+    // ---------------------------------------------------------------- vault key
+
+    /** A fresh random vault key. */
+    fun newVaultKey(): SecretKey {
+        val bytes = ByteArray(32)
+        SecureRandom().nextBytes(bytes)
+        return SecretKeySpec(bytes, "AES")
+    }
+
+    /** Derives the key that wraps the vault key from what the user typed. */
+    fun deriveWrappingKey(secret: String, saltBase64: String): SecretKey {
+        val salt = java.util.Base64.getDecoder().decode(saltBase64)
+        val spec = PBEKeySpec(secret.toCharArray(), salt, WRAP_ITERATIONS, 256)
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        return SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+    }
+
+    fun newWrappingSalt(): String {
+        val salt = ByteArray(16)
+        SecureRandom().nextBytes(salt)
+        return java.util.Base64.getEncoder().encodeToString(salt)
+    }
+
+    /** Encrypts the vault key with a wrapping key. The result is safe to store. */
+    fun wrap(vaultKey: SecretKey, wrappingKey: SecretKey): String {
+        val iv = ByteArray(WRAP_IV_BYTES)
+        SecureRandom().nextBytes(iv)
+        val cipher = Cipher.getInstance(WRAP_TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, wrappingKey, GCMParameterSpec(TAG_BITS, iv))
+        val wrapped = cipher.doFinal(vaultKey.encoded)
+        return java.util.Base64.getEncoder().encodeToString(iv + wrapped)
+    }
+
+    /** Rebuilds the vault key. Returns null when the secret does not match. */
+    fun unwrap(blob: String, wrappingKey: SecretKey): SecretKey? = runCatching {
+        val bytes = java.util.Base64.getDecoder().decode(blob)
+        if (bytes.size <= WRAP_IV_BYTES + WRAP_TAG_BYTES) return null
+        val iv = bytes.copyOfRange(0, WRAP_IV_BYTES)
+        val body = bytes.copyOfRange(WRAP_IV_BYTES, bytes.size)
+        val cipher = Cipher.getInstance(WRAP_TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, wrappingKey, GCMParameterSpec(TAG_BITS, iv))
+        SecretKeySpec(cipher.doFinal(body), "AES")
+    }.getOrNull()
+
+    private const val WRAP_ITERATIONS = 210_000
+
+    // ---------------------------------------------------------------- legacy key
+
+    /** The old Keystore key. Only used to read version 1 files and to migrate them. */
+    fun legacyKey(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
 
@@ -52,12 +130,13 @@ object VaultCrypto {
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
-                // The nonce is generated here, per chunk, so the Keystore must accept it.
                 .setRandomizedEncryptionRequired(false)
                 .build(),
         )
         return generator.generateKey()
     }
+
+    // ---------------------------------------------------------------- files
 
     /** Result of writing one encrypted file. */
     data class EncryptedFile(
@@ -65,20 +144,25 @@ object VaultCrypto {
         val plainSize: Long,
         val sha256: String,
         val chunks: Int,
+        val version: Byte,
     )
 
     /**
      * Encrypts [input] into [output], streaming and never holding the file in memory.
-     * Returns the checksum of the bytes actually written, which the caller re-checks by
-     * reading the file back.
+     * Uses the vault key when the vault is unlocked, and the old Keystore key otherwise
+     * so an interrupted session can still finish writing.
      */
     fun encrypt(input: InputStream, output: File): EncryptedFile {
-        val key = key()
-        // Four random bytes, then eight bytes of zero that nonceFor stamps with the
-        // chunk counter, so every chunk of every file gets a different nonce.
+        val vaultKey = sessionKey
+        val key = vaultKey ?: legacyKey()
+        val version = if (vaultKey != null) VERSION_VAULT else VERSION_KEYSTORE
+        val randomPrefix = if (version == VERSION_VAULT) 6 else 4
+
         val baseNonce = ByteArray(12)
-        java.security.SecureRandom().nextBytes(baseNonce)
-        for (index in 4 until 12) baseNonce[index] = 0
+        val prefix = ByteArray(randomPrefix)
+        SecureRandom().nextBytes(prefix)
+        prefix.copyInto(baseNonce, 0)
+        for (index in randomPrefix until 12) baseNonce[index] = 0
 
         val digest = MessageDigest.getInstance("SHA-256")
         var plainSize = 0L
@@ -86,8 +170,7 @@ object VaultCrypto {
         val buffer = ByteArray(CHUNK_SIZE)
 
         FileOutputStream(output).use { out ->
-            val header = buildHeader(baseNonce, plainSizePlaceholder = 0L)
-            // The plain size is not known yet: reserve the field and rewrite it at the end.
+            val header = buildHeader(version, baseNonce, plainSizePlaceholder = 0L)
             out.write(header)
             digest.update(header)
 
@@ -97,7 +180,7 @@ object VaultCrypto {
                 cipher.init(
                     Cipher.ENCRYPT_MODE,
                     key,
-                    GCMParameterSpec(TAG_BITS, nonceFor(baseNonce, chunks.toLong())),
+                    GCMParameterSpec(TAG_BITS, nonceFor(baseNonce, chunks.toLong(), randomPrefix)),
                 )
                 cipher.updateAAD(chunkAad(chunks.toLong()))
                 val encrypted = cipher.doFinal(buffer, 0, read)
@@ -109,11 +192,9 @@ object VaultCrypto {
             }
         }
 
-        // Rewrite the header now that the plain size is known.
         java.io.RandomAccessFile(output, "rw").use { file ->
             file.seek(0)
-            val header = buildHeader(baseNonce, plainSize)
-            file.write(header)
+            file.write(buildHeader(version, baseNonce, plainSize))
         }
 
         val checksum = MessageDigest.getInstance("SHA-256")
@@ -131,12 +212,16 @@ object VaultCrypto {
             plainSize = plainSize,
             sha256 = checksum.digest().joinToString("") { "%02x".format(it) },
             chunks = chunks,
+            version = version,
         )
     }
 
-    /** Decrypts one chunk into memory. Used by both the player and the viewer. */
-    fun decryptChunk(file: File, chunkIndex: Int): ByteArray {
-        val header = readHeader(file)
+    /** Decrypts one chunk of a file that was written by [encrypt]. */
+    fun decryptChunk(file: File, chunkIndex: Int): ByteArray =
+        decryptChunkUsing(readHeader(file), file, chunkIndex)
+
+    /** Decrypts one chunk with a header the caller already read. */
+    fun decryptChunkUsing(header: VaultHeader, file: File, chunkIndex: Int): ByteArray {
         val start = HEADER_SIZE.toLong() + chunkIndex.toLong() * (header.chunkSize + TAG_BYTES)
         val plainRemaining = header.plainSize - chunkIndex.toLong() * header.chunkSize
         if (plainRemaining <= 0) return ByteArray(0)
@@ -151,8 +236,8 @@ object VaultCrypto {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(
             Cipher.DECRYPT_MODE,
-            key(),
-            GCMParameterSpec(TAG_BITS, nonceFor(header.baseNonce, chunkIndex.toLong())),
+            keyFor(header.version),
+            GCMParameterSpec(TAG_BITS, nonceFor(header.baseNonce, chunkIndex.toLong(), header.randomPrefixBytes)),
         )
         cipher.updateAAD(chunkAad(chunkIndex.toLong()))
         return cipher.doFinal(encrypted)
@@ -165,7 +250,7 @@ object VaultCrypto {
         val out = java.io.ByteArrayOutputStream(header.plainSize.toInt())
         var index = 0
         while (index < header.chunks) {
-            out.write(decryptChunk(file, index))
+            out.write(decryptChunkUsing(header, file, index))
             index++
         }
         return out.toByteArray()
@@ -178,10 +263,17 @@ object VaultCrypto {
         bytes.inputStream().use { encrypt(it, output) }
     }
 
-    private fun buildHeader(baseNonce: ByteArray, plainSizePlaceholder: Long): ByteArray {
+    private fun keyFor(version: Byte): SecretKey = when (version) {
+        VERSION_VAULT -> sessionKey
+            ?: throw IllegalStateException("The vault is locked")
+
+        else -> legacyKey()
+    }
+
+    private fun buildHeader(version: Byte, baseNonce: ByteArray, plainSizePlaceholder: Long): ByteArray {
         val header = java.nio.ByteBuffer.allocate(HEADER_SIZE)
         header.put(MAGIC)
-        header.put(VERSION)
+        header.put(version)
         header.putInt(CHUNK_SIZE)
         header.putLong(plainSizePlaceholder)
         header.put(baseNonce)
@@ -196,17 +288,19 @@ object VaultCrypto {
         val buffer = java.nio.ByteBuffer.wrap(header)
         val magic = ByteArray(4).also { buffer.get(it) }
         require(magic.contentEquals(MAGIC)) { "Not a vault file" }
-        buffer.get() // version
+        val version = buffer.get()
         val chunkSize = buffer.int
         val plainSize = buffer.long
         val baseNonce = ByteArray(12).also { buffer.get(it) }
         val chunks = ((plainSize + chunkSize - 1) / chunkSize).toInt()
-        return VaultHeader(chunkSize, plainSize, baseNonce, chunks)
+        val randomPrefixBytes = if (version >= VERSION_VAULT) 6 else 4
+        return VaultHeader(chunkSize, plainSize, baseNonce, chunks, version, randomPrefixBytes)
     }
 
-    private fun nonceFor(base: ByteArray, index: Long): ByteArray {
+    private fun nonceFor(base: ByteArray, index: Long, randomPrefixBytes: Int): ByteArray {
         val nonce = base.copyOf()
-        for (byte in 0 until 8) {
+        val counterBytes = 12 - randomPrefixBytes
+        for (byte in 0 until counterBytes) {
             nonce[11 - byte] = ((index ushr (8 * byte)) and 0xFF).toByte()
         }
         return nonce
@@ -220,4 +314,6 @@ data class VaultHeader(
     val plainSize: Long,
     val baseNonce: ByteArray,
     val chunks: Int,
+    val version: Byte = VaultCrypto.VERSION_KEYSTORE,
+    val randomPrefixBytes: Int = 4,
 )
