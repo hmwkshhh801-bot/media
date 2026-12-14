@@ -229,4 +229,5 @@
     <string name="player_error">مش قادر أشغّل الفيديو ده. الملف ممكن يكون تالف أو بصيغة مش مدعومة.</string>
     <string name="vault_delete_title">حذف من الخزنة؟</string>
     <string name="vault_delete_body">الملف المشفّر هيتحذف نهائياً، ومفيش سلة محذوفات. الأصل على الجهاز مش هيتأثر.</string>
+    <string name="music_search">ابحث في الأغاني</string>
 </resources>

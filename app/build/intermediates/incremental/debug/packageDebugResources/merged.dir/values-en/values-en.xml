@@ -58,6 +58,7 @@
     <string name="lock_pattern_mismatch">The patterns do not match</string>
     <string name="lock_pattern_short">Connect at least 4 dots</string>
     <string name="lock_reveal">Show</string>
+    <string name="music_search">Search songs</string>
     <string name="nav_music">Music</string>
     <string name="nav_photos">Photos</string>
     <string name="nav_vault">Vault</string>

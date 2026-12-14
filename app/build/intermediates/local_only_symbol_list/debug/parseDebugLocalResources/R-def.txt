@@ -63,6 +63,7 @@ string lock_mode_pin
 string lock_pattern_mismatch
 string lock_pattern_short
 string lock_reveal
+string music_search
 string nav_music
 string nav_photos
 string nav_vault

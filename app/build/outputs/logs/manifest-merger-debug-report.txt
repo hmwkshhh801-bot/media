@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:2:1-51:12
-INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:2:1-51:12
-INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:2:1-51:12
-INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:2:1-51:12
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:2:1-66:12
+INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:2:1-66:12
+INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:2:1-66:12
+INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:2:1-66:12
 MERGED from [androidx.hilt:hilt-navigation-compose:1.4.0] /home/sandbox/.gradle/caches/9.6.0/transforms/a2f1cd09d57505e37423c471d0352556/transformed/hilt-navigation-compose-1.4.0/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0] /home/sandbox/.gradle/caches/9.6.0/transforms/74043f3c8429b06c2254929d580b4cff/transformed/hilt-lifecycle-viewmodel-compose-1.4.0/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.hilt:hilt-lifecycle-viewmodel:1.4.0] /home/sandbox/.gradle/caches/9.6.0/transforms/c6604c0dc6d34c572b4bfd2c479f176b/transformed/hilt-lifecycle-viewmodel-1.4.0/AndroidManifest.xml:2:1-7:12
@@ -14,15 +14,17 @@ MERGED from [androidx.paging:paging-runtime:3.5.3] /home/sandbox/.gradle/caches/
 MERGED from [androidx.navigation:navigation-runtime-android:2.10.2] /home/sandbox/.gradle/caches/9.6.0/transforms/f315e4e7dbe6299c1fd1f2745615b267/transformed/navigation-runtime/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.navigation:navigation-common-android:2.10.2] /home/sandbox/.gradle/caches/9.6.0/transforms/fae4bc13989bec050a57f48a068b238a/transformed/navigation-common/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.navigation:navigation-compose-android:2.10.2] /home/sandbox/.gradle/caches/9.6.0/transforms/37b2d42e485fd6e83546b8a4cc348f75/transformed/navigation-compose/AndroidManifest.xml:2:1-7:12
-MERGED from [androidx.fragment:fragment:1.5.4] /home/sandbox/.gradle/caches/9.6.0/transforms/46ce66ec494577592e4a2b3a15cbb34d/transformed/fragment-1.5.4/AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.media3:media3-exoplayer:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/5aba093e3d0a8ae7e51e22da168ecd63/transformed/media3-exoplayer-1.11.1/AndroidManifest.xml:17:1-25:12
+MERGED from [androidx.media3:media3-ui:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/1b9b1a87998092fa126e1304b56920cf/transformed/media3-ui-1.11.1/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.media3:media3-extractor:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/7a963bc4765f049e479ceecbd7895e63/transformed/media3-extractor-1.11.1/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.media3:media3-container:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/0f093997052597e128fe6ae5491cbaca/transformed/media3-container-1.11.1/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.media3:media3-datasource:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/7dc0e19eee57f6986ffb4f1f2b13dedc/transformed/media3-datasource-1.11.1/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.media3:media3-decoder:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/e7d73881ecc429caa63aafb542237af7/transformed/media3-decoder-1.11.1/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.media3:media3-database:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/4a05e9541222adb93a4858b597d261c9/transformed/media3-database-1.11.1/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.media3:media3-common:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/a52fbc8844f617da4643e4341a34502d/transformed/media3-common-1.11.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.media3:media3-ui:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/1b9b1a87998092fa126e1304b56920cf/transformed/media3-ui-1.11.1/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:17:1-46:12
+MERGED from [androidx.fragment:fragment:1.5.4] /home/sandbox/.gradle/caches/9.6.0/transforms/46ce66ec494577592e4a2b3a15cbb34d/transformed/fragment-1.5.4/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.media:media:1.7.0] /home/sandbox/.gradle/caches/9.6.0/transforms/9a234518dd6d9fb47bba168f40a14e91/transformed/media-1.7.0/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.recyclerview:recyclerview:1.3.0] /home/sandbox/.gradle/caches/9.6.0/transforms/c415b9814d276bbe0e782b386467f331/transformed/recyclerview-1.3.0/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.compose.material3:material3-ripple-android:1.5.0] /home/sandbox/.gradle/caches/9.6.0/transforms/3cd830a0e7d200480fb1ed4710ab3af1/transformed/material3-ripple/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.compose.material3:material3-android:1.5.0] /home/sandbox/.gradle/caches/9.6.0/transforms/06d58e8666ef3e65be7eb94bb74c7986/transformed/material3/AndroidManifest.xml:17:1-22:12
@@ -67,6 +69,7 @@ MERGED from [androidx.savedstate:savedstate-android:1.5.0] /home/sandbox/.gradle
 MERGED from [androidx.lifecycle:lifecycle-runtime-android:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/29a24acf19c1c46e641360016e7ffd1f/transformed/lifecycle-runtime/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/8de0dfe576c200afb5ab8119a5ebe4d4/transformed/lifecycle-livedata-core-2.11.1/AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/51838eaa0f494496abbbffc9f75e49d6/transformed/lifecycle-viewmodel-ktx-2.11.1/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.lifecycle:lifecycle-service:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/2417a911b159ffff4adeb539ef63417f/transformed/lifecycle-service-2.11.1/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.lifecycle:lifecycle-livedata-ktx:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/aad83e6cac71eda6c26d4018eddeb87b/transformed/lifecycle-livedata-ktx-2.11.1/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.lifecycle:lifecycle-viewmodel-compose-android:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/27b4e35e9b40d57ba8a39bd3125a3049/transformed/lifecycle-viewmodel-compose/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.lifecycle:lifecycle-runtime-ktx-android:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/00240b42aac8ab69df1a4067d562f2e5/transformed/lifecycle-runtime-ktx/AndroidManifest.xml:2:1-7:12
@@ -118,21 +121,39 @@ uses-permission#android.permission.READ_MEDIA_IMAGES
 ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:15:5-76
 	android:name
 		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:15:22-73
-uses-permission#android.permission.READ_MEDIA_VISUAL_USER_SELECTED
-ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:16:5-90
+uses-permission#android.permission.READ_MEDIA_AUDIO
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:16:5-75
 	android:name
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:16:22-87
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:16:22-72
+uses-permission#android.permission.READ_MEDIA_VISUAL_USER_SELECTED
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:17:5-90
+	android:name
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:17:22-87
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:20:5-77
+	android:name
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:20:22-74
+uses-permission#android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:21:5-92
+	android:name
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:21:22-89
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:22:5-77
+	android:name
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:22:22-74
 uses-permission#android.permission.ACCESS_NETWORK_STATE
-ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:23:5-25:31
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:29:5-31:31
 REJECTED from [androidx.media3:media3-exoplayer:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/5aba093e3d0a8ae7e51e22da168ecd63/transformed/media3-exoplayer-1.11.1/AndroidManifest.xml:22:5-79
 REJECTED from [androidx.media3:media3-common:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/a52fbc8844f617da4643e4341a34502d/transformed/media3-common-1.11.1/AndroidManifest.xml:22:5-79
 	tools:node
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:25:9-28
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:31:9-28
 	android:name
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:24:9-63
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:30:9-63
 application
-ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:27:5-49:19
-INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:27:5-49:19
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:33:5-64:19
+INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:33:5-64:19
+MERGED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:22:5-44:19
+MERGED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:22:5-44:19
 MERGED from [androidx.compose.ui:ui-tooling-android:1.13.1] /home/sandbox/.gradle/caches/9.6.0/transforms/ab102bfd95e4dd5df446463ebddba23c/transformed/ui-tooling/AndroidManifest.xml:22:5-26:19
 MERGED from [androidx.compose.ui:ui-tooling-android:1.13.1] /home/sandbox/.gradle/caches/9.6.0/transforms/ab102bfd95e4dd5df446463ebddba23c/transformed/ui-tooling/AndroidManifest.xml:22:5-26:19
 MERGED from [androidx.emoji2:emoji2:1.7.0] /home/sandbox/.gradle/caches/9.6.0/transforms/0209588710c1d99d511ab464e52fd9a1/transformed/emoji2-1.7.0/AndroidManifest.xml:23:5-33:19
@@ -154,47 +175,61 @@ MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/sandb
 	android:extractNativeLibs
 		INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml
 	android:localeConfig
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:33:9-51
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:39:9-51
 	android:appComponentFactory
 		ADDED from [androidx.core:core:1.19.1] /home/sandbox/.gradle/caches/9.6.0/transforms/5c0edf53edbbbe328aeb4472073511a3/transformed/core-1.19.1/AndroidManifest.xml:28:18-86
 	android:supportsRtl
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:35:9-35
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:41:9-35
 	android:label
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:32:9-41
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:38:9-41
 	android:roundIcon
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:34:9-54
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:40:9-54
 	android:icon
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:31:9-43
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:37:9-43
 	android:allowBackup
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:29:9-36
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:35:9-36
 	android:theme
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:36:9-43
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:42:9-43
 	android:enableOnBackInvokedCallback
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:30:9-51
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:36:9-51
 	android:name
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:28:9-41
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:34:9-41
 activity#com.reda.media.MainActivity
-ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:38:9-48:20
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:44:9-54:20
 	android:label
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:41:13-45
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:47:13-45
 	android:windowSoftInputMode
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:43:13-55
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:49:13-55
 	android:exported
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:40:13-36
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:46:13-36
 	android:theme
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:42:13-47
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:48:13-47
 	android:name
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:39:13-41
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:45:13-41
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:44:13-47:29
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:50:13-53:29
 action#android.intent.action.MAIN
-ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:45:17-69
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:51:17-69
 	android:name
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:45:25-66
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:51:25-66
 category#android.intent.category.LAUNCHER
-ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:46:17-77
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:52:17-77
 	android:name
-		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:46:27-74
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:52:27-74
+service#com.reda.media.playback.PlaybackService
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:56:9-63:19
+	android:exported
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:58:13-36
+	android:foregroundServiceType
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:59:13-58
+	android:name
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:57:13-53
+intent-filter#action:name:androidx.media3.session.MediaSessionService
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:60:13-62:29
+action#androidx.media3.session.MediaSessionService
+ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:61:17-86
+	android:name
+		ADDED from /downloads/proj/Media/app/src/main/AndroidManifest.xml:61:25-83
 uses-sdk
 INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /downloads/proj/Media/app/src/main/AndroidManifest.xml
@@ -219,10 +254,10 @@ MERGED from [androidx.navigation:navigation-common-android:2.10.2] /home/sandbox
 MERGED from [androidx.navigation:navigation-common-android:2.10.2] /home/sandbox/.gradle/caches/9.6.0/transforms/fae4bc13989bec050a57f48a068b238a/transformed/navigation-common/AndroidManifest.xml:20:5-44
 MERGED from [androidx.navigation:navigation-compose-android:2.10.2] /home/sandbox/.gradle/caches/9.6.0/transforms/37b2d42e485fd6e83546b8a4cc348f75/transformed/navigation-compose/AndroidManifest.xml:5:5-44
 MERGED from [androidx.navigation:navigation-compose-android:2.10.2] /home/sandbox/.gradle/caches/9.6.0/transforms/37b2d42e485fd6e83546b8a4cc348f75/transformed/navigation-compose/AndroidManifest.xml:5:5-44
-MERGED from [androidx.fragment:fragment:1.5.4] /home/sandbox/.gradle/caches/9.6.0/transforms/46ce66ec494577592e4a2b3a15cbb34d/transformed/fragment-1.5.4/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.fragment:fragment:1.5.4] /home/sandbox/.gradle/caches/9.6.0/transforms/46ce66ec494577592e4a2b3a15cbb34d/transformed/fragment-1.5.4/AndroidManifest.xml:20:5-22:41
 MERGED from [androidx.media3:media3-exoplayer:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/5aba093e3d0a8ae7e51e22da168ecd63/transformed/media3-exoplayer-1.11.1/AndroidManifest.xml:20:5-44
 MERGED from [androidx.media3:media3-exoplayer:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/5aba093e3d0a8ae7e51e22da168ecd63/transformed/media3-exoplayer-1.11.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.media3:media3-ui:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/1b9b1a87998092fa126e1304b56920cf/transformed/media3-ui-1.11.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.media3:media3-ui:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/1b9b1a87998092fa126e1304b56920cf/transformed/media3-ui-1.11.1/AndroidManifest.xml:20:5-44
 MERGED from [androidx.media3:media3-extractor:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/7a963bc4765f049e479ceecbd7895e63/transformed/media3-extractor-1.11.1/AndroidManifest.xml:20:5-44
 MERGED from [androidx.media3:media3-extractor:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/7a963bc4765f049e479ceecbd7895e63/transformed/media3-extractor-1.11.1/AndroidManifest.xml:20:5-44
 MERGED from [androidx.media3:media3-container:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/0f093997052597e128fe6ae5491cbaca/transformed/media3-container-1.11.1/AndroidManifest.xml:20:5-44
@@ -235,8 +270,12 @@ MERGED from [androidx.media3:media3-database:1.11.1] /home/sandbox/.gradle/cache
 MERGED from [androidx.media3:media3-database:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/4a05e9541222adb93a4858b597d261c9/transformed/media3-database-1.11.1/AndroidManifest.xml:20:5-44
 MERGED from [androidx.media3:media3-common:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/a52fbc8844f617da4643e4341a34502d/transformed/media3-common-1.11.1/AndroidManifest.xml:20:5-44
 MERGED from [androidx.media3:media3-common:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/a52fbc8844f617da4643e4341a34502d/transformed/media3-common-1.11.1/AndroidManifest.xml:20:5-44
-MERGED from [androidx.media3:media3-ui:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/1b9b1a87998092fa126e1304b56920cf/transformed/media3-ui-1.11.1/AndroidManifest.xml:20:5-44
-MERGED from [androidx.media3:media3-ui:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/1b9b1a87998092fa126e1304b56920cf/transformed/media3-ui-1.11.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.fragment:fragment:1.5.4] /home/sandbox/.gradle/caches/9.6.0/transforms/46ce66ec494577592e4a2b3a15cbb34d/transformed/fragment-1.5.4/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.fragment:fragment:1.5.4] /home/sandbox/.gradle/caches/9.6.0/transforms/46ce66ec494577592e4a2b3a15cbb34d/transformed/fragment-1.5.4/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.media:media:1.7.0] /home/sandbox/.gradle/caches/9.6.0/transforms/9a234518dd6d9fb47bba168f40a14e91/transformed/media-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.media:media:1.7.0] /home/sandbox/.gradle/caches/9.6.0/transforms/9a234518dd6d9fb47bba168f40a14e91/transformed/media-1.7.0/AndroidManifest.xml:5:5-44
 MERGED from [androidx.recyclerview:recyclerview:1.3.0] /home/sandbox/.gradle/caches/9.6.0/transforms/c415b9814d276bbe0e782b386467f331/transformed/recyclerview-1.3.0/AndroidManifest.xml:20:5-44
 MERGED from [androidx.recyclerview:recyclerview:1.3.0] /home/sandbox/.gradle/caches/9.6.0/transforms/c415b9814d276bbe0e782b386467f331/transformed/recyclerview-1.3.0/AndroidManifest.xml:20:5-44
 MERGED from [androidx.compose.material3:material3-ripple-android:1.5.0] /home/sandbox/.gradle/caches/9.6.0/transforms/3cd830a0e7d200480fb1ed4710ab3af1/transformed/material3-ripple/AndroidManifest.xml:5:5-44
@@ -325,6 +364,8 @@ MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.11.1] /home/sandbox/.g
 MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/8de0dfe576c200afb5ab8119a5ebe4d4/transformed/lifecycle-livedata-core-2.11.1/AndroidManifest.xml:20:5-44
 MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/51838eaa0f494496abbbffc9f75e49d6/transformed/lifecycle-viewmodel-ktx-2.11.1/AndroidManifest.xml:5:5-44
 MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/51838eaa0f494496abbbffc9f75e49d6/transformed/lifecycle-viewmodel-ktx-2.11.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-service:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/2417a911b159ffff4adeb539ef63417f/transformed/lifecycle-service-2.11.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-service:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/2417a911b159ffff4adeb539ef63417f/transformed/lifecycle-service-2.11.1/AndroidManifest.xml:5:5-44
 MERGED from [androidx.lifecycle:lifecycle-livedata-ktx:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/aad83e6cac71eda6c26d4018eddeb87b/transformed/lifecycle-livedata-ktx-2.11.1/AndroidManifest.xml:5:5-44
 MERGED from [androidx.lifecycle:lifecycle-livedata-ktx:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/aad83e6cac71eda6c26d4018eddeb87b/transformed/lifecycle-livedata-ktx-2.11.1/AndroidManifest.xml:5:5-44
 MERGED from [androidx.lifecycle:lifecycle-viewmodel-compose-android:2.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/27b4e35e9b40d57ba8a39bd3125a3049/transformed/lifecycle-viewmodel-compose/AndroidManifest.xml:5:5-44
@@ -387,6 +428,30 @@ uses-permission#android.permission.WAKE_LOCK
 ADDED from [androidx.media3:media3-exoplayer:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/5aba093e3d0a8ae7e51e22da168ecd63/transformed/media3-exoplayer-1.11.1/AndroidManifest.xml:23:5-68
 	android:name
 		ADDED from [androidx.media3:media3-exoplayer:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/5aba093e3d0a8ae7e51e22da168ecd63/transformed/media3-exoplayer-1.11.1/AndroidManifest.xml:23:22-65
+activity#androidx.media3.session.BluetoothValidationActivity
+ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:25:9-43:20
+	android:excludeFromRecents
+		ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:27:13-46
+	android:noHistory
+		ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:29:13-37
+	android:exported
+		ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:28:13-36
+	android:permission
+		ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:30:13-73
+	android:theme
+		ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:31:13-59
+	android:name
+		ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:26:13-79
+intent-filter#action:name:android.intent.action.VIEW+data:host:media+data:mimeType:audio/*+data:pathPrefix:/internal/audio/media/+data:scheme:content
+ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:32:13-42:29
+action#android.intent.action.VIEW
+ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:35:17-69
+	android:name
+		ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:35:25-66
+data
+ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:37:17-50
+	android:scheme
+		ADDED from [androidx.media3:media3-session:1.11.1] /home/sandbox/.gradle/caches/9.6.0/transforms/82ffc2006d35f17cb172a675d79229a2/transformed/media3-session-1.11.1/AndroidManifest.xml:37:23-47
 activity#androidx.compose.ui.tooling.PreviewActivity
 ADDED from [androidx.compose.ui:ui-tooling-android:1.13.1] /home/sandbox/.gradle/caches/9.6.0/transforms/ab102bfd95e4dd5df446463ebddba23c/transformed/ui-tooling/AndroidManifest.xml:23:9-25:39
 	android:exported

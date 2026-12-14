@@ -1,0 +1,13 @@
+package com.reda.media.domain.models
+
+import android.net.Uri
+
+/** One song on the phone. */
+data class Song(
+    val id: Long,
+    val uri: Uri,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val durationMs: Long,
+)

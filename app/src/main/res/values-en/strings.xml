@@ -225,4 +225,5 @@
     <string name="player_error">This video could not be played. The file may be damaged or in an unsupported format.</string>
     <string name="vault_delete_title">Delete from the vault?</string>
     <string name="vault_delete_body">The encrypted copy is deleted permanently and there is no bin. The original on the phone is not affected.</string>
+    <string name="music_search">Search songs</string>
 </resources>

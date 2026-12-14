@@ -7,6 +7,7 @@ import com.reda.media.ui.app.AppViewModel_HiltModules;
 import com.reda.media.ui.screens.common.MediaCountsViewModel_HiltModules;
 import com.reda.media.ui.screens.gallery.PhotoViewerViewModel_HiltModules;
 import com.reda.media.ui.screens.gallery.PhotosViewModel_HiltModules;
+import com.reda.media.ui.screens.music.MusicViewModel_HiltModules;
 import com.reda.media.ui.screens.settings.SettingsViewModel_HiltModules;
 import com.reda.media.ui.screens.vault.VaultPhotoViewModel_HiltModules;
 import com.reda.media.ui.screens.vault.VaultPlayerViewModel_HiltModules;
@@ -174,6 +175,7 @@ public final class MediaApplication_HiltComponents {
           ActivityCBuilderModule.class,
           ViewModelCBuilderModule.class,
           MediaCountsViewModel_HiltModules.KeyModule.class,
+          MusicViewModel_HiltModules.KeyModule.class,
           PhotoViewerViewModel_HiltModules.KeyModule.class,
           PhotosViewModel_HiltModules.KeyModule.class,
           SettingsViewModel_HiltModules.KeyModule.class,
@@ -219,6 +221,7 @@ public final class MediaApplication_HiltComponents {
           AppViewModel_HiltModules.BindsModule.class,
           HiltWrapper_HiltViewModelFactory_ViewModelModule.class,
           MediaCountsViewModel_HiltModules.BindsModule.class,
+          MusicViewModel_HiltModules.BindsModule.class,
           PhotoViewerViewModel_HiltModules.BindsModule.class,
           PhotosViewModel_HiltModules.BindsModule.class,
           SettingsViewModel_HiltModules.BindsModule.class,

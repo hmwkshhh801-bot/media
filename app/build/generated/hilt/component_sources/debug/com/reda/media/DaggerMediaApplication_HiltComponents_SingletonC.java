@@ -59,6 +59,10 @@ import com.reda.media.ui.screens.gallery.PhotosViewModel;
 import com.reda.media.ui.screens.gallery.PhotosViewModel_HiltModules;
 import com.reda.media.ui.screens.gallery.PhotosViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
 import com.reda.media.ui.screens.gallery.PhotosViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
+import com.reda.media.ui.screens.music.MusicViewModel;
+import com.reda.media.ui.screens.music.MusicViewModel_HiltModules;
+import com.reda.media.ui.screens.music.MusicViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
+import com.reda.media.ui.screens.music.MusicViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
 import com.reda.media.ui.screens.settings.SettingsViewModel;
 import com.reda.media.ui.screens.settings.SettingsViewModel_HiltModules;
 import com.reda.media.ui.screens.settings.SettingsViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
@@ -430,9 +434,10 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
     }
 
     ImmutableMap keySetMapOfClassOfObjectAndBooleanBuilder() {
-      ImmutableMap.Builder mapBuilder = ImmutableMap.<String, Boolean>builderWithExpectedSize(10);
+      ImmutableMap.Builder mapBuilder = ImmutableMap.<String, Boolean>builderWithExpectedSize(11);
       mapBuilder.put(AppViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, AppViewModel_HiltModules.KeyModule.provide());
       mapBuilder.put(MediaCountsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, MediaCountsViewModel_HiltModules.KeyModule.provide());
+      mapBuilder.put(MusicViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, MusicViewModel_HiltModules.KeyModule.provide());
       mapBuilder.put(PhotoViewerViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, PhotoViewerViewModel_HiltModules.KeyModule.provide());
       mapBuilder.put(PhotosViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, PhotosViewModel_HiltModules.KeyModule.provide());
       mapBuilder.put(SettingsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SettingsViewModel_HiltModules.KeyModule.provide());
@@ -486,6 +491,8 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
     Provider<AppViewModel> appViewModelProvider;
 
     Provider<MediaCountsViewModel> mediaCountsViewModelProvider;
+
+    Provider<MusicViewModel> musicViewModelProvider;
 
     Provider<PhotoViewerViewModel> photoViewerViewModelProvider;
 
@@ -601,9 +608,10 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
     }
 
     ImmutableMap hiltViewModelMapMapOfClassOfObjectAndProviderOfViewModelBuilder() {
-      ImmutableMap.Builder mapBuilder = ImmutableMap.<String, javax.inject.Provider<ViewModel>>builderWithExpectedSize(10);
+      ImmutableMap.Builder mapBuilder = ImmutableMap.<String, javax.inject.Provider<ViewModel>>builderWithExpectedSize(11);
       mapBuilder.put(AppViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (appViewModelProvider)));
       mapBuilder.put(MediaCountsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (mediaCountsViewModelProvider)));
+      mapBuilder.put(MusicViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (musicViewModelProvider)));
       mapBuilder.put(PhotoViewerViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (photoViewerViewModelProvider)));
       mapBuilder.put(PhotosViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (photosViewModelProvider)));
       mapBuilder.put(SettingsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) (settingsViewModelProvider)));
@@ -620,14 +628,15 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
         final ViewModelLifecycle viewModelLifecycleParam) {
       this.appViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 0);
       this.mediaCountsViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 1);
-      this.photoViewerViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 2);
-      this.photosViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 3);
-      this.settingsViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 4);
-      this.vaultPhotoViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 5);
-      this.vaultPlayerViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 6);
-      this.vaultViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 7);
-      this.videoPlayerViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 8);
-      this.videosViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 9);
+      this.musicViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 2);
+      this.photoViewerViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 3);
+      this.photosViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 4);
+      this.settingsViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 5);
+      this.vaultPhotoViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 6);
+      this.vaultPlayerViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 7);
+      this.vaultViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 8);
+      this.videoPlayerViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 9);
+      this.videosViewModelProvider = new SwitchingProvider<>(componentImpl, activityRetainedCImpl, viewModelCImpl, 10);
     }
 
     @Override
@@ -667,28 +676,31 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
           case 1: // com.reda.media.ui.screens.common.MediaCountsViewModel
           return (T) new MediaCountsViewModel(ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule), viewModelCImpl.observeHomeSummaryUseCase(), viewModelCImpl.refreshMediaCountsUseCase());
 
-          case 2: // com.reda.media.ui.screens.gallery.PhotoViewerViewModel
+          case 2: // com.reda.media.ui.screens.music.MusicViewModel
+          return (T) new MusicViewModel(componentImpl.provideMediaStoreDataSourceProvider.get(), componentImpl.mediaChangeNotifierProvider.get());
+
+          case 3: // com.reda.media.ui.screens.gallery.PhotoViewerViewModel
           return (T) new PhotoViewerViewModel(viewModelCImpl.savedStateHandle, viewModelCImpl.loadPhotoUseCase(), viewModelCImpl.orderedPhotoIdsUseCase(), viewModelCImpl.togglePhotoFavouriteUseCase(), viewModelCImpl.observePhotoFavouritesUseCase(), viewModelCImpl.deleteMediaUseCase());
 
-          case 3: // com.reda.media.ui.screens.gallery.PhotosViewModel
+          case 4: // com.reda.media.ui.screens.gallery.PhotosViewModel
           return (T) new PhotosViewModel(viewModelCImpl.observePhotosUseCase(), viewModelCImpl.observeAlbumsUseCase(), viewModelCImpl.observePhotoFavouritesUseCase(), componentImpl.mediaChangeNotifierProvider.get());
 
-          case 4: // com.reda.media.ui.screens.settings.SettingsViewModel
+          case 5: // com.reda.media.ui.screens.settings.SettingsViewModel
           return (T) new SettingsViewModel(viewModelCImpl.observeAppearanceUseCase(), viewModelCImpl.setThemeModeUseCase(), viewModelCImpl.setPaletteUseCase(), viewModelCImpl.setAccentUseCase(), viewModelCImpl.setBackgroundUseCase(), viewModelCImpl.resetAppearanceUseCase(), componentImpl.vaultRepositoryProvider.get());
 
-          case 5: // com.reda.media.ui.screens.vault.VaultPhotoViewModel
+          case 6: // com.reda.media.ui.screens.vault.VaultPhotoViewModel
           return (T) new VaultPhotoViewModel(viewModelCImpl.savedStateHandle, componentImpl.vaultRepositoryProvider.get());
 
-          case 6: // com.reda.media.ui.screens.vault.VaultPlayerViewModel
+          case 7: // com.reda.media.ui.screens.vault.VaultPlayerViewModel
           return (T) new VaultPlayerViewModel(viewModelCImpl.savedStateHandle, componentImpl.vaultRepositoryProvider.get(), componentImpl.vaultPlaybackControllerProvider.get());
 
-          case 7: // com.reda.media.ui.screens.vault.VaultViewModel
+          case 8: // com.reda.media.ui.screens.vault.VaultViewModel
           return (T) new VaultViewModel(componentImpl.vaultRepositoryProvider.get(), componentImpl.vaultPlaybackControllerProvider.get());
 
-          case 8: // com.reda.media.ui.screens.video.VideoPlayerViewModel
+          case 9: // com.reda.media.ui.screens.video.VideoPlayerViewModel
           return (T) new VideoPlayerViewModel(viewModelCImpl.savedStateHandle, viewModelCImpl.loadVideoUseCase(), viewModelCImpl.orderedVideoIdsUseCase(), viewModelCImpl.observePlaybackPositionUseCase(), viewModelCImpl.savePlaybackPositionUseCase(), viewModelCImpl.toggleVideoFavouriteUseCase(), viewModelCImpl.observeVideoFavouritesUseCase(), viewModelCImpl.deleteMediaUseCase());
 
-          case 9: // com.reda.media.ui.screens.video.VideosViewModel
+          case 10: // com.reda.media.ui.screens.video.VideosViewModel
           return (T) new VideosViewModel(viewModelCImpl.observeVideosUseCase(), viewModelCImpl.observeVideoFavouritesUseCase(), componentImpl.mediaChangeNotifierProvider.get());
 
           default: throw new AssertionError(id);

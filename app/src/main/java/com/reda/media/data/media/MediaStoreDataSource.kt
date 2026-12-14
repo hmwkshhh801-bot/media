@@ -92,6 +92,50 @@ class MediaStoreDataSource(private val context: Context) {
      * Folders of images with a cover and a count. One metadata-only pass, because
      * MediaStore has no cheap "group by bucket" query; no bitmap is touched.
      */
+    /** Every song on the phone, by title. Metadata only, no artwork decoded. */
+    suspend fun songs(): List<com.reda.media.domain.models.Song> = withContext(Dispatchers.IO) {
+        val songs = ArrayList<com.reda.media.domain.models.Song>()
+        val projection = arrayOf(
+            MediaStore.Audio.Media._ID,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.DURATION,
+        )
+        runCatching {
+            resolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                "${MediaStore.Audio.Media.IS_MUSIC} != 0",
+                null,
+                "${MediaStore.Audio.Media.TITLE} ASC",
+            )?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                val titleIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+                val artistIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+                val albumIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+                val durationIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idIndex)
+                    songs.add(
+                        com.reda.media.domain.models.Song(
+                            id = id,
+                            uri = ContentUris.withAppendedId(
+                                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                                id,
+                            ),
+                            title = cursor.getString(titleIndex) ?: "",
+                            artist = cursor.getString(artistIndex) ?: "",
+                            album = cursor.getString(albumIndex) ?: "",
+                            durationMs = cursor.getLong(durationIndex),
+                        ),
+                    )
+                }
+            }
+        }
+        songs
+    }
+
     suspend fun albums(): List<Album> = withContext(Dispatchers.IO) {
         val projection = arrayOf(
             MediaStore.Images.Media.BUCKET_ID,

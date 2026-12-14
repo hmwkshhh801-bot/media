@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.reda.media.R
@@ -36,6 +38,13 @@ fun VaultPhotoScreen(
     viewModel: VaultPhotoViewModel = hiltViewModel(),
 ) {
     SecureScreen()
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val maxDimensionPx = remember(configuration) {
+        with(density) {
+            maxOf(configuration.screenWidthDp.dp.toPx(), configuration.screenHeightDp.dp.toPx()).toInt()
+        }
+    }
     var bitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var failed by remember { mutableStateOf(false) }
 
@@ -44,7 +53,8 @@ fun VaultPhotoScreen(
         if (bytes == null) {
             failed = true
         } else {
-            bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            // Decoded at screen size: a 50 megapixel photo must not allocate 200 MB.
+            bitmap = withContext(Dispatchers.IO) { decodeScaled(bytes, maxDimensionPx) }
             if (bitmap == null) failed = true
         }
     }
@@ -87,4 +97,15 @@ fun VaultPhotoScreen(
             )
         }
     }
+}
+
+/** Decodes the smallest bitmap that still fills the screen. */
+private fun decodeScaled(bytes: ByteArray, maxDimensionPx: Int): android.graphics.Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    var sample = 1
+    val largest = maxOf(bounds.outWidth, bounds.outHeight)
+    while (largest / sample > maxDimensionPx * 2 && sample < 16) sample *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
 }

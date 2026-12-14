@@ -61,6 +61,7 @@ int string lock_mode_pin 0x0
 int string lock_pattern_mismatch 0x0
 int string lock_pattern_short 0x0
 int string lock_reveal 0x0
+int string music_search 0x0
 int string nav_music 0x0
 int string nav_photos 0x0
 int string nav_vault 0x0

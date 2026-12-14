@@ -17,15 +17,32 @@ object MediaPermissions {
         Build.VERSION.SDK_INT >= 34 -> arrayOf(
             Manifest.permission.READ_MEDIA_VIDEO,
             Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_AUDIO,
             Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
         )
 
         Build.VERSION.SDK_INT >= 33 -> arrayOf(
             Manifest.permission.READ_MEDIA_VIDEO,
             Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_AUDIO,
         )
 
         else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+
+    /** Music only needs the audio permission. */
+    fun audioStatus(context: Context): MediaPermissionStatus = when {
+        Build.VERSION.SDK_INT >= 33 -> if (granted(context, Manifest.permission.READ_MEDIA_AUDIO)) {
+            MediaPermissionStatus.FULL
+        } else {
+            MediaPermissionStatus.DENIED
+        }
+
+        else -> if (granted(context, Manifest.permission.READ_EXTERNAL_STORAGE)) {
+            MediaPermissionStatus.FULL
+        } else {
+            MediaPermissionStatus.DENIED
+        }
     }
 
     fun status(context: Context): MediaPermissionStatus = when {
