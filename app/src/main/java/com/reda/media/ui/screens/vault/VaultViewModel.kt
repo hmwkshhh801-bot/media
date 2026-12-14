@@ -88,8 +88,14 @@ class VaultViewModel @Inject constructor(
 
     private var recoveryGranted = false
 
-    /** Thumbnails already decrypted in this session, so returning to the grid is instant. */
-    private val thumbnails = mutableMapOf<String, Bitmap>()
+    /**
+     * Thumbnails already decrypted in this session, so returning to the grid is instant.
+     * Bounded, so a vault with thousands of files cannot grow memory without limit.
+     */
+    private val thumbnails = object : LinkedHashMap<String, Bitmap>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>): Boolean =
+            size > MAX_THUMBNAILS
+    }
 
     init {
         viewModelScope.launch {
@@ -353,6 +359,8 @@ class VaultViewModel @Inject constructor(
     fun item(id: String): VaultItem? = repository.itemById(id)
 
     companion object {
+        private const val MAX_THUMBNAILS = 240
+
         val VALID_PIN = Regex("^\\d{4,6}$")
         val VALID_PATTERN = Regex("^\\d(-\\d){3,8}$")
     }
