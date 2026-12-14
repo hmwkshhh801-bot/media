@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -201,6 +202,8 @@ fun EnhancerSheet(
 fun MoreSheet(
     isFavourite: Boolean,
     hasSubtitles: Boolean,
+    autoRotate: Boolean,
+    onAutoRotate: () -> Unit,
     onFavourite: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,

@@ -193,6 +193,14 @@ fun VideoPlayerScreen(
     var showMenu by remember { mutableStateOf(false) }
     var showCustomSleep by remember { mutableStateOf(false) }
     var showFloatPrompt by remember { mutableStateOf(false) }
+    var autoRotate by remember { mutableStateOf(com.reda.media.ui.player.PlayerPrefs.autoRotate(context)) }
+
+    // A video opens the phone into landscape unless he turned that off.
+    LaunchedEffect(Unit) {
+        if (autoRotate) {
+            (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
 
     // The floating window needs the draw-over-other-apps permission; the player asks for
     // it once and then remembers the answer the system keeps.
@@ -334,7 +342,7 @@ fun VideoPlayerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -551,6 +559,11 @@ fun VideoPlayerScreen(
             MoreSheet(
                 isFavourite = favourites.contains(viewModel.videoId),
                 hasSubtitles = videoTracks.any { it.group.type == C.TRACK_TYPE_TEXT },
+                autoRotate = autoRotate,
+                onAutoRotate = {
+                    autoRotate = !autoRotate
+                    com.reda.media.ui.player.PlayerPrefs.setAutoRotate(context, autoRotate)
+                },
                 onFavourite = {
                     viewModel.toggleFavourite()
                     showMenu = false

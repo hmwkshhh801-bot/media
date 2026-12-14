@@ -284,4 +284,5 @@
     <string name="player_decoder_switched">Decoder changed</string>
     <string name="player_close_float">Close the floating window</string>
     <string name="player_float_permission">The app needs permission to draw over other apps for the floating window.</string>
+    <string name="player_auto_rotate">Rotate automatically</string>
 </resources>

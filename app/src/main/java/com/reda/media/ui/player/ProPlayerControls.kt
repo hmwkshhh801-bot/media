@@ -151,14 +151,17 @@ fun ProPlayerControls(
     onSubtitles: () -> Unit,
     onRotate: () -> Unit,
     onFullscreen: () -> Unit,
-    onPip: () -> Unit,
+    onPip: (() -> Unit)?,
     onFloat: () -> Unit,
     onSeekStart: () -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val white = Color.White
+    // The chrome takes the app's own colour, so it follows the appearance setting; the
+    // menus over the picture stay dark so the text reads on any frame.
+    val chrome = MaterialTheme.colorScheme.onBackground
+    val chromeBack = MaterialTheme.colorScheme.background
 
     Box(modifier = modifier.fillMaxSize()) {
         if (locked) {
@@ -171,7 +174,7 @@ fun ProPlayerControls(
                 Icon(
                     imageVector = Icons.Filled.LockOpen,
                     contentDescription = stringResource(R.string.player_unlock),
-                    tint = white,
+                    tint = chrome,
                     modifier = Modifier.size(30.dp),
                 )
             }
@@ -185,7 +188,7 @@ fun ProPlayerControls(
                 .fillMaxWidth()
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent),
+                        listOf(chromeBack.copy(alpha = 0.92f), Color.Transparent),
                     ),
                 )
                 .padding(horizontal = 6.dp, vertical = 4.dp),
@@ -195,24 +198,24 @@ fun ProPlayerControls(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
-                    tint = white,
+                    tint = chrome,
                 )
             }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = white,
+                color = chrome,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             Surface(
                 shape = RoundedCornerShape(6.dp),
-                color = Color.White.copy(alpha = 0.16f),
+                color = chrome.copy(alpha = 0.16f),
             ) {
                 Text(
                     text = resolutionLabel,
-                    color = white,
+                    color = chrome,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -222,14 +225,14 @@ fun ProPlayerControls(
                 Icon(
                     imageVector = Icons.Filled.PlaylistPlay,
                     contentDescription = stringResource(R.string.player_queue),
-                    tint = white,
+                    tint = chrome,
                 )
             }
             IconButton(onClick = onMenu) {
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
                     contentDescription = stringResource(R.string.player_menu),
-                    tint = white,
+                    tint = chrome,
                 )
             }
         }
@@ -254,7 +257,8 @@ fun ProPlayerControls(
             )
         }
 
-        // Right edge: rotation, fullscreen and the floating window.
+        // Right edge: rotation, fullscreen, the system picture-in-picture window and the
+        // floating window that stays over other apps.
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -272,10 +276,17 @@ fun ProPlayerControls(
                 description = stringResource(R.string.player_fullscreen),
                 onClick = onFullscreen,
             )
+            onPip?.let { pip ->
+                CircleIcon(
+                    icon = Icons.Filled.PictureInPictureAlt,
+                    description = stringResource(R.string.player_pip),
+                    onClick = pip,
+                )
+            }
             CircleIcon(
-                icon = Icons.Filled.PictureInPictureAlt,
+                icon = Icons.Filled.OpenInNew,
                 description = stringResource(R.string.player_float),
-                onClick = onPip,
+                onClick = onFloat,
             )
         }
 
@@ -285,7 +296,7 @@ fun ProPlayerControls(
                 .fillMaxWidth()
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
+                        listOf(Color.Transparent, chromeBack.copy(alpha = 0.94f)),
                     ),
                 )
                 .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -301,7 +312,7 @@ fun ProPlayerControls(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = formatDuration((if (dragging) scrubPreview?.positionMs else positionMs) ?: positionMs),
-                    color = white,
+                    color = chrome,
                     style = MaterialTheme.typography.labelMedium,
                 )
                 ProScrubber(
@@ -326,7 +337,7 @@ fun ProPlayerControls(
                 )
                 Text(
                     text = formatDuration(durationMs),
-                    color = white,
+                    color = chrome,
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -342,7 +353,7 @@ fun ProPlayerControls(
                     Icon(
                         imageVector = Icons.Filled.Lock,
                         contentDescription = stringResource(R.string.player_lock),
-                        tint = white,
+                        tint = chrome,
                         modifier = Modifier.size(26.dp),
                     )
                 }
@@ -356,7 +367,7 @@ fun ProPlayerControls(
                 Box(
                     modifier = Modifier
                         .size(58.dp)
-                        .background(Color.White.copy(alpha = 0.10f), CircleShape)
+                        .background(chrome.copy(alpha = 0.12f), CircleShape)
                         .clickable(onClick = onTogglePlay),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -365,7 +376,7 @@ fun ProPlayerControls(
                         contentDescription = stringResource(
                             if (isPlaying) R.string.player_pause else R.string.cd_play,
                         ),
-                        tint = white,
+                        tint = chrome,
                         modifier = Modifier.size(34.dp),
                     )
                 }
@@ -382,12 +393,12 @@ fun ProPlayerControls(
                 )
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color.White.copy(alpha = 0.14f),
+                    color = chrome.copy(alpha = 0.14f),
                     onClick = onSpeed,
                 ) {
                     Text(
                         text = String.format(java.util.Locale.US, "%.1fX", speed),
-                        color = white,
+                        color = chrome,
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     )
@@ -402,7 +413,7 @@ private fun CircleIcon(icon: ImageVector, description: String, onClick: () -> Un
     Box(
         modifier = Modifier
             .size(40.dp)
-            .background(Color.White.copy(alpha = 0.12f), CircleShape)
+            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -438,7 +449,7 @@ private fun SkipButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.32f),
+            tint = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.32f),
             modifier = Modifier.size(28.dp),
         )
     }
