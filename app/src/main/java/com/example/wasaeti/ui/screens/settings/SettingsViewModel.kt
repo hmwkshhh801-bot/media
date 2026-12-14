@@ -64,7 +64,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Checks the current lock before the question can be changed. */
     fun verifyLock(secret: String, onResult: (Boolean) -> Unit) {
-        viewModelScope.launch { onResult(vaultRepository.checkPin(secret)) }
+        // A full unlock, not just a hash check: the new security answer has to wrap the
+        // vault key, and the key only exists in memory once the vault has been opened.
+        viewModelScope.launch { onResult(vaultRepository.unlockVaultKey(secret)) }
     }
 
     /** Changes the vault lock from settings, after checking the current one. */
@@ -91,11 +93,25 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun saveSecurityQuestion(questionId: String, answer: String): Boolean {
-        if (!VaultRecovery.isValidQuestion(questionId)) return false
-        if (VaultRecovery.normalize(answer).isEmpty()) return false
-        viewModelScope.launch { vaultRepository.setSecurityQuestion(questionId, answer) }
-        return true
+    /**
+     * Saves the question and its answer, then wraps a copy of the vault key under that
+     * answer so it can actually recover the vault. Reports the real result: the answer is
+     * only accepted when the key copy was written, never before.
+     */
+    fun saveSecurityQuestion(questionId: String, answer: String, onDone: (Boolean) -> Unit) {
+        if (!VaultRecovery.isValidQuestion(questionId)) {
+            onDone(false)
+            return
+        }
+        if (VaultRecovery.normalize(answer).isEmpty()) {
+            onDone(false)
+            return
+        }
+        viewModelScope.launch {
+            val stored = vaultRepository.setSecurityQuestion(questionId, answer)
+            val wrapped = stored && vaultRepository.wrapUnderAnswer(answer)
+            onDone(wrapped)
+        }
     }
 
     val appearance: StateFlow<AppAppearance> = observeAppearance()

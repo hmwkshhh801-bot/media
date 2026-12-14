@@ -103,7 +103,7 @@ class VaultRepository @Inject constructor(
     }
 
     /** An item stuck in a working state is either finished on disk or failed. */
-    private fun repairInterruptedItems(stored: List<VaultItem>): List<VaultItem> {
+    private suspend fun repairInterruptedItems(stored: List<VaultItem>): List<VaultItem> {
         cleanUpInterruptedWork()
         val repaired = stored.map { item ->
             if (item.state.isBusy) {
@@ -300,7 +300,7 @@ class VaultRepository @Inject constructor(
         migrated
     }
 
-    suspend fun setPin(secret: String, mode: String) {
+    suspend fun setPin(secret: String, mode: String) = withContext(Dispatchers.Default) {
         val salt = VaultLock.newSalt()
         val hash = VaultLock.hash(secret, salt)
         dataStore.edit { preferences ->
@@ -310,18 +310,28 @@ class VaultRepository @Inject constructor(
         }
     }
 
-    /** Stores the question and a salted hash of the normalised answer. */
-    suspend fun setSecurityQuestion(questionId: String, answer: String) {
-        val salt = VaultLock.newSalt()
-        val hash = VaultLock.hash(VaultRecovery.normalize(answer), salt)
-        dataStore.edit { preferences ->
-            preferences[VaultKeys.QUESTION] = questionId
-            preferences[VaultKeys.ANSWER_SALT] = salt
-            preferences[VaultKeys.ANSWER_HASH] = hash
-            preferences[VaultKeys.RECOVERY_FAILS] = 0
-            preferences[VaultKeys.RECOVERY_BLOCK] = 0L
+    /**
+     * Stores the question and a salted hash of the normalised answer. The hashing is
+     * deliberately expensive, so it runs off the main thread: doing it there froze the
+     * app long enough for Android to close it while he was pressing save.
+     */
+    suspend fun setSecurityQuestion(questionId: String, answer: String): Boolean =
+        withContext(Dispatchers.Default) {
+            runCatching {
+                val normalised = VaultRecovery.normalize(answer)
+                if (normalised.isEmpty()) return@runCatching false
+                val salt = VaultLock.newSalt()
+                val hash = VaultLock.hash(normalised, salt)
+                dataStore.edit { preferences ->
+                    preferences[VaultKeys.QUESTION] = questionId
+                    preferences[VaultKeys.ANSWER_SALT] = salt
+                    preferences[VaultKeys.ANSWER_HASH] = hash
+                    preferences[VaultKeys.RECOVERY_FAILS] = 0
+                    preferences[VaultKeys.RECOVERY_BLOCK] = 0L
+                }
+                true
+            }.getOrDefault(false)
         }
-    }
 
     suspend fun hasSecurityQuestion(): Boolean = securityQuestion.first() != null
 
@@ -702,6 +712,15 @@ class VaultRepository @Inject constructor(
         }
     }
 
+    /** What the locked card shows: the counts and three ids, no names. */
+    val lockedSummary: Flow<VaultCounts> = preferences.map { stored ->
+        VaultCounts(
+            photos = stored[VaultKeys.PHOTO_COUNT] ?: 0,
+            videos = stored[VaultKeys.VIDEO_COUNT] ?: 0,
+            recentIds = stored[VaultKeys.RECENT_IDS].orEmpty().toList(),
+        )
+    }
+
     /** How long the last unlock took, for the settings screen. Null until the first unlock. */
     val lastUnlockMs: Flow<Long?> = preferences.map { it[VaultKeys.LAST_UNLOCK_MS] }
 
@@ -831,7 +850,7 @@ class VaultRepository @Inject constructor(
         return emptyList()
     }
 
-    private fun writeIndex(items: List<VaultItem>) {
+    private suspend fun writeIndex(items: List<VaultItem>) {
         // The index is written to a temporary file and renamed, so a crash can never
         // leave a half-written index. The previous version is kept as a backup.
         val array = JSONArray()
@@ -860,6 +879,25 @@ class VaultRepository @Inject constructor(
         if (!temp.renameTo(indexFile)) {
             runCatching { temp.copyTo(indexFile, overwrite = true) }
             temp.delete()
+        }
+        writeLockedSummary(items)
+    }
+
+    /**
+     * The locked screen may show how many files are inside and three empty tiles, but the
+     * index itself is encrypted. Only the numbers and the newest ids are kept in the clear,
+     * never a file name: enough for the card, nothing worth reading.
+     */
+    private suspend fun writeLockedSummary(items: List<VaultItem>) {
+        val photos = items.count { it.kind == VaultKind.PHOTO }
+        val videos = items.count { it.kind != VaultKind.PHOTO }
+        val recent = items.sortedByDescending { it.addedAtMs }.take(3).map { it.id }
+        runCatching {
+            dataStore.edit { preferences ->
+                preferences[VaultKeys.PHOTO_COUNT] = photos
+                preferences[VaultKeys.VIDEO_COUNT] = videos
+                preferences[VaultKeys.RECENT_IDS] = recent.toSet()
+            }
         }
     }
 
@@ -951,6 +989,9 @@ private object VaultKeys {
     val ANSWER_WRAP_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_salt")
     val ANSWER_WRAP_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_blob")
     val LAST_UNLOCK_MS = androidx.datastore.preferences.core.longPreferencesKey("vault_last_unlock_ms")
+    val PHOTO_COUNT = androidx.datastore.preferences.core.intPreferencesKey("vault_photo_count")
+    val VIDEO_COUNT = androidx.datastore.preferences.core.intPreferencesKey("vault_video_count")
+    val RECENT_IDS = androidx.datastore.preferences.core.stringSetPreferencesKey("vault_recent_ids")
 }
 
 /** How far the file currently being moved into the vault has got. */

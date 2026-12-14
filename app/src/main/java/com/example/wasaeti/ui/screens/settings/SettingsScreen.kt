@@ -196,10 +196,11 @@ fun SettingsScreen(
                         mode = lockMode,
                         initialQuestion = securityQuestion,
                         onVerify = { secret, result -> viewModel.verifyLock(secret, result) },
-                        onSave = { question, answer ->
-                            val saved = viewModel.saveSecurityQuestion(question, answer)
-                            if (saved) showSecurityQuestion = false
-                            saved
+                        onSave = { question, answer, done ->
+                            viewModel.saveSecurityQuestion(question, answer) { saved ->
+                                if (saved) showSecurityQuestion = false
+                                done(saved)
+                            }
                         },
                         onDismiss = { showSecurityQuestion = false },
                     )

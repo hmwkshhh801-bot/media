@@ -109,11 +109,17 @@ fun VaultScreen(
     val indexDamaged by viewModel.indexDamaged.collectAsStateWithLifecycle()
     val lockBlockUntil by viewModel.lockBlockUntil.collectAsStateWithLifecycle()
     val unlocking by viewModel.unlocking.collectAsStateWithLifecycle()
+    val lockedSummary by viewModel.lockedSummary.collectAsStateWithLifecycle()
     val transfer by viewModel.transfer.collectAsStateWithLifecycle()
     val backupResult by viewModel.backupResult.collectAsStateWithLifecycle()
 
+    // The card is what he sees first; the pad appears when he asks to open the vault.
+    var showLockEntry by remember { mutableStateOf(false) }
+    var showBackup by remember { mutableStateOf(false) }
+
     LaunchedEffect(lockState) {
         if (lockState == VaultLockState.LOCKED) viewModel.refreshLockCooldown()
+        if (lockState == VaultLockState.UNLOCKED) showLockEntry = false
     }
 
     // Photos handed over from the photo tab are taken in as soon as the vault is open.
@@ -129,7 +135,7 @@ fun VaultScreen(
     var confirmDelete by remember { mutableStateOf<VaultItem?>(null) }
     var restoreTarget by remember { mutableStateOf<VaultItem?>(null) }
     var showPinSettings by remember { mutableStateOf(false) }
-    var showBackup by remember { mutableStateOf(false) }
+
     var restoreResult by remember { mutableStateOf<Boolean?>(null) }
 
     // True while the phone is showing a system file picker or delete confirmation. Those
@@ -242,7 +248,13 @@ fun VaultScreen(
                 },
             )
 
-            VaultLockState.LOCKED -> LockEntry(
+            VaultLockState.LOCKED -> if (!showLockEntry) {
+                VaultLockedHome(
+                    summary = lockedSummary,
+                    onOpen = { showLockEntry = true },
+                    onAdd = { showLockEntry = true },
+                )
+            } else LockEntry(
                 mode = lockMode,
                 error = pinError,
                 canRecover = securityQuestion != null,
@@ -366,7 +378,9 @@ fun VaultScreen(
             Surface(modifier = Modifier.fillMaxSize()) {
                 SecurityQuestionScreen(
                     initialQuestion = securityQuestion,
-                    onSave = { question, answer -> viewModel.saveSecurityQuestion(question, answer) },
+                    onSave = { question, answer, done ->
+                        viewModel.saveSecurityQuestion(question, answer, done)
+                    },
                     onSkip = { viewModel.skipSecuritySetup() },
                     onDone = { viewModel.finishSecuritySetup() },
                 )

@@ -69,7 +69,7 @@ fun securityQuestionText(id: String?): String = stringResource(
 @Composable
 fun SecurityQuestionScreen(
     initialQuestion: String?,
-    onSave: (String, String) -> Boolean,
+    onSave: (String, String, (Boolean) -> Unit) -> Unit,
     onSkip: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -171,9 +171,15 @@ fun SecurityQuestionScreen(
                 }
                 Button(
                     onClick = {
-                        val ok = onSave(question, answer) && answer == confirmation
-                        error = !ok
-                        saved = ok
+                        if (answer != confirmation) {
+                            error = true
+                            saved = false
+                        } else {
+                            onSave(question, answer) { ok ->
+                                error = !ok
+                                saved = ok
+                            }
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -238,7 +244,7 @@ fun VaultSecuritySettingsDialog(
     mode: LockMode,
     initialQuestion: String?,
     onVerify: (String, (Boolean) -> Unit) -> Unit,
-    onSave: (String, String) -> Boolean,
+    onSave: (String, String, (Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var verified by remember { mutableStateOf(false) }
@@ -312,7 +318,7 @@ fun VaultSecuritySettingsDialog(
 @Composable
 fun SecurityQuestionDialog(
     initialQuestion: String?,
-    onSave: (String, String) -> Boolean,
+    onSave: (String, String, (Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var question by remember { mutableStateOf(initialQuestion ?: VaultRecovery.questions.first()) }
@@ -352,9 +358,14 @@ fun SecurityQuestionDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val ok = onSave(question, answer) && answer == confirmation
-                error = !ok
-                if (ok) onDismiss()
+                if (answer != confirmation) {
+                    error = true
+                } else {
+                    onSave(question, answer) { ok ->
+                        error = !ok
+                        if (ok) onDismiss()
+                    }
+                }
             }) {
                 Text(text = stringResource(R.string.security_save))
             }

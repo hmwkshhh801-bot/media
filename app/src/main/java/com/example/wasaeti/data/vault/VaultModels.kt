@@ -34,3 +34,10 @@ data class VaultItem(
     val originalUri: String? = null,
     val hasThumbnail: Boolean = false,
 )
+
+/** What the locked vault screen is allowed to show: counts and three empty tiles. */
+data class VaultCounts(
+    val photos: Int = 0,
+    val videos: Int = 0,
+    val recentIds: List<String> = emptyList(),
+)

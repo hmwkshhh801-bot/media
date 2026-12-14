@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.wasaeti.data.vault.VaultCounts
 import com.example.wasaeti.data.vault.VaultItem
 import com.example.wasaeti.data.vault.VaultPlaybackController
 import com.example.wasaeti.data.vault.VaultPlaybackState
@@ -56,6 +57,14 @@ class VaultViewModel @Inject constructor(
 
     private val lockModeInternal = MutableStateFlow(LockMode.PATTERN)
     val lockMode: StateFlow<LockMode> = lockModeInternal.asStateFlow()
+
+    /** Counts and three empty tiles the locked screen may show, no names. */
+    val lockedSummary: StateFlow<VaultCounts> = repository.lockedSummary
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = VaultCounts(),
+        )
 
     val indexDamaged: StateFlow<Boolean> = repository.indexDamaged
     val transfer: StateFlow<TransferProgress?> = repository.transfer
@@ -135,17 +144,23 @@ class VaultViewModel @Inject constructor(
     }
 
     /** Saves the security question and answer that make a forgotten lock recoverable. */
-    fun saveSecurityQuestion(questionId: String, answer: String): Boolean {
-        if (!VaultRecovery.isValidQuestion(questionId)) return false
-        if (VaultRecovery.normalize(answer).isEmpty()) return false
-        viewModelScope.launch {
-            repository.setSecurityQuestion(questionId, answer)
-            // The same answer also wraps a copy of the vault key, so it can recover the
-            // vault itself and not only the screen.
-            repository.wrapUnderAnswer(answer)
-            securityQuestionInternal.value = questionId
+    fun saveSecurityQuestion(questionId: String, answer: String, onDone: (Boolean) -> Unit) {
+        if (!VaultRecovery.isValidQuestion(questionId)) {
+            onDone(false)
+            return
         }
-        return true
+        if (VaultRecovery.normalize(answer).isEmpty()) {
+            onDone(false)
+            return
+        }
+        viewModelScope.launch {
+            // The same answer also wraps a copy of the vault key, so it can recover the
+            // vault itself and not only the screen. It only counts when that copy exists.
+            val stored = repository.setSecurityQuestion(questionId, answer)
+            val wrapped = stored && repository.wrapUnderAnswer(answer)
+            if (wrapped) securityQuestionInternal.value = questionId
+            onDone(wrapped)
+        }
     }
 
     /** Called after the success message, to move on into the app. */

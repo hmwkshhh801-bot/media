@@ -335,4 +335,11 @@
     <string name="player_screenshot_failed">تعذّر حفظ اللقطة</string>
     <string name="settings_last_unlock">آخر فتح للخزنة</string>
     <string name="settings_last_unlock_value">%1$s ثانية</string>
+    <string name="vault_protected_title">الخزانة محمية</string>
+    <string name="vault_protected_hint">تُفتح بالرمز السري أو النمط</string>
+    <string name="vault_open">فتح الخزنة</string>
+    <string name="vault_hidden_photos">صورة مخفية</string>
+    <string name="vault_hidden_videos">فيديو مخفي</string>
+    <string name="vault_recent_added">آخر المضاف</string>
+    <string name="vault_add_files">إضافة ملفات إلى الخزانة</string>
 </resources>
