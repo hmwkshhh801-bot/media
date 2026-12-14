@@ -1304,7 +1304,7 @@ private fun VolumePanel(
 @Composable
 private fun PlayerSettingsPanel(
     tracks: List<TrackChoice>,
-    aspect: AspectRatioOption,
+    aspect: PlayerAspect,
     speed: Float,
     locked: Boolean,
     fullscreen: Boolean,
