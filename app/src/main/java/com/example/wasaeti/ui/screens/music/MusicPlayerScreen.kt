@@ -111,6 +111,7 @@ fun MusicPlayerScreen(
     val context = LocalContext.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(0L) }
     var title by remember { mutableStateOf("") }
@@ -340,6 +341,7 @@ fun MusicPlayerScreen(
                         .clip(CircleShape)
                         .background(Brush.radialGradient(listOf(Gold, GoldDeep)))
                         .clickable {
+                            haptics.tick()
                             controller?.let { if (it.isPlaying) it.pause() else it.play() }
                         },
                     contentAlignment = Alignment.Center,

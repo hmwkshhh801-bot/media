@@ -37,6 +37,7 @@ fun MediaBottomBar(
     currentRoute: String?,
     onNavigate: (MediaDestination) -> Unit,
 ) {
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     Surface(
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
@@ -58,7 +59,12 @@ fun MediaBottomBar(
                         .selectable(
                             selected = selected,
                             role = Role.Tab,
-                            onClick = { if (!selected) onNavigate(destination) },
+                            onClick = {
+                                if (!selected) {
+                                    haptics.tick()
+                                    onNavigate(destination)
+                                }
+                            },
                         )
                         .padding(vertical = 10.dp, horizontal = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

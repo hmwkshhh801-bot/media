@@ -75,7 +75,7 @@ fun PatternLock(
     onComplete: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     val accent = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.onSurfaceVariant
     val selected = remember { mutableStateListOf<Int>() }
@@ -103,7 +103,7 @@ fun PatternLock(
                         dotAt(down.position, side)?.let { dot ->
                             selected.add(dot)
                             chosen[dot] = true
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptics.tick()
                         }
                         val pointerId = down.id
                         while (true) {
@@ -115,7 +115,7 @@ fun PatternLock(
                                 addWithSkipped(selected, hit)
                                 chosen.fill(false)
                                 selected.forEach { index -> chosen[index] = true }
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                haptics.tick()
                             }
                             if (!change.pressed) {
                                 change.consume()
