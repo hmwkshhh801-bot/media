@@ -399,10 +399,12 @@ fun VideoPlayerSurface(
                     backgroundOn = !backgroundOn
                     PlayerPrefs.setBackgroundPlayback(context, backgroundOn)
                 },
-                onFavourite = { showMenu = false },
+                onFavourite = null,
                 onSubtitles = { cycleTextTracks(player); showMenu = false },
-                onQueue = { showMenu = false },
-                onFloat = { showMenu = false; onMinimize?.invoke() },
+                onQueue = null,
+                onFloat = onMinimize?.let { minimize ->
+                    { showMenu = false; minimize() }
+                },
                 onDismiss = { showMenu = false },
             )
         }

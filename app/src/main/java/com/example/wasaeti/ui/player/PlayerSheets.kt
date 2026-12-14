@@ -209,20 +209,24 @@ fun MoreSheet(
     onAutoRotate: () -> Unit,
     background: Boolean,
     onBackground: () -> Unit,
-    onFavourite: () -> Unit,
+    onFavourite: (() -> Unit)?,
     onSubtitles: () -> Unit,
-    onQueue: () -> Unit,
-    onFloat: () -> Unit,
+    onQueue: (() -> Unit)?,
+    onFloat: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     PlayerSheet(title = stringResource(R.string.player_menu), onDismiss = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            MenuRow(
-                icon = if (isFavourite) PlayerMenuIcons.favourite else PlayerMenuIcons.notFavourite,
-                label = stringResource(R.string.cd_favourite),
-                onClick = onFavourite,
-                selected = isFavourite,
-            )
+            // Only shown when the screen actually saves a favourite: a row that closes the
+            // sheet and does nothing is the fake control he keeps rejecting.
+            if (onFavourite != null) {
+                MenuRow(
+                    icon = if (isFavourite) PlayerMenuIcons.favourite else PlayerMenuIcons.notFavourite,
+                    label = stringResource(R.string.cd_favourite),
+                    onClick = onFavourite,
+                    selected = isFavourite,
+                )
+            }
             if (hasSubtitles) {
                 MenuRow(
                     icon = PlayerMenuIcons.subtitles,
@@ -230,16 +234,20 @@ fun MoreSheet(
                     onClick = onSubtitles,
                 )
             }
-            MenuRow(
-                icon = PlayerMenuIcons.queue,
-                label = stringResource(R.string.player_queue),
-                onClick = onQueue,
-            )
-            MenuRow(
-                icon = PlayerMenuIcons.float,
-                label = stringResource(R.string.player_float),
-                onClick = onFloat,
-            )
+            if (onQueue != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.queue,
+                    label = stringResource(R.string.player_queue),
+                    onClick = onQueue,
+                )
+            }
+            if (onFloat != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.float,
+                    label = stringResource(R.string.player_float),
+                    onClick = onFloat,
+                )
+            }
         }
     }
 }
