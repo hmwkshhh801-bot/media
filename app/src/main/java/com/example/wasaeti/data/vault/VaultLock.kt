@@ -36,6 +36,10 @@ object VaultLock {
      * that opens the vault, so an unlock pays for a single derivation instead of two.
      */
     fun deriveBytes(secret: String, salt: String, iterations: Int = ITERATIONS): ByteArray {
+        // PBKDF2 refuses an empty password and throws, which closed the app when a field
+        // reached it empty. An empty secret now yields no bytes at all, and every caller
+        // treats that as "wrong secret" instead of crashing.
+        if (secret.isEmpty()) return ByteArray(0)
         val spec = PBEKeySpec(
             secret.toCharArray(),
             salt.chunked(2).map { it.toInt(16).toByte() }.toByteArray(),
@@ -65,6 +69,8 @@ object VaultLock {
     }
 
     private fun hashWith(pin: String, salt: String, iterations: Int): String {
+        // An empty secret can never produce a hash that matches anything.
+        if (pin.isEmpty()) return "v0:empty"
         val spec = PBEKeySpec(
             pin.toCharArray(),
             salt.chunked(2).map { it.toInt(16).toByte() }.toByteArray(),

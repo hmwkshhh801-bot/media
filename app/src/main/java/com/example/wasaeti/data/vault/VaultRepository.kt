@@ -190,7 +190,9 @@ class VaultRepository @Inject constructor(
     suspend fun wrapUnderSecret(secret: String): Boolean {
         val key = VaultCrypto.currentVaultKey() ?: return false
         val salt = pinSalt.first() ?: VaultLock.newSalt()
+        if (secret.isEmpty()) return false
         val derived = withContext(Dispatchers.Default) { VaultLock.deriveBytes(secret, salt) }
+        if (derived.isEmpty()) return false
         val wrapped = withContext(Dispatchers.Default) {
             VaultCrypto.wrap(key, VaultCrypto.wrappingKeyFrom(derived))
         }
@@ -217,6 +219,7 @@ class VaultRepository @Inject constructor(
 
         if (hash.startsWith("v3:") && blob != null && wrapSalt == salt) {
             val derived = VaultLock.deriveBytes(secret, salt, VaultLock.iterationsOf(hash))
+            if (derived.isEmpty()) return@withContext false
             if (!VaultLock.verifyDerived(derived, hash)) return@withContext false
             val key = VaultCrypto.unwrap(blob, VaultCrypto.wrappingKeyFrom(derived))
                 ?: return@withContext false
@@ -238,6 +241,7 @@ class VaultRepository @Inject constructor(
         if (existing == null && blob != null) return@withContext false
         val key = existing ?: VaultCrypto.newVaultKey()
         val derived = VaultLock.deriveBytes(secret, salt)
+        if (derived.isEmpty()) return@withContext false
         val rewrapped = VaultCrypto.wrap(key, VaultCrypto.wrappingKeyFrom(derived))
         dataStore.edit { preferences ->
             preferences[VaultKeys.WRAP_SALT] = salt
