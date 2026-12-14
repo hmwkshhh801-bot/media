@@ -26,6 +26,9 @@ class MusicViewModel @Inject constructor(
     val loading: StateFlow<Boolean> = loadingState.asStateFlow()
 
     private val queryState = MutableStateFlow("")
+
+    private val sortState = MutableStateFlow(MusicSort.NAME)
+    val sort: StateFlow<MusicSort> = sortState.asStateFlow()
     val query: StateFlow<String> = queryState.asStateFlow()
 
     init {
@@ -47,13 +50,28 @@ class MusicViewModel @Inject constructor(
         queryState.value = value
     }
 
+    fun setSort(value: MusicSort) {
+        sortState.value = value
+    }
+
     fun visibleSongs(): List<Song> {
         val needle = queryState.value.trim()
-        if (needle.isEmpty()) return songsState.value
-        return songsState.value.filter {
-            it.title.contains(needle, ignoreCase = true) ||
-                it.artist.contains(needle, ignoreCase = true) ||
-                it.album.contains(needle, ignoreCase = true)
+        val filtered = if (needle.isEmpty()) {
+            songsState.value
+        } else {
+            songsState.value.filter {
+                it.title.contains(needle, ignoreCase = true) ||
+                    it.artist.contains(needle, ignoreCase = true) ||
+                    it.album.contains(needle, ignoreCase = true)
+            }
+        }
+        return when (sortState.value) {
+            MusicSort.NAME -> filtered.sortedBy { it.title.lowercase() }
+            MusicSort.DATE -> filtered.sortedByDescending { it.dateAddedSeconds }
+            MusicSort.DURATION -> filtered.sortedByDescending { it.durationMs }
         }
     }
 }
+
+/** How the song list is ordered. */
+enum class MusicSort { NAME, DATE, DURATION }

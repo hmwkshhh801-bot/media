@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
@@ -103,6 +104,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.ui.PlayerView
 import com.reda.media.R
+import com.reda.media.ui.player.PlayerGestureLayer
 import com.reda.media.domain.models.VideoItem
 import com.reda.media.ui.components.formatDuration
 import com.reda.media.ui.player.AspectRatioOption
@@ -176,6 +178,7 @@ fun VideoPlayerScreen(
     var previewFrame by remember { mutableStateOf<Bitmap?>(null) }
     var videoTracks by remember { mutableStateOf<List<TrackChoice>>(emptyList()) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var playbackEnded by remember { mutableStateOf(false) }
 
     val previewLoader = remember(video?.uri) { video?.let { SeekPreviewLoader(context, it.uri) } }
     DisposableEffect(previewLoader) { onDispose { previewLoader?.release() } }
@@ -198,6 +201,10 @@ fun VideoPlayerScreen(
 
             override fun onPlayerError(error: PlaybackException) {
                 errorMessage = context.getString(R.string.player_error)
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) playbackEnded = true
             }
         }
         player.addListener(listener)
@@ -225,6 +232,13 @@ fun VideoPlayerScreen(
             }
             delay(500)
         }
+    }
+
+    // A finished file hands over to the next one in the folder, so watching does not stop.
+    LaunchedEffect(playbackEnded, neighbours) {
+        if (!playbackEnded) return@LaunchedEffect
+        playbackEnded = false
+        neighbours.nextId?.let(onOpenVideo)
     }
 
     LaunchedEffect(mediaController) {
@@ -292,14 +306,19 @@ fun VideoPlayerScreen(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures {
-                        if (!locked) controlsVisible = !controlsVisible
-                    }
-                },
+        PlayerGestureLayer(
+            enabled = !locked,
+            seekStepMs = 10_000L,
+            currentPositionMs = positionMs,
+            durationMs = durationMs,
+            onTap = { if (!locked) controlsVisible = !controlsVisible },
+            onSeekPreview = { dragPosition = it.toFloat() },
+            onSeekCommit = { target ->
+                dragPosition = null
+                mediaController?.seekTo(target)
+                positionMs = target
+            },
+            onSeekCancel = { dragPosition = null },
         )
 
         if (locked) {
@@ -390,6 +409,7 @@ fun VideoPlayerScreen(
                 },
                 onVolume = { showVolume = true },
                 onRotate = { orientation = orientation.next(); applyOrientation(context, orientation) },
+                onPip = { enterPip(context) },
                 onFullscreen = { fullscreen = !fullscreen },
                 onSettings = { showSettings = true },
                 onFavourite = { viewModel.toggleFavourite() },
@@ -442,6 +462,7 @@ fun VideoPlayerScreen(
                         val parameters = player.trackSelectionParameters
                             .buildUpon()
                             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+                            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
                         if (choice != null) {
                             parameters.setOverrideForType(
                                 TrackSelectionOverride(
@@ -561,6 +582,7 @@ private fun PlayerOverlay(
     onQueue: () -> Unit,
     onVolume: () -> Unit,
     onRotate: () -> Unit,
+    onPip: () -> Unit,
     onFullscreen: () -> Unit,
     onSettings: () -> Unit,
     onFavourite: () -> Unit,
@@ -699,6 +721,13 @@ private fun PlayerOverlay(
                 Icon(
                     imageVector = Icons.Filled.LockOpen,
                     contentDescription = stringResource(R.string.player_lock),
+                    tint = Color.White,
+                )
+            }
+            IconButton(onClick = onPip) {
+                Icon(
+                    imageVector = Icons.Filled.PictureInPictureAlt,
+                    contentDescription = stringResource(R.string.player_pip),
                     tint = Color.White,
                 )
             }
@@ -1170,13 +1199,14 @@ private enum class OrientationMode(val labelRes: Int) {
 private fun readVideoTracks(tracks: Tracks): List<TrackChoice> {
     val result = mutableListOf<TrackChoice>()
     tracks.groups.forEach { group ->
-        if (group.type == C.TRACK_TYPE_VIDEO) {
+        if (group.type == C.TRACK_TYPE_VIDEO || group.type == C.TRACK_TYPE_TEXT) {
             for (index in 0 until group.length) {
                 val format = group.getTrackFormat(index)
-                val label = if (format.width > 0 && format.height > 0) {
-                    "${format.width}×${format.height}"
-                } else {
-                    format.label ?: "Track ${index + 1}"
+                val label = when {
+                    group.type == C.TRACK_TYPE_TEXT ->
+                        format.label ?: format.language ?: "Track ${index + 1}"
+                    format.width > 0 && format.height > 0 -> "${format.width}×${format.height}"
+                    else -> format.label ?: "Track ${index + 1}"
                 }
                 result.add(TrackChoice(group = group, trackIndex = index, label = label))
             }
@@ -1220,6 +1250,19 @@ private fun formatDelta(deltaMs: Long): String {
 private fun nextSpeed(current: Float): Float {
     val index = SPEEDS.indexOfFirst { it == current }
     return SPEEDS[(index + 1).mod(SPEEDS.size)]
+}
+
+/** Shrinks the whole app into the system's picture-in-picture window when it can. */
+private fun enterPip(context: Context) {
+    val activity = context as? Activity ?: return
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return
+    runCatching {
+        activity.enterPictureInPictureMode(
+            android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(android.util.Rational(16, 9))
+                .build(),
+        )
+    }
 }
 
 private fun applyOrientation(context: Context, mode: OrientationMode) {

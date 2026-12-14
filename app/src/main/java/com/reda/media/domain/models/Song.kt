@@ -10,4 +10,6 @@ data class Song(
     val artist: String,
     val album: String,
     val durationMs: Long,
+    val dateAddedSeconds: Long = 0L,
+    val albumId: Long = 0L,
 )

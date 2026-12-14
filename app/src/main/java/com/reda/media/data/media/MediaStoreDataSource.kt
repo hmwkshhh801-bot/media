@@ -101,12 +101,19 @@ class MediaStoreDataSource(private val context: Context) {
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.ALBUM_ID,
         )
         runCatching {
             resolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 projection,
-                "${MediaStore.Audio.Media.IS_MUSIC} != 0",
+                // Everything a person could call audio: songs and their own recordings,
+                // but not ringtones, notification sounds or alarms.
+                "(${MediaStore.Audio.Media.IS_MUSIC} != 0 OR (" +
+                    "${MediaStore.Audio.Media.IS_RINGTONE} = 0 AND " +
+                    "${MediaStore.Audio.Media.IS_NOTIFICATION} = 0 AND " +
+                    "${MediaStore.Audio.Media.IS_ALARM} = 0))",
                 null,
                 "${MediaStore.Audio.Media.TITLE} ASC",
             )?.use { cursor ->
@@ -115,6 +122,8 @@ class MediaStoreDataSource(private val context: Context) {
                 val artistIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val albumIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val durationIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                val dateIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+                val albumIdIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idIndex)
                     songs.add(
@@ -128,6 +137,8 @@ class MediaStoreDataSource(private val context: Context) {
                             artist = cursor.getString(artistIndex) ?: "",
                             album = cursor.getString(albumIndex) ?: "",
                             durationMs = cursor.getLong(durationIndex),
+                            dateAddedSeconds = cursor.getLong(dateIndex),
+                            albumId = cursor.getLong(albumIdIndex),
                         ),
                     )
                 }

@@ -243,4 +243,14 @@
     <string name="music_repeat">Repeat</string>
     <string name="music_previous">Previous</string>
     <string name="music_next">Next</string>
+    <string name="music_sort_name">Name</string>
+    <string name="music_sort_date">Newest</string>
+    <string name="music_sort_duration">Longest</string>
+    <string name="player_pip">Picture in picture</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_brightness">Brightness</string>
+    <string name="music_sleep">Sleep timer</string>
+    <string name="music_sleep_off">Sleep timer off</string>
+    <string name="music_sleep_left">%1$d min left</string>
+    <string name="music_queue">Playing queue</string>
 </resources>

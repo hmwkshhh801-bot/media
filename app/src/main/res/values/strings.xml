@@ -247,4 +247,14 @@
     <string name="music_repeat">تكرار</string>
     <string name="music_previous">السابق</string>
     <string name="music_next">التالي</string>
+    <string name="music_sort_name">بالاسم</string>
+    <string name="music_sort_date">الأحدث</string>
+    <string name="music_sort_duration">الأطول</string>
+    <string name="player_pip">نافذة صغيرة</string>
+    <string name="player_subtitles">الترجمة</string>
+    <string name="player_brightness">السطوع</string>
+    <string name="music_sleep">مؤقت النوم</string>
+    <string name="music_sleep_off">مؤقت النوم متوقف</string>
+    <string name="music_sleep_left">باقي %1$d دقيقة</string>
+    <string name="music_queue">قائمة التشغيل</string>
 </resources>

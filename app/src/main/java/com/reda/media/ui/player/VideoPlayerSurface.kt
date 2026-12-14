@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -28,6 +29,9 @@ import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,17 +61,20 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.reda.media.R
 import com.reda.media.ui.components.formatDuration
 import kotlinx.coroutines.delay
 
 /**
- * One video surface and one set of controls, used by every player in the app: the normal
- * player and the vault player. It works with anything that implements Media3's [Player],
- * so the vault's encrypted player and the media-session controller both fit, and a fix
- * here reaches all of them.
+ * One video surface and one set of controls, used by every video player in the app: the normal
+ * player's vault twin and the vault player. It works with anything that implements Media3's
+ * [Player], so a media-session controller and the vault's own player both fit, and a fix here
+ * reaches all of them.
  */
 @Composable
 fun VideoPlayerSurface(
@@ -76,8 +83,11 @@ fun VideoPlayerSurface(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     startPositionMs: Long = 0L,
+    seekStepMs: Long = 10_000L,
     onSavePosition: (Long) -> Unit = {},
     onMinimize: (() -> Unit)? = null,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
     onReady: (Player) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -92,6 +102,10 @@ fun VideoPlayerSurface(
     var fullscreen by remember { mutableStateOf(true) }
     var dragPosition by remember { mutableStateOf<Float?>(null) }
     var error by remember { mutableStateOf(false) }
+    var resizeMode by remember { mutableStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+    var subtitleCount by remember { mutableStateOf(0) }
+    var subtitleIndex by remember { mutableStateOf(-1) }
+    var playerView by remember { mutableStateOf<PlayerView?>(null) }
 
     DisposableEffect(player) {
         val active = player ?: return@DisposableEffect onDispose { }
@@ -104,10 +118,15 @@ fun VideoPlayerSurface(
             override fun onPlayerError(playbackError: androidx.media3.common.PlaybackException) {
                 error = true
             }
+
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                subtitleCount = tracks.groups.count { it.type == C.TRACK_TYPE_TEXT }
+            }
         }
         active.addListener(listener)
         onReady(active)
         if (startPositionMs > 0L) active.seekTo(startPositionMs)
+        subtitleCount = active.currentTracks.groups.count { it.type == C.TRACK_TYPE_TEXT }
         onDispose {
             onSavePosition(active.currentPosition)
             active.removeListener(listener)
@@ -151,20 +170,35 @@ fun VideoPlayerSurface(
                         useController = false
                         keepScreenOn = true
                         setShutterBackgroundColor(android.graphics.Color.BLACK)
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        playerView = this
                     }
                 },
-                update = { it.player = player },
-                onRelease = { it.player = null },
+                update = { view ->
+                    view.player = player
+                    view.resizeMode = resizeMode
+                },
+                onRelease = { view ->
+                    view.player = null
+                    if (playerView === view) playerView = null
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures { if (!locked) controlsVisible = !controlsVisible }
-                },
+        PlayerGestureLayer(
+            enabled = !locked,
+            seekStepMs = seekStepMs,
+            currentPositionMs = positionMs,
+            durationMs = durationMs,
+            onTap = { if (!locked) controlsVisible = !controlsVisible },
+            onSeekPreview = { dragPosition = it.toFloat() },
+            onSeekCommit = { target ->
+                dragPosition = null
+                player?.seekTo(target)
+                positionMs = target
+            },
+            onSeekCancel = { dragPosition = null },
         )
 
         if (locked) {
@@ -231,8 +265,17 @@ fun VideoPlayerSurface(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
+                    if (onPrevious != null) {
+                        IconButton(onClick = onPrevious) {
+                            Icon(
+                                imageVector = Icons.Filled.SkipPrevious,
+                                contentDescription = stringResource(R.string.player_previous),
+                                tint = Color.White,
+                            )
+                        }
+                    }
                     IconButton(onClick = {
-                        player?.let { it.seekTo((it.currentPosition - 10_000).coerceAtLeast(0L)) }
+                        player?.let { it.seekTo((it.currentPosition - seekStepMs).coerceAtLeast(0L)) }
                     }) {
                         Icon(
                             imageVector = Icons.Filled.Replay10,
@@ -243,7 +286,7 @@ fun VideoPlayerSurface(
                     }
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 26.dp)
+                            .padding(horizontal = 18.dp)
                             .size(64.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.16f))
@@ -268,7 +311,7 @@ fun VideoPlayerSurface(
                     IconButton(onClick = {
                         player?.let {
                             val limit = if (durationMs > 0) durationMs else Long.MAX_VALUE
-                            it.seekTo((it.currentPosition + 10_000).coerceAtMost(limit))
+                            it.seekTo((it.currentPosition + seekStepMs).coerceAtMost(limit))
                         }
                     }) {
                         Icon(
@@ -277,6 +320,15 @@ fun VideoPlayerSurface(
                             tint = Color.White,
                             modifier = Modifier.size(34.dp),
                         )
+                    }
+                    if (onNext != null) {
+                        IconButton(onClick = onNext) {
+                            Icon(
+                                imageVector = Icons.Filled.SkipNext,
+                                contentDescription = stringResource(R.string.player_next),
+                                tint = Color.White,
+                            )
+                        }
                     }
                 }
 
@@ -333,6 +385,55 @@ fun VideoPlayerSurface(
                             speed = nextSpeed(speed)
                             player?.setPlaybackSpeed(speed)
                         })
+                        if (subtitleCount > 0) {
+                            IconButton(onClick = {
+                                val active = player ?: return@IconButton
+                                val groups = active.currentTracks.groups
+                                    .filter { it.type == C.TRACK_TYPE_TEXT }
+                                if (groups.isEmpty()) return@IconButton
+                                val next = if (subtitleIndex + 1 >= groups.size) -1 else subtitleIndex + 1
+                                subtitleIndex = next
+                                val parameters = active.trackSelectionParameters
+                                    .buildUpon()
+                                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, next < 0)
+                                if (next >= 0) {
+                                    parameters.setOverrideForType(
+                                        TrackSelectionOverride(
+                                            groups[next].mediaTrackGroup,
+                                            0,
+                                        ),
+                                    )
+                                }
+                                active.trackSelectionParameters = parameters.build()
+                            }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Subtitles,
+                                    contentDescription = stringResource(R.string.player_subtitles),
+                                    tint = if (subtitleIndex >= 0) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        Color.White
+                                    },
+                                )
+                            }
+                        }
+                        IconButton(onClick = {
+                            resizeMode = when (resizeMode) {
+                                AspectRatioFrameLayout.RESIZE_MODE_FIT ->
+                                    AspectRatioFrameLayout.RESIZE_MODE_FILL
+                                AspectRatioFrameLayout.RESIZE_MODE_FILL ->
+                                    AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            }
+                            playerView?.resizeMode = resizeMode
+                        }) {
+                            Icon(
+                                imageVector = Icons.Filled.AspectRatio,
+                                contentDescription = stringResource(R.string.player_aspect),
+                                tint = Color.White,
+                            )
+                        }
                         Box(modifier = Modifier.weight(1f))
                         IconButton(onClick = {
                             val activity = context as? Activity ?: return@IconButton

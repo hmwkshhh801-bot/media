@@ -2,11 +2,19 @@ package com.reda.media.ui.screens.music
 
 import android.Manifest
 import android.content.ComponentName
+import android.content.ContentUris
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,7 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
@@ -23,11 +31,13 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,19 +52,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.reda.media.R
@@ -64,12 +81,15 @@ import com.reda.media.domain.models.Song
 import com.reda.media.ui.components.MediaPermissionCard
 import com.reda.media.ui.components.SectionEmptyScreen
 import com.reda.media.ui.components.formatDuration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
- * Music: every song on the phone, with a search box and a small player bar. Playback runs
- * in the same media session service as video, so it keeps going with the app in the
- * background and shows the standard media notification.
+ * Music: every song on the phone, with a search box, a sort, cover art and a player bar.
+ * The whole list is handed to the media session as one queue, so a song that ends moves on
+ * by itself, shuffle and repeat are the player's own, and playback keeps going with the app
+ * in the background with the standard notification and lock-screen controls.
  */
 @Composable
 fun MusicScreen(
@@ -80,52 +100,48 @@ fun MusicScreen(
     val songs by viewModel.songs.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
     var permission by remember { mutableStateOf(MediaPermissions.audioStatus(context)) }
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var playingId by remember { mutableStateOf<Long?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var playingTitle by remember { mutableStateOf("") }
     var playingArtist by remember { mutableStateOf("") }
+    var playingAlbumId by remember { mutableLongStateOf(0L) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(0L) }
     var shuffle by remember { mutableStateOf(false) }
-    var repeat by remember { mutableIntStateOf(0) } // 0 off, 1 all, 2 one
+    var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
+    var sleepMinutes by remember { mutableIntStateOf(0) }
+    var sleepLeft by remember { mutableIntStateOf(0) }
 
-    fun play(song: Song) {
+    fun syncFromPlayer(player: Player) {
+        val id = player.currentMediaItem?.mediaId?.toLongOrNull()
+        playingId = id
+        val song = viewModel.songs.value.firstOrNull { it.id == id }
+        if (song != null) {
+            playingTitle = song.title
+            playingArtist = if (song.artist.isBlank() || song.artist == "<unknown>") {
+                song.album
+            } else {
+                song.artist
+            }
+            playingAlbumId = song.albumId
+            durationMs = song.durationMs
+        }
+        shuffle = player.shuffleModeEnabled
+        repeatMode = player.repeatMode
+    }
+
+    fun playFrom(list: List<Song>, index: Int) {
         val player = controller ?: return
-        player.setMediaItem(song.toMediaItem())
+        if (list.isEmpty() || index !in list.indices) return
+        player.setMediaItems(list.map { it.toMediaItem() }, index, 0L)
         player.prepare()
         player.play()
-        playingId = song.id
-        playingTitle = song.title
-        playingArtist = if (song.artist.isBlank() || song.artist == "<unknown>") {
-            song.album
-        } else {
-            song.artist
-        }
-        durationMs = song.durationMs
+        playingId = list[index].id
         positionMs = 0L
-    }
-
-    fun nextSong() {
-        val list = viewModel.songs.value
-        if (list.isEmpty()) return
-        val current = list.indexOfFirst { it.id == playingId }
-        if (current < 0) return
-        val next = when {
-            shuffle -> list.indices.filter { it != current }.randomOrNull() ?: current
-            current + 1 < list.size -> current + 1
-            repeat == 1 -> 0
-            else -> return
-        }
-        play(list[next])
-    }
-
-    fun previousSong() {
-        val list = viewModel.songs.value
-        val current = list.indexOfFirst { it.id == playingId }
-        if (current <= 0) return
-        play(list[current - 1])
+        syncFromPlayer(player)
     }
 
     LaunchedEffect(controller) {
@@ -138,6 +154,21 @@ fun MusicScreen(
             }
             delay(500)
         }
+    }
+
+    // Sleep timer: it counts down in the screen, then pauses the player.
+    LaunchedEffect(sleepMinutes) {
+        if (sleepMinutes <= 0) {
+            sleepLeft = 0
+            return@LaunchedEffect
+        }
+        sleepLeft = sleepMinutes
+        while (sleepLeft > 0) {
+            delay(60_000)
+            sleepLeft -= 1
+        }
+        controller?.pause()
+        sleepMinutes = 0
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -153,29 +184,32 @@ fun MusicScreen(
             ComponentName(context, com.reda.media.playback.PlaybackService::class.java),
         )
         val future = MediaController.Builder(context, token).buildAsync()
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                controller?.let { syncFromPlayer(it) }
+            }
+
+            override fun onShuffleModeEnabledChanged(enabled: Boolean) {
+                shuffle = enabled
+            }
+
+            override fun onRepeatModeChanged(mode: Int) {
+                repeatMode = mode
+            }
+        }
         future.addListener(
             {
                 controller = runCatching { future.get() }.getOrNull()
-                controller?.addListener(object : androidx.media3.common.Player.Listener {
-                    override fun onIsPlayingChanged(playing: Boolean) {
-                        isPlaying = playing
-                    }
-
-                    override fun onPlaybackStateChanged(playbackState: Int) {
-                        if (playbackState == androidx.media3.common.Player.STATE_ENDED) {
-                            if (repeat == 2) {
-                                controller?.seekTo(0)
-                                controller?.play()
-                            } else {
-                                nextSong()
-                            }
-                        }
-                    }
-                })
+                controller?.addListener(listener)
             },
             ContextCompat.getMainExecutor(context),
         )
         onDispose {
+            controller?.removeListener(listener)
             controller?.release()
             controller = null
         }
@@ -236,16 +270,41 @@ fun MusicScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MusicSort.entries.forEach { option ->
+                FilterChip(
+                    selected = sort == option,
+                    onClick = { viewModel.setSort(option) },
+                    label = {
+                        Text(
+                            text = stringResource(
+                                when (option) {
+                                    MusicSort.NAME -> R.string.music_sort_name
+                                    MusicSort.DATE -> R.string.music_sort_date
+                                    MusicSort.DURATION -> R.string.music_sort_duration
+                                },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+
         val visible = viewModel.visibleSongs()
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 90.dp),
+            contentPadding = PaddingValues(bottom = 12.dp),
         ) {
-            items(items = visible, key = { it.id }) { song ->
+            itemsIndexed(items = visible, key = { _, song -> song.id }) { index, song ->
                 SongRow(
                     song = song,
                     playing = song.id == playingId,
-                    onClick = { play(song) },
+                    onClick = { playFrom(visible, index) },
                 )
             }
         }
@@ -258,12 +317,7 @@ fun MusicScreen(
             ) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.MusicNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        AlbumArt(albumId = playingAlbumId, size = 44.dp)
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -284,39 +338,34 @@ fun MusicScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        IconButton(onClick = { shuffle = !shuffle }) {
-                            Icon(
-                                imageVector = Icons.Filled.Shuffle,
-                                contentDescription = stringResource(R.string.music_shuffle),
-                                tint = if (shuffle) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                        }
                         IconButton(onClick = {
-                            repeat = (repeat + 1) % 3
-                            controller?.repeatMode = when (repeat) {
-                                0 -> androidx.media3.common.Player.REPEAT_MODE_OFF
-                                1 -> androidx.media3.common.Player.REPEAT_MODE_ALL
-                                else -> androidx.media3.common.Player.REPEAT_MODE_ONE
+                            val next = when (sleepMinutes) {
+                                0 -> 15
+                                15 -> 30
+                                30 -> 60
+                                else -> 0
                             }
+                            sleepMinutes = next
                         }) {
                             Icon(
-                                imageVector = if (repeat == 2) {
-                                    Icons.Filled.RepeatOne
-                                } else {
-                                    Icons.Filled.Repeat
-                                },
-                                contentDescription = stringResource(R.string.music_repeat),
-                                tint = if (repeat == 0) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
+                                imageVector = Icons.Filled.Timer,
+                                contentDescription = stringResource(R.string.music_sleep),
+                                tint = if (sleepMinutes > 0) {
                                     MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                             )
                         }
+                    }
+
+                    if (sleepMinutes > 0) {
+                        Text(
+                            text = stringResource(R.string.music_sleep_left, sleepLeft),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 54.dp, top = 2.dp),
+                        )
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -352,7 +401,31 @@ fun MusicScreen(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(onClick = { previousSong() }) {
+                        IconButton(onClick = {
+                            val player = controller ?: return@IconButton
+                            player.shuffleModeEnabled = !player.shuffleModeEnabled
+                            shuffle = player.shuffleModeEnabled
+                        }) {
+                            Icon(
+                                imageVector = Icons.Filled.Shuffle,
+                                contentDescription = stringResource(R.string.music_shuffle),
+                                tint = if (shuffle) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                        IconButton(onClick = {
+                            val player = controller ?: return@IconButton
+                            if (player.currentPosition > 3_000L) {
+                                player.seekTo(0L)
+                            } else if (player.hasPreviousMediaItem()) {
+                                player.seekToPreviousMediaItem()
+                            } else {
+                                player.seekTo(0L)
+                            }
+                        }) {
                             Icon(
                                 imageVector = Icons.Filled.SkipPrevious,
                                 contentDescription = stringResource(R.string.music_previous),
@@ -376,11 +449,42 @@ fun MusicScreen(
                                 modifier = Modifier.size(34.dp),
                             )
                         }
-                        IconButton(onClick = { nextSong() }) {
+                        IconButton(onClick = {
+                            val player = controller ?: return@IconButton
+                            if (player.hasNextMediaItem()) {
+                                player.seekToNextMediaItem()
+                            } else if (player.mediaItemCount > 0) {
+                                player.seekTo(0, 0L)
+                                player.play()
+                            }
+                        }) {
                             Icon(
                                 imageVector = Icons.Filled.SkipNext,
                                 contentDescription = stringResource(R.string.music_next),
                                 tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        IconButton(onClick = {
+                            val player = controller ?: return@IconButton
+                            player.repeatMode = when (player.repeatMode) {
+                                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                                else -> Player.REPEAT_MODE_OFF
+                            }
+                            repeatMode = player.repeatMode
+                        }) {
+                            Icon(
+                                imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) {
+                                    Icons.Filled.RepeatOne
+                                } else {
+                                    Icons.Filled.Repeat
+                                },
+                                contentDescription = stringResource(R.string.music_repeat),
+                                tint = if (repeatMode == Player.REPEAT_MODE_OFF) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
                             )
                         }
                     }
@@ -392,14 +496,76 @@ fun MusicScreen(
 
 private fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
     .setUri(uri)
+    .setMediaId(id.toString())
     .setMediaMetadata(
         MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artist)
             .setAlbumTitle(album)
+            .setArtworkUri(albumArtUri(albumId))
             .build(),
     )
     .build()
+
+/** Where the phone keeps the cover for an album. */
+private fun albumArtUri(albumId: Long): Uri? =
+    if (albumId <= 0L) null else ContentUris.withAppendedId(ALBUM_ART_URI, albumId)
+
+private val ALBUM_ART_URI: Uri = Uri.parse("content://media/external/audio/albumart")
+
+@Composable
+private fun AlbumArt(albumId: Long, size: Dp) {
+    val context = LocalContext.current
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, albumId) {
+        value = if (albumId <= 0L) {
+            null
+        } else {
+            withContext(Dispatchers.IO) { loadAlbumArt(context, albumId, size) }?.asImageBitmap()
+        }
+    }
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surface),
+        contentAlignment = Alignment.Center,
+    ) {
+        val shown = bitmap
+        if (shown != null) {
+            Image(
+                bitmap = shown,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Filled.MusicNote,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(size * 0.5f),
+            )
+        }
+    }
+}
+
+private fun loadAlbumArt(context: Context, albumId: Long, size: Dp): Bitmap? {
+    val uri = albumArtUri(albumId) ?: return null
+    val target = with(context.resources.displayMetrics) { (size.value * density).toInt() }
+        .coerceAtLeast(1)
+    return runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+        }
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= target && sample < 16) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, options)
+        }
+    }.getOrNull()
+}
 
 @Composable
 private fun SongRow(song: Song, playing: Boolean, onClick: () -> Unit) {
@@ -407,20 +573,11 @@ private fun SongRow(song: Song, playing: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            imageVector = Icons.Filled.MusicNote,
-            contentDescription = null,
-            tint = if (playing) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = Modifier.size(22.dp),
-        )
+        AlbumArt(albumId = song.albumId, size = 40.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
