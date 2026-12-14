@@ -109,7 +109,6 @@ fun MusicPlayerScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var controller by remember { mutableStateOf<MediaController?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     var positionMs by remember { mutableLongStateOf(0L) }
@@ -157,48 +156,36 @@ fun MusicPlayerScreen(
         readQueue(player)
     }
 
-    DisposableEffect(Unit) {
-        val token = SessionToken(
-            context,
-            ComponentName(context, com.example.wasaeti.playback.PlaybackService::class.java),
-        )
-        val future = MediaController.Builder(context, token).buildAsync()
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
-            }
-
-            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-                controller?.let { sync(it) }
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                controller?.let { sync(it) }
-            }
-
-            override fun onRepeatModeChanged(mode: Int) {
-                repeatMode = mode
-            }
-
-            override fun onShuffleModeEnabledChanged(enabled: Boolean) {
-                shuffle = enabled
-            }
+    // The shared connection to the playback session, so opening the player never has to
+    // connect a controller of its own.
+    val controller = com.example.wasaeti.playback.rememberMediaController()
+    val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(playing: Boolean) {
+            isPlaying = playing
         }
-        future.addListener(
-            {
-                controller = runCatching { future.get() }.getOrNull()
-                controller?.let {
-                    it.addListener(listener)
-                    sync(it)
-                }
-            },
-            ContextCompat.getMainExecutor(context),
-        )
-        onDispose {
-            controller?.removeListener(listener)
-            controller?.release()
-            controller = null
+
+        override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+            controller?.let { sync(it) }
         }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            controller?.let { sync(it) }
+        }
+
+        override fun onRepeatModeChanged(mode: Int) {
+            repeatMode = mode
+        }
+
+        override fun onShuffleModeEnabledChanged(enabled: Boolean) {
+            shuffle = enabled
+        }
+    }
+
+    DisposableEffect(controller) {
+        val player = controller ?: return@DisposableEffect onDispose { }
+        player.addListener(playerListener)
+        sync(player)
+        onDispose { player.removeListener(playerListener) }
     }
 
     LaunchedEffect(controller) {

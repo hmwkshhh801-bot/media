@@ -152,39 +152,11 @@ fun VideoPlayerScreen(
     val missing by viewModel.missing.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
 
-    // Playback lives in a media session service, so it keeps going with the app in the
-    // background and shows the standard media notification. The screen talks to it
-    // through a controller.
-    var mediaController by remember { mutableStateOf<MediaController?>(null) }
+    // One shared connection to the playback session for the whole app. Opening this
+    // screen used to connect a fresh controller and drop it on the way out, which is a
+    // large part of the stall he saw when moving between sections with a video open.
+    val mediaController = com.example.wasaeti.playback.rememberMediaController()
     var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    DisposableEffect(Unit) {
-        val token = SessionToken(
-            context,
-            ComponentName(context, com.example.wasaeti.playback.PlaybackService::class.java),
-        )
-        val future = MediaController.Builder(context, token).buildAsync()
-        // A controller that arrives after the screen is gone used to be kept alive by
-        // nothing, still holding its session: that is what made the app hang when he
-        // opened a video and moved on before it finished connecting.
-        var disposed = false
-        future.addListener(
-            {
-                val connected = runCatching { future.get() }.getOrNull()
-                if (disposed) {
-                    connected?.release()
-                } else {
-                    mediaController = connected
-                }
-            },
-            ContextCompat.getMainExecutor(context),
-        )
-        onDispose {
-            disposed = true
-            mediaController?.release()
-            mediaController = null
-        }
-    }
 
     var isPlaying by remember { mutableStateOf(false) }
     var positionMs by remember { mutableStateOf(0L) }

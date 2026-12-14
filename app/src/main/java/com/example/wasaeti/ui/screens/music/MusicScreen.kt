@@ -111,7 +111,6 @@ fun MusicScreen(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     var permission by remember { mutableStateOf(MediaPermissions.audioStatus(context)) }
-    var controller by remember { mutableStateOf<MediaController?>(null) }
     var playingId by remember { mutableStateOf<Long?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var playingTitle by remember { mutableStateOf("") }
@@ -221,57 +220,48 @@ fun MusicScreen(
         if (permission == MediaPermissionStatus.FULL) viewModel.reload()
     }
 
-    DisposableEffect(Unit) {
-        val token = SessionToken(
-            context,
-            ComponentName(context, com.example.wasaeti.playback.PlaybackService::class.java),
-        )
-        val future = MediaController.Builder(context, token).buildAsync()
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
-            }
+    // The shared connection: the music session outlives this screen, so the screen only
+    // attaches its listener and detaches it on the way out.
+    val controller = com.example.wasaeti.playback.rememberMediaController()
+    val listener = object : Player.Listener {
+        override fun onIsPlayingChanged(playing: Boolean) {
+            isPlaying = playing
+        }
 
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                controller?.let {
-                    syncFromPlayer(it)
-                    viewModel.prefs.lastSongId = it.currentMediaItem?.mediaId?.toLongOrNull() ?: 0L
-                    viewModel.prefs.lastPositionMs = it.currentPosition
-                }
-            }
-
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                // One unreadable file must not stop the music: move on and say so.
-                brokenFile = true
-                val player = controller
-                if (player != null && player.hasNextMediaItem()) {
-                    player.seekToNextMediaItem()
-                    player.play()
-                } else {
-                    player?.pause()
-                }
-            }
-
-            override fun onShuffleModeEnabledChanged(enabled: Boolean) {
-                shuffle = enabled
-            }
-
-            override fun onRepeatModeChanged(mode: Int) {
-                repeatMode = mode
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            controller?.let {
+                syncFromPlayer(it)
+                viewModel.prefs.lastSongId = it.currentMediaItem?.mediaId?.toLongOrNull() ?: 0L
+                viewModel.prefs.lastPositionMs = it.currentPosition
             }
         }
-        future.addListener(
-            {
-                controller = runCatching { future.get() }.getOrNull()
-                controller?.addListener(listener)
-            },
-            ContextCompat.getMainExecutor(context),
-        )
-        onDispose {
-            controller?.removeListener(listener)
-            controller?.release()
-            controller = null
+
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            // One unreadable file must not stop the music: move on and say so.
+            brokenFile = true
+            val player = controller
+            if (player != null && player.hasNextMediaItem()) {
+                player.seekToNextMediaItem()
+                player.play()
+            } else {
+                player?.pause()
+            }
         }
+
+        override fun onShuffleModeEnabledChanged(enabled: Boolean) {
+            shuffle = enabled
+        }
+
+        override fun onRepeatModeChanged(mode: Int) {
+            repeatMode = mode
+        }
+    }
+
+    DisposableEffect(controller) {
+        val player = controller ?: return@DisposableEffect onDispose { }
+        player.addListener(listener)
+        syncFromPlayer(player)
+        onDispose { player.removeListener(listener) }
     }
 
     LaunchedEffect(permission) {
