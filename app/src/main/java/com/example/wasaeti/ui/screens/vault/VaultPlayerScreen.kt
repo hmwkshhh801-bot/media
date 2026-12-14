@@ -1,5 +1,8 @@
 package com.example.wasaeti.ui.screens.vault
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import com.example.wasaeti.ui.components.rememberGuardedBack
@@ -16,10 +19,9 @@ import androidx.media3.common.Player
 import com.example.wasaeti.ui.player.VideoPlayerSurface
 
 /**
- * The vault player. It plays through the vault's own data source, so nothing is
- * decrypted to disk and no external player ever sees the file, and it uses the same
- * surface and controls as the normal player. Tapping the picture shows the same two
- * actions the vault's photo viewer has: put the file back on the phone, or delete it.
+ * The vault player. It plays through the vault's own data source, so no external player
+ * ever sees the file, and it uses the same surface and controls as the normal player -
+ * the same component, not a copy of it.
  */
 @Composable
 fun VaultPlayerScreen(
@@ -42,5 +44,24 @@ fun VaultPlayerScreen(
             // Leaving keeps the sound going only when it was shrunk into the mini player.
             if (!viewModel.state.value.minimized) viewModel.close()
         }
+    }
+
+    // The screen itself. Without this the vault player was an empty black page with the
+    // sound of the video playing behind it: the state, the player and the close were all
+    // here, and the surface that draws the picture was never rendered.
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black),
+    ) {
+        VideoPlayerSurface(
+            player = player,
+            title = state.title,
+            onBack = guardedBack,
+            startPositionMs = remember(viewModel.id) { viewModel.startPosition() },
+            onSavePosition = { viewModel.rememberPosition() },
+            onMinimize = viewModel::minimize,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
