@@ -55,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.example.wasaeti.ui.components.rememberGuardedBack
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,6 +121,7 @@ fun MusicPlayerScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val guardedBack = rememberGuardedBack(onBack)
     val context = LocalContext.current
     var isPlaying by remember { mutableStateOf(false) }
     val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
@@ -274,7 +276,7 @@ fun MusicPlayerScreen(
                         .background(Color.White)
                         .clickable {
                             haptics.tick()
-                            onBack()
+                            guardedBack()
                         },
                     contentAlignment = Alignment.Center,
                 ) {

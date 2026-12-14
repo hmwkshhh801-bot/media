@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.example.wasaeti.ui.components.rememberGuardedBack
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +80,7 @@ fun PhotoViewerScreen(
     modifier: Modifier = Modifier,
     viewModel: PhotoViewerViewModel = hiltViewModel(),
 ) {
+    val guardedBack = rememberGuardedBack(onBack)
     val context = LocalContext.current
     val ids by viewModel.ids.collectAsStateWithLifecycle()
     val details by viewModel.details.collectAsStateWithLifecycle()
@@ -93,7 +95,7 @@ fun PhotoViewerScreen(
     val deleteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) onBack()
+        if (result.resultCode == android.app.Activity.RESULT_OK) guardedBack()
     }
 
     Box(
@@ -295,7 +297,7 @@ fun PhotoViewerScreen(
                             )
                         } else {
                             viewModel.deleteDirectly(viewModel.photoId) { deleted ->
-                                if (deleted) onBack()
+                                if (deleted) guardedBack()
                             }
                         }
                     },

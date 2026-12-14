@@ -62,6 +62,11 @@ class VaultPlaybackController @Inject constructor(
     }
 
     /** The player itself, so a screen can attach its surface the moment it exists. */
+    // The decrypt-to-cache job. Leaving the player while it is still running used to let
+    // it finish in the background and then build a player nobody was watching: work after
+    // the page was gone and a hidden player holding a decoder.
+    private var exportJob: kotlinx.coroutines.Job? = null
+
     private val playerState = MutableStateFlow<ExoPlayer?>(null)
     val playerFlow: kotlinx.coroutines.flow.StateFlow<ExoPlayer?> = playerState.asStateFlow()
 
@@ -79,7 +84,7 @@ class VaultPlaybackController @Inject constructor(
         // The encrypted file is opened by decrypting it into a private copy the player can
         // read as an ordinary file. That is what makes every container it can already play
         // (including the phone's own camera recordings) play from the vault too.
-        scope.launch {
+        exportJob = scope.launch {
             val extension = item.displayName.substringAfterLast('.', "mp4").ifBlank { "mp4" }
             val local = File(context.cacheDir, "vault-play-${item.id}.$extension")
             val ready = withContext(Dispatchers.IO) { repository.exportToFile(item.id, local) }
@@ -140,12 +145,18 @@ class VaultPlaybackController @Inject constructor(
 
     private fun release() {
         requireMainThread()
+        exportJob?.cancel()
+        exportJob = null
         playerState.value = null
         player?.release()
         player = null
-        // The decrypted copy is a working file only; it never outlives the playback.
-        playingFile?.let { file -> runCatching { file.delete() } }
+        // The decrypted copy is a working file only; it never outlives the playback, and
+        // it is deleted off the main thread so leaving never waits on the disk.
+        val stale = playingFile
         playingFile = null
+        if (stale != null) {
+            scope.launch { withContext(Dispatchers.IO) { runCatching { stale.delete() } } }
+        }
     }
 }
 

@@ -2,6 +2,7 @@ package com.example.wasaeti.ui.screens.vault
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import com.example.wasaeti.ui.components.rememberGuardedBack
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ fun VaultPlayerScreen(
     modifier: Modifier = Modifier,
     viewModel: VaultPlayerViewModel = hiltViewModel(),
 ) {
+    val guardedBack = rememberGuardedBack(onBack)
     SecureScreen()
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The player is created after the encrypted copy is ready, so the screen follows it

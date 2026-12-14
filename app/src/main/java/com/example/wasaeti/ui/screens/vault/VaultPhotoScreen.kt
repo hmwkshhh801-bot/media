@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.example.wasaeti.ui.components.rememberGuardedBack
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -68,6 +69,7 @@ fun VaultPhotoScreen(
     modifier: Modifier = Modifier,
     viewModel: VaultPhotoViewModel = hiltViewModel(),
 ) {
+    val guardedBack = rememberGuardedBack(onBack)
     SecureScreen()
 
     val configuration = LocalConfiguration.current
@@ -169,7 +171,7 @@ fun VaultPhotoScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         confirmDelete = false
-                        viewModel.delete(currentId) { onBack() }
+                        viewModel.delete(currentId) { guardedBack() }
                     }) { Text(text = stringResource(R.string.vault_delete)) }
                 },
                 dismissButton = {

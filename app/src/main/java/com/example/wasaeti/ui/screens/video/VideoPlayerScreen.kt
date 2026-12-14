@@ -66,6 +66,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.example.wasaeti.ui.components.rememberGuardedBack
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,6 +144,7 @@ fun VideoPlayerScreen(
     modifier: Modifier = Modifier,
     viewModel: VideoPlayerViewModel = hiltViewModel(),
 ) {
+    val guardedBack = rememberGuardedBack(onBack)
     val context = LocalContext.current
     val view = LocalView.current
     val video by viewModel.video.collectAsStateWithLifecycle()
@@ -202,7 +204,7 @@ fun VideoPlayerScreen(
             com.example.wasaeti.playback.FloatingPlayer.showing()
         }.getOrDefault(false)
         if (shown) {
-            onBack()
+            guardedBack()
         } else {
             showFloatPrompt = true
         }
@@ -227,7 +229,7 @@ fun VideoPlayerScreen(
 
     val deleteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
-    ) { result -> if (result.resultCode == Activity.RESULT_OK) onBack() }
+    ) { result -> if (result.resultCode == Activity.RESULT_OK) guardedBack() }
 
     DisposableEffect(mediaController) {
         val player = mediaController ?: return@DisposableEffect onDispose { }
@@ -477,7 +479,7 @@ fun VideoPlayerScreen(
                     sleepMinutes == SLEEP_END_OF_VIDEO -> stringResource(R.string.player_sleep_end)
                     else -> stringResource(R.string.music_sleep_left, sleepLeft.coerceAtLeast(0))
                 },
-                onBack = onBack,
+                onBack = guardedBack,
                 onTogglePlay = {
                     val player = mediaController ?: return@ProPlayerControls
                     if (player.isPlaying) player.pause() else player.play()
@@ -765,7 +767,7 @@ fun VideoPlayerScreen(
                                 IntentSenderRequest.Builder(request.intentSender).build(),
                             )
                         } else {
-                            viewModel.deleteDirectly { deleted -> if (deleted) onBack() }
+                            viewModel.deleteDirectly { deleted -> if (deleted) guardedBack() }
                         }
                     },
                 ) { Text(text = stringResource(R.string.delete_confirm)) }
