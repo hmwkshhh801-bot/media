@@ -77,23 +77,37 @@ class VaultRepository @Inject constructor(
 
     suspend fun load() = withContext(Dispatchers.IO) {
         mutex.withLock {
-            cleanUpInterruptedWork()
-            itemsState.value = readIndex()
+            // The index is decrypted once and reused, instead of being decrypted again
+            // for the repair pass on every unlock.
+            val stored = decodeIndex(indexFile)
+            if (stored == null) {
+                val backup = decodeIndex(backupFile())
+                if (backup == null) {
+                    indexDamagedState.value = indexFile.exists()
+                    itemsState.value = emptyList()
+                    return@withLock
+                }
+                indexDamagedState.value = true
+                itemsState.value = repairInterruptedItems(backup)
+                return@withLock
+            }
+            indexDamagedState.value = false
+            itemsState.value = repairInterruptedItems(stored)
         }
     }
 
-    /**
-     * A transfer that was cut off leaves a temporary file and an item stuck in a working
-     * state. Both are cleared here so the vault never shows a file that is not coming.
-     */
+    /** Clears temporary files left behind by a transfer that was cut off. */
     private fun cleanUpInterruptedWork() {
         vaultDir.listFiles { file -> file.name.endsWith(".tmp") || file.name.endsWith(".mig") }
             ?.forEach { it.delete() }
-        val stored = decodeIndex(indexFile) ?: decodeIndex(backupFile()) ?: return
+    }
+
+    /** An item stuck in a working state is either finished on disk or failed. */
+    private fun repairInterruptedItems(stored: List<VaultItem>): List<VaultItem> {
+        cleanUpInterruptedWork()
         val repaired = stored.map { item ->
             if (item.state.isBusy) {
-                val exists = fileFor(item.id).exists()
-                if (exists) {
+                if (fileFor(item.id).exists()) {
                     item.copy(state = VaultState.DONE)
                 } else {
                     item.copy(state = VaultState.FAILED)
@@ -103,6 +117,7 @@ class VaultRepository @Inject constructor(
             }
         }
         if (repaired != stored) writeIndex(repaired)
+        return repaired
     }
 
     // ------------------------------------------------------------- vault key
@@ -119,7 +134,9 @@ class VaultRepository @Inject constructor(
         if (blob == null) {
             val key = VaultCrypto.newVaultKey()
             val salt = VaultCrypto.newWrappingSalt()
-            val wrapped = VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(secret, salt))
+            val wrapped = withContext(Dispatchers.Default) {
+                VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(secret, salt))
+            }
             dataStore.edit { preferences ->
                 preferences[VaultKeys.WRAP_SALT] = salt
                 preferences[VaultKeys.WRAP_BLOB] = wrapped
@@ -128,7 +145,10 @@ class VaultRepository @Inject constructor(
             return true
         }
         val salt = stored[VaultKeys.WRAP_SALT] ?: return false
-        val key = VaultCrypto.unwrap(blob, VaultCrypto.deriveWrappingKey(secret, salt)) ?: return false
+        // The derivation is the slow part and never runs on the caller's thread.
+        val key = withContext(Dispatchers.Default) {
+            VaultCrypto.unwrap(blob, VaultCrypto.deriveWrappingKey(secret, salt))
+        } ?: return false
         VaultCrypto.setVaultKey(key)
         return true
     }
@@ -140,8 +160,9 @@ class VaultRepository @Inject constructor(
         val salt = stored[VaultKeys.ANSWER_WRAP_SALT] ?: return false
         val normalised = VaultRecovery.normalize(answer)
         if (normalised.isEmpty()) return false
-        val key = VaultCrypto.unwrap(blob, VaultCrypto.deriveWrappingKey(normalised, salt))
-            ?: return false
+        val key = withContext(Dispatchers.Default) {
+            VaultCrypto.unwrap(blob, VaultCrypto.deriveWrappingKey(normalised, salt))
+        } ?: return false
         VaultCrypto.setVaultKey(key)
         return true
     }
@@ -152,7 +173,9 @@ class VaultRepository @Inject constructor(
         val normalised = VaultRecovery.normalize(answer)
         if (normalised.isEmpty()) return false
         val salt = VaultCrypto.newWrappingSalt()
-        val wrapped = VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(normalised, salt))
+        val wrapped = withContext(Dispatchers.Default) {
+            VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(normalised, salt))
+        }
         dataStore.edit { preferences ->
             preferences[VaultKeys.ANSWER_WRAP_SALT] = salt
             preferences[VaultKeys.ANSWER_WRAP_BLOB] = wrapped
@@ -164,7 +187,9 @@ class VaultRepository @Inject constructor(
     suspend fun wrapUnderSecret(secret: String): Boolean {
         val key = VaultCrypto.currentVaultKey() ?: return false
         val salt = VaultCrypto.newWrappingSalt()
-        val wrapped = VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(secret, salt))
+        val wrapped = withContext(Dispatchers.Default) {
+            VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(secret, salt))
+        }
         dataStore.edit { preferences ->
             preferences[VaultKeys.WRAP_SALT] = salt
             preferences[VaultKeys.WRAP_BLOB] = wrapped
@@ -184,6 +209,8 @@ class VaultRepository @Inject constructor(
      */
     suspend fun migrateLegacyFiles(): Int = withContext(Dispatchers.IO) {
         if (!VaultCrypto.hasVaultKey()) return@withContext 0
+        // The vault opens and draws first; this pass never competes with entry.
+        kotlinx.coroutines.delay(2_000)
         val candidates = itemsState.value.filter { it.state == VaultState.DONE || it.state == VaultState.ORIGINAL_KEPT }
         var migrated = 0
         migrationState.value = MigrationProgress(total = candidates.size, done = 0)
@@ -215,6 +242,7 @@ class VaultRepository @Inject constructor(
             }
             update(item.copy(sha256 = result.sha256, plainSizeBytes = result.plainSize))
             migrated++
+            kotlinx.coroutines.delay(120)
             migrationState.value = MigrationProgress(total = candidates.size, done = migrated)
         }
         migrationState.value = MigrationProgress(total = candidates.size, done = migrated, finished = true)

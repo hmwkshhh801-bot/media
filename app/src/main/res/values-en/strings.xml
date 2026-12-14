@@ -238,4 +238,5 @@
     <string name="settings_crash_present">A crash is recorded, tap to see and send it</string>
     <string name="settings_crash_clear">Clear the log</string>
     <string name="settings_appearance_change">Change the app appearance</string>
+    <string name="vault_unlocking">Opening…</string>
 </resources>

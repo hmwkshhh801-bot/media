@@ -242,4 +242,5 @@
     <string name="settings_crash_present">فيه عطل مسجّل، اضغط للعرض والإرسال</string>
     <string name="settings_crash_clear">مسح السجل</string>
     <string name="settings_appearance_change">تغيير مظهر التطبيق</string>
+    <string name="vault_unlocking">جاري الفتح…</string>
 </resources>

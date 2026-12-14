@@ -16,6 +16,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -74,6 +75,11 @@ class VaultViewModel @Inject constructor(
     val recoveryBlockUntil: StateFlow<Long> = recoveryBlockUntilInternal.asStateFlow()
 
     /** The answer was right, but the vault key was never wrapped with it. */
+    private val unlockingInternal = MutableStateFlow(false)
+
+    /** True while the lock is being checked, so the screen can show it is working. */
+    val unlocking: StateFlow<Boolean> = unlockingInternal.asStateFlow()
+
     private val lockBlockUntilInternal = MutableStateFlow(0L)
     val lockBlockUntil: StateFlow<Long> = lockBlockUntilInternal.asStateFlow()
 
@@ -212,19 +218,33 @@ class VaultViewModel @Inject constructor(
     }
 
     fun unlock(pin: String) {
+        if (unlockingInternal.value) return
+        unlockingInternal.value = true
         viewModelScope.launch {
-            if (System.currentTimeMillis() < lockBlockUntilInternal.value) return@launch
-            if (repository.checkPin(pin) && repository.unlockVaultKey(pin)) {
+            if (System.currentTimeMillis() < lockBlockUntilInternal.value) {
+                unlockingInternal.value = false
+                return@launch
+            }
+            // The lock check and the key derivation are two independent slow operations;
+            // running them together halves the wait instead of adding them up.
+            val result = kotlinx.coroutines.coroutineScope {
+                val check = async(kotlinx.coroutines.Dispatchers.Default) { repository.checkPin(pin) }
+                val key = async(kotlinx.coroutines.Dispatchers.Default) { repository.unlockVaultKey(pin) }
+                check.await() && key.await()
+            }
+            if (result) {
                 repository.clearLockFailures()
                 lockBlockUntilInternal.value = 0L
                 repository.load()
                 pinErrorInternal.value = false
                 lockStateInternal.value = VaultLockState.UNLOCKED
+                unlockingInternal.value = false
                 startMigration()
             } else {
                 val status = repository.recordLockFailure()
                 lockBlockUntilInternal.value = status.blockUntilMs
                 pinErrorInternal.value = true
+                unlockingInternal.value = false
             }
         }
     }

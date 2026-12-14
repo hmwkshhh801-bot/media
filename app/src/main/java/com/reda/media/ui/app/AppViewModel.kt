@@ -8,7 +8,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * Lives as long as the activity and keeps the saved appearance available before the
@@ -16,7 +18,7 @@ import kotlinx.coroutines.flow.stateIn
  */
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    observeAppearance: ObserveAppearanceUseCase,
+    private val observeAppearance: ObserveAppearanceUseCase,
 ) : ViewModel() {
 
     val appearance: StateFlow<AppAppearance> = observeAppearance()
@@ -25,4 +27,19 @@ class AppViewModel @Inject constructor(
             started = SharingStarted.Eagerly,
             initialValue = AppAppearance.Default,
         )
+
+    private val readyState = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /**
+     * True once the saved theme has been read, so the first real frame is already drawn
+     * with the right colours instead of flashing the default ones.
+     */
+    val ready: StateFlow<Boolean> = readyState
+
+    init {
+        viewModelScope.launch {
+            kotlinx.coroutines.withTimeoutOrNull(700) { observeAppearance().first() }
+            readyState.value = true
+        }
+    }
 }

@@ -23,7 +23,13 @@ object VaultLock {
         return salt.joinToString("") { "%02x".format(it) }
     }
 
-    fun hash(pin: String, salt: String): String = hashWith(pin, salt, ITERATIONS)
+    /**
+     * The hash carries the iteration count it was made with, so a check derives exactly
+     * once: at the current cost for a new hash, at the old cost for an old one. Without
+     * this an existing lock paid for both, which is a full extra derivation per unlock.
+     */
+    fun hash(pin: String, salt: String): String =
+        "v$ITERATIONS:" + hashWith(pin, salt, ITERATIONS)
 
     private fun hashWith(pin: String, salt: String, iterations: Int): String {
         val spec = PBEKeySpec(
@@ -39,12 +45,14 @@ object VaultLock {
 
     /** Constant time comparison, so a wrong PIN cannot be narrowed down by timing. */
     fun matches(pin: String, salt: String, expectedHash: String): Boolean {
-        if (MessageDigest.isEqual(hashWith(pin, salt, ITERATIONS).toByteArray(), expectedHash.toByteArray())) {
-            return true
+        val separator = expectedHash.indexOf(':')
+        val iterations = if (expectedHash.startsWith("v") && separator > 0) {
+            expectedHash.substring(1, separator).toIntOrNull() ?: LEGACY_ITERATIONS
+        } else {
+            LEGACY_ITERATIONS
         }
-        return MessageDigest.isEqual(
-            hashWith(pin, salt, LEGACY_ITERATIONS).toByteArray(),
-            expectedHash.toByteArray(),
-        )
+        val stored = if (separator > 0) expectedHash.substring(separator + 1) else expectedHash
+        val actual = hashWith(pin, salt, iterations)
+        return MessageDigest.isEqual(actual.toByteArray(), stored.toByteArray())
     }
 }

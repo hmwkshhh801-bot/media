@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -175,6 +176,7 @@ fun LockEntry(
     error: Boolean,
     canRecover: Boolean,
     blockUntilMs: Long,
+    unlocking: Boolean,
     onUnlock: (String) -> Unit,
     onForgot: () -> Unit,
 ) {
@@ -212,6 +214,15 @@ fun LockEntry(
             modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
         )
 
+        if (unlocking) {
+            CircularProgressIndicator(modifier = Modifier.padding(bottom = 12.dp))
+            Text(
+                text = stringResource(R.string.vault_unlocking),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         if (mode == LockMode.PATTERN) {
             Text(
                 text = stringResource(R.string.lock_draw_hint),
@@ -219,7 +230,7 @@ fun LockEntry(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PatternLock(
-                onComplete = { pattern -> onUnlock(pattern) },
+                onComplete = { pattern -> if (!unlocking) onUnlock(pattern) },
                 modifier = Modifier
                     .fillMaxWidth(0.86f)
                     .padding(top = 8.dp),
@@ -228,6 +239,7 @@ fun LockEntry(
             PinDots(length = pin.length, modifier = Modifier.padding(bottom = 14.dp))
             NumberPad(
                 onDigit = { digit ->
+                    if (unlocking) return@NumberPad
                     if (pin.length < 6) pin += digit
                     if (pin.length >= 4) onUnlock(pin)
                 },

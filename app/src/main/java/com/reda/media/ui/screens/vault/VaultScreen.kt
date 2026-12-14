@@ -105,6 +105,7 @@ fun VaultScreen(
     val recoveryStale by viewModel.recoveryStale.collectAsStateWithLifecycle()
     val indexDamaged by viewModel.indexDamaged.collectAsStateWithLifecycle()
     val lockBlockUntil by viewModel.lockBlockUntil.collectAsStateWithLifecycle()
+    val unlocking by viewModel.unlocking.collectAsStateWithLifecycle()
     val transfer by viewModel.transfer.collectAsStateWithLifecycle()
 
     LaunchedEffect(lockState) {
@@ -218,6 +219,7 @@ fun VaultScreen(
                 error = pinError,
                 canRecover = securityQuestion != null,
                 blockUntilMs = lockBlockUntil,
+                unlocking = unlocking,
                 onUnlock = { secret -> viewModel.unlock(secret) },
                 onForgot = { viewModel.startRecovery() },
             )

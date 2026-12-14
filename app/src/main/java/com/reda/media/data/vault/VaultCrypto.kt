@@ -116,8 +116,16 @@ object VaultCrypto {
 
     // ---------------------------------------------------------------- legacy key
 
+    @Volatile
+    private var legacyKeyCache: SecretKey? = null
+
     /** The old Keystore key. Only used to read version 1 files and to migrate them. */
     fun legacyKey(): SecretKey {
+        legacyKeyCache?.let { return it }
+        return loadLegacyKey().also { legacyKeyCache = it }
+    }
+
+    private fun loadLegacyKey(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
 

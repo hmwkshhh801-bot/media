@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appViewModel: AppViewModel = hiltViewModel()
             val appearance by appViewModel.appearance.collectAsStateWithLifecycle()
+            val ready by appViewModel.ready.collectAsStateWithLifecycle()
 
             var lastCrash by androidx.compose.runtime.remember {
                 androidx.compose.runtime.mutableStateOf(CrashLogger.lastCrash(this@MainActivity))
@@ -86,7 +87,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    MediaApp()
+                    // The window paints immediately; the screens wait for the saved
+                    // theme so nothing is drawn twice in two different colours.
+                    if (ready) MediaApp()
                 }
             }
         }
