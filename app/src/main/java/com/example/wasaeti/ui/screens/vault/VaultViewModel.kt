@@ -150,7 +150,7 @@ class VaultViewModel @Inject constructor(
      * Thumbnails already decrypted in this session, so returning to the grid is instant.
      * Bounded, so a vault with thousands of files cannot grow memory without limit.
      */
-    private val thumbnails = object : LinkedHashMap<String, Bitmap>(64, 0.75f, true) {
+    private val thumbnails = object : LinkedHashMap<String, Bitmap>(160, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>): Boolean =
             size > MAX_THUMBNAILS
     }

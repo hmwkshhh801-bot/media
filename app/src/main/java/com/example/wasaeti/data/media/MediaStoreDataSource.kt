@@ -113,8 +113,29 @@ class MediaStoreDataSource(private val context: Context) {
         ids
     }
 
+    // The ordered id list is the same for every open in a short window; rescanning the
+    // whole library each time a player or the viewer opens was wasted work.
+    private var orderedVideoCache: Pair<String, List<Long>>? = null
+    private var orderedVideoCacheAt = 0L
+    private var orderedPhotoCache: Pair<String, List<Long>>? = null
+    private var orderedPhotoCacheAt = 0L
+    private val cacheTtlMs = 20_000L
+
     /** Ids of one album (or of every photo) in order, used by the swipeable viewer. */
-    suspend fun orderedPhotoIds(sort: PhotoSort, bucketId: String?): List<Long> =
+    suspend fun orderedPhotoIds(sort: PhotoSort, bucketId: String?): List<Long> {
+        val key = "${sort.name}:${bucketId.orEmpty()}"
+        val now = System.currentTimeMillis()
+        val cached = orderedPhotoCache
+        if (cached != null && cached.first == key && now - orderedPhotoCacheAt < cacheTtlMs) {
+            return cached.second
+        }
+        val fresh = queryOrderedPhotoIds(sort, bucketId)
+        orderedPhotoCache = key to fresh
+        orderedPhotoCacheAt = now
+        return fresh
+    }
+
+    private suspend fun queryOrderedPhotoIds(sort: PhotoSort, bucketId: String?): List<Long> =
         withContext(Dispatchers.IO) {
             val ids = ArrayList<Long>()
             val selection = if (bucketId == null) null else "${MediaStore.Images.Media.BUCKET_ID} = ?"
