@@ -1,5 +1,7 @@
 package com.example.wasaeti.ui.screens.vault
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -341,6 +344,8 @@ fun ChangeLockDialog(
     var confirmation by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     var patternStage by remember { mutableStateOf(0) }
+    // Which of the three boxes the keypad is typing into: current, new, confirm.
+    var activeField by remember { mutableStateOf(0) }
     // Saving costs a real derivation, so the dialog says it is working, and it only shows
     // the green confirmation once the change has actually been made.
     var working by remember { mutableStateOf(false) }
@@ -358,11 +363,27 @@ fun ChangeLockDialog(
         title = { Text(text = stringResource(R.string.vault_pin_change)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecretField(
-                    value = current,
-                    label = stringResource(R.string.vault_pin_current),
-                    onChange = { current = it },
-                )
+                // The current lock is entered the way it was set: a pattern is drawn, a
+                // number password is typed on the app's own pad. No system keyboard opens
+                // anywhere in this dialog.
+                if (currentMode == LockMode.PATTERN) {
+                    Text(
+                        text = stringResource(R.string.vault_pin_current),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    PatternLock(
+                        onComplete = { pattern -> current = pattern },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    PinEntryRow(
+                        label = stringResource(R.string.vault_pin_current),
+                        value = current,
+                        selected = activeField == 0,
+                        onClick = { activeField = 0 },
+                    )
+                }
                 LockModeSwitch(mode = newMode, onChange = {
                     newMode = it
                     newSecret = ""
@@ -389,15 +410,40 @@ fun ChangeLockDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    SecretField(
-                        value = newSecret,
+                    PinEntryRow(
                         label = stringResource(R.string.vault_pin_new),
-                        onChange = { newSecret = it },
+                        value = newSecret,
+                        selected = activeField == 1,
+                        onClick = { activeField = 1 },
                     )
-                    SecretField(
-                        value = confirmation,
+                    PinEntryRow(
                         label = stringResource(R.string.vault_pin_confirm),
-                        onChange = { confirmation = it },
+                        value = confirmation,
+                        selected = activeField == 2,
+                        onClick = { activeField = 2 },
+                    )
+                    // The app's own keypad, the same one the unlock screen uses.
+                    NumberPad(
+                        onDigit = { digit ->
+                            if (working || saved) return@NumberPad
+                            when (activeField) {
+                                0 -> if (current.length < 6) current += digit
+                                1 -> if (newSecret.length < 6) newSecret += digit
+                                else -> if (confirmation.length < 6) confirmation += digit
+                            }
+                            if (activeField == 1 && newSecret.length >= 4) activeField = 2
+                        },
+                        onDelete = {
+                            if (working || saved) return@NumberPad
+                            when (activeField) {
+                                0 -> current = current.dropLast(1)
+                                1 -> newSecret = newSecret.dropLast(1)
+                                else -> confirmation = confirmation.dropLast(1)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
                     )
                 }
                 if (working || saved) {
@@ -506,4 +552,37 @@ fun SecretField(
         },
         modifier = modifier.fillMaxWidth(),
     )
+}
+
+/** One number box in the change dialog: its label, dots for what is typed, and a tap target. */
+@Composable
+private fun PinEntryRow(
+    label: String,
+    value: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                } else {
+                    Color.Transparent
+                },
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        PinDots(length = value.length, modifier = Modifier.padding(end = 4.dp))
+    }
 }
