@@ -39,6 +39,8 @@ import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -375,6 +377,37 @@ fun MusicPlayerScreen(
                         tint = if (shuffle) Gold else Gold.copy(alpha = 0.5f),
                     )
                 }
+            }
+
+            // The ten-second jumps: they move the real audio, not a decoration.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, start = 44.dp, end = 44.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TenSecondPill(
+                    label = "10s",
+                    minus = true,
+                    onClick = {
+                        haptics.tick()
+                        controller?.let {
+                            it.seekTo((it.currentPosition - 10_000L).coerceAtLeast(0L))
+                        }
+                    },
+                )
+                TenSecondPill(
+                    label = "10s",
+                    minus = false,
+                    onClick = {
+                        haptics.tick()
+                        controller?.let {
+                            val end = if (it.duration > 0) it.duration else it.currentPosition + 10_000L
+                            it.seekTo((it.currentPosition + 10_000L).coerceAtMost(end))
+                        }
+                    },
+                )
             }
 
             // Volume
@@ -744,4 +777,34 @@ private fun loadArt(context: Context, albumId: Long): Bitmap? {
     return runCatching {
         context.contentResolver.openInputStream(uri)?.use { stream -> BitmapFactory.decodeStream(stream) }
     }.getOrNull()
+}
+
+/** A rounded ten-second jump button. */
+@Composable
+private fun TenSecondPill(
+    label: String,
+    minus: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.12f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = if (minus) Icons.Filled.Replay10 else Icons.Filled.Forward10,
+            contentDescription = null,
+            tint = Gold,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = if (minus) "-$label" else "+$label",
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+    }
 }
