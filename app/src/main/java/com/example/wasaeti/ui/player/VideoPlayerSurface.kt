@@ -110,6 +110,9 @@ fun VideoPlayerSurface(
         onDispose { previewLoader?.release() }
     }
     var error by remember { mutableStateOf(false) }
+    // A new player is a fresh start: without this the error from the previous attempt stayed
+    // on screen over the next one, which is how a working picture looked broken.
+    LaunchedEffect(player) { error = false }
     var aspect by remember { mutableStateOf(PlayerAspect.FIT_H) }
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var enhancer by remember { mutableStateOf(ENHANCER_OFF) }
