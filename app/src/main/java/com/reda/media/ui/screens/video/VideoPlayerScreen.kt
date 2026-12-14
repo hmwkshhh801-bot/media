@@ -194,6 +194,9 @@ fun VideoPlayerScreen(
     var showCustomSleep by remember { mutableStateOf(false) }
     var showFloatPrompt by remember { mutableStateOf(false) }
     var autoRotate by remember { mutableStateOf(com.reda.media.ui.player.PlayerPrefs.autoRotate(context)) }
+    var backgroundPlayback by remember {
+        mutableStateOf(com.reda.media.ui.player.PlayerPrefs.backgroundPlayback(context))
+    }
 
     // A video opens the phone into landscape unless he turned that off.
     LaunchedEffect(Unit) {
@@ -255,6 +258,15 @@ fun VideoPlayerScreen(
         onDispose {
             viewModel.savePlaybackPosition(player.currentPosition)
             player.removeListener(listener)
+            // Leaving closes the video: the picture and the sound stop with it, unless he
+            // turned background playback on himself. Read at the moment he leaves.
+            if (!com.reda.media.ui.player.PlayerPrefs.backgroundPlayback(context)) {
+                runCatching {
+                    player.pause()
+                    player.stop()
+                    player.clearMediaItems()
+                }
+            }
         }
     }
 
@@ -563,6 +575,11 @@ fun VideoPlayerScreen(
                 onAutoRotate = {
                     autoRotate = !autoRotate
                     com.reda.media.ui.player.PlayerPrefs.setAutoRotate(context, autoRotate)
+                },
+                background = backgroundPlayback,
+                onBackground = {
+                    backgroundPlayback = !backgroundPlayback
+                    com.reda.media.ui.player.PlayerPrefs.setBackgroundPlayback(context, backgroundPlayback)
                 },
                 onFavourite = {
                     viewModel.toggleFavourite()

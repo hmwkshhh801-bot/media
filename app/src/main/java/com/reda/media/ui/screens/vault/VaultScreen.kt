@@ -393,7 +393,7 @@ fun VaultScreen(
                     onClick = {
                         restoreTarget = item
                         actionItem = null
-                        restoreLauncher.launch(item.displayName)
+                        restoreLauncher.launch(exportName(item))
                     },
                 ) { Text(text = stringResource(R.string.vault_restore)) }
             },
@@ -696,3 +696,28 @@ private fun stateLabel(state: VaultState): String = stringResource(
         VaultState.FAILED -> R.string.vault_state_failed
     },
 )
+
+/** The name the phone should save under, with the extension the file really has. */
+private fun exportName(item: VaultItem): String {
+    val name = item.displayName.ifBlank { "vault-file" }
+    if (name.substringAfterLast('.', "").length in 2..5) return name
+    val extension = when {
+        item.mimeType.contains("mp4") -> "mp4"
+        item.mimeType.contains("quicktime") -> "mov"
+        item.mimeType.contains("matroska") -> "mkv"
+        item.mimeType.contains("webm") -> "webm"
+        item.mimeType.contains("3gpp") -> "3gp"
+        item.mimeType.contains("mpeg") -> "mp3"
+        item.mimeType.contains("aac") -> "aac"
+        item.mimeType.contains("wav") -> "wav"
+        item.mimeType.contains("flac") -> "flac"
+        item.mimeType.contains("ogg") -> "ogg"
+        item.mimeType.contains("jpeg") -> "jpg"
+        item.mimeType.contains("png") -> "png"
+        item.mimeType.contains("gif") -> "gif"
+        item.mimeType.contains("webp") -> "webp"
+        item.mimeType.contains("pdf") -> "pdf"
+        else -> "bin"
+    }
+    return "$name.$extension"
+}

@@ -76,7 +76,7 @@ import com.reda.media.R
 import com.reda.media.ui.components.formatDuration
 
 /** The picture colour used for the progress bar and every active element. */
-val PlayerAccent = Color(0xFF2BD9A0)
+val PlayerAccent = Color(0xFF9FA8FF)
 
 /** How the picture is presented inside the screen. */
 enum class PlayerAspect(
@@ -186,11 +186,7 @@ fun ProPlayerControls(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(chromeBack.copy(alpha = 0.92f), Color.Transparent),
-                    ),
-                )
+                .background(chromeBack)
                 .padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -294,11 +290,7 @@ fun ProPlayerControls(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color.Transparent, chromeBack.copy(alpha = 0.94f)),
-                    ),
-                )
+                .background(chromeBack)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
             if (sleepLabel != null) {
@@ -342,6 +334,10 @@ fun ProPlayerControls(
                 )
             }
 
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                    androidx.compose.ui.unit.LayoutDirection.Ltr,
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -403,6 +399,7 @@ fun ProPlayerControls(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                 }
+            }
             }
         }
     }

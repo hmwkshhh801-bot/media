@@ -403,8 +403,12 @@ private fun PhotoGrid(
                     photo = photo,
                     isFavourite = favourites.contains(photo.id),
                     selected = selected.contains(photo.id),
-                    onClick = { onToggle(photo.id) },
-                    onOpen = { onOpenPhoto(album, photo.id) },
+                    // A tap opens the photo; a long press starts a selection, and while a
+                    // selection is on, a tap adds to it.
+                    onClick = {
+                        if (selected.isNotEmpty()) onToggle(photo.id) else onOpenPhoto(album, photo.id)
+                    },
+                    onLongClick = { onToggle(photo.id) },
                 )
             }
         }
@@ -418,14 +422,14 @@ private fun PhotoCell(
     isFavourite: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
-    onOpen: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(10.dp))
-            .combinedClickable(onClick = onClick, onDoubleClick = onOpen),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         ThumbnailImage(
             uri = photo.uri,

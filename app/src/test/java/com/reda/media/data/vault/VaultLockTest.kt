@@ -55,6 +55,16 @@ class VaultLockTest {
         assertTrue(VaultLock.matches("2580", salt, legacy))
     }
 
+    @Test
+    fun `a single derivation hash still verifies through the older check`() {
+        // A v3 hash read by the old parser would take "3" as the iteration count.
+        val salt = VaultLock.newSalt()
+        val derived = VaultLock.deriveBytes("1478", salt)
+        val stored = VaultLock.hashFor(derived)
+        assertTrue(VaultLock.matches("1478", salt, stored))
+        assertFalse(VaultLock.matches("1479", salt, stored))
+    }
+
     private fun legacyHash(secret: String, salt: String, iterations: Int): String {
         val spec = javax.crypto.spec.PBEKeySpec(
             secret.toCharArray(),

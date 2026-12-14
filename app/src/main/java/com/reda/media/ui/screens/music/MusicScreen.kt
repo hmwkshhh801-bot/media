@@ -142,6 +142,11 @@ fun MusicScreen(
             playingAlbumId = song.albumId
             durationMs = song.durationMs
         }
+        // The real length comes from the player once it knows the file, so the bar never
+        // shows a made-up total.
+        val known = player.duration
+        if (known > 0) durationMs = known
+        if (positionMs > durationMs) positionMs = durationMs
         shuffle = player.shuffleModeEnabled
         repeatMode = player.repeatMode
     }
@@ -179,8 +184,10 @@ fun MusicScreen(
         while (true) {
             controller?.let { player ->
                 if (player.isPlaying) {
-                    positionMs = player.currentPosition
                     if (player.duration > 0) durationMs = player.duration
+                    positionMs = player.currentPosition.coerceAtMost(
+                        if (durationMs > 0) durationMs else player.currentPosition,
+                    )
                     viewModel.prefs.lastPositionMs = player.currentPosition
                 }
             }
@@ -374,7 +381,7 @@ fun MusicScreen(
         val visible = viewModel.visibleSongs()
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 12.dp),
+            contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             itemsIndexed(items = visible, key = { _, song -> song.id }) { index, song ->
                 SongRow(

@@ -78,6 +78,12 @@ object VaultLock {
 
     /** Constant time comparison, so a wrong PIN cannot be narrowed down by timing. */
     fun matches(pin: String, salt: String, expectedHash: String): Boolean {
+        // A single-derivation hash must be checked the way it was written. Reading it as
+        // an older hash would take "3" for the iteration count and reject a correct PIN.
+        if (expectedHash.startsWith("v3:")) {
+            val derived = deriveBytes(pin, salt, iterationsOf(expectedHash))
+            return verifyDerived(derived, expectedHash)
+        }
         val separator = expectedHash.indexOf(':')
         val iterations = if (expectedHash.startsWith("v") && separator > 0) {
             expectedHash.substring(1, separator).toIntOrNull() ?: LEGACY_ITERATIONS

@@ -96,6 +96,7 @@ fun VideoPlayerSurface(
     var showMenu by remember { mutableStateOf(false) }
     var showCustomSleep by remember { mutableStateOf(false) }
     var autoRotateOn by remember { mutableStateOf(PlayerPrefs.autoRotate(context)) }
+    var backgroundOn by remember { mutableStateOf(PlayerPrefs.backgroundPlayback(context)) }
 
     DisposableEffect(player) {
         val active = player ?: return@DisposableEffect onDispose { }
@@ -343,6 +344,11 @@ fun VideoPlayerSurface(
                 onAutoRotate = {
                     autoRotateOn = !autoRotateOn
                     PlayerPrefs.setAutoRotate(context, autoRotateOn)
+                },
+                background = backgroundOn,
+                onBackground = {
+                    backgroundOn = !backgroundOn
+                    PlayerPrefs.setBackgroundPlayback(context, backgroundOn)
                 },
                 onFavourite = { showMenu = false },
                 onShare = { showMenu = false },

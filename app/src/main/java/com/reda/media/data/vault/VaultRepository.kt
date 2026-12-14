@@ -230,6 +230,10 @@ class VaultRepository @Inject constructor(
         } else {
             null
         }
+        // A blob that will not open must never be replaced: that would strand every file
+        // already in the vault under a key nobody has. Only a vault with no key at all
+        // gets a fresh one.
+        if (existing == null && blob != null) return@withContext false
         val key = existing ?: VaultCrypto.newVaultKey()
         val derived = VaultLock.deriveBytes(secret, salt)
         val rewrapped = VaultCrypto.wrap(key, VaultCrypto.wrappingKeyFrom(derived))
@@ -567,6 +571,25 @@ class VaultRepository @Inject constructor(
     }
 
     /** Decrypts a whole photo for the viewer, refusing anything unreasonably large. */
+    /**
+     * Writes the decrypted bytes to a private file the player can open. The encrypted copy
+     * is only read; nothing in the vault is changed, moved or rewritten.
+     */
+    suspend fun exportToFile(id: String, target: java.io.File): Boolean = withContext(Dispatchers.IO) {
+        val source = fileFor(id)
+        if (!source.exists()) return@withContext false
+        runCatching {
+            val header = VaultCrypto.headerOf(source)
+            target.parentFile?.mkdirs()
+            java.io.FileOutputStream(target).use { out ->
+                for (index in 0 until header.chunks) {
+                    out.write(VaultCrypto.decryptChunkUsing(header, source, index))
+                }
+            }
+            true
+        }.getOrDefault(false)
+    }
+
     suspend fun photoBytes(id: String): ByteArray? = withContext(Dispatchers.IO) {
         val file = fileFor(id)
         if (!file.exists()) return@withContext null

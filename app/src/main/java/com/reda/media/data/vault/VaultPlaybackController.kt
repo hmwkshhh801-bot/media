@@ -6,8 +6,13 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,9 +25,12 @@ import kotlinx.coroutines.flow.asStateFlow
 class VaultPlaybackController @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val factory: VaultDataSource.Factory,
+    private val repository: VaultRepository,
 ) {
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var player: ExoPlayer? = null
+    private var playingFile: File? = null
 
     /** Where each vault file stopped in this session, so it resumes instead of restarting. */
     private val positions = mutableMapOf<String, Long>()
@@ -43,21 +51,6 @@ class VaultPlaybackController @Inject constructor(
     fun play(item: VaultItem) {
         if (stateInternal.value.itemId == item.id && player != null) return
         release()
-        val created = ExoPlayer.Builder(
-            context,
-            DefaultMediaSourceFactory(context).setDataSourceFactory(factory),
-        ).build()
-        created.addListener(
-            object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
-                }
-            },
-        )
-        created.setMediaItem(MediaItem.fromUri(VaultDataSource.uriFor(item.id)))
-        created.prepare()
-        created.playWhenReady = true
-        player = created
         stateInternal.value = VaultPlaybackState(
             itemId = item.id,
             title = item.displayName,
@@ -65,6 +58,36 @@ class VaultPlaybackController @Inject constructor(
             isPlaying = true,
             minimized = false,
         )
+        // The encrypted file is opened by decrypting it into a private copy the player can
+        // read as an ordinary file. That is what makes every container it can already play
+        // (including the phone's own camera recordings) play from the vault too.
+        scope.launch {
+            val extension = item.displayName.substringAfterLast('.', "mp4").ifBlank { "mp4" }
+            val local = File(context.cacheDir, "vault-play-${item.id}.$extension")
+            val ready = repository.exportToFile(item.id, local)
+            if (!ready) return@launch
+            playingFile = local
+            val created = ExoPlayer.Builder(
+                context,
+                DefaultMediaSourceFactory(context).setDataSourceFactory(factory),
+            ).build()
+            created.addListener(
+                object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
+                    }
+                },
+            )
+            created.setMediaItem(
+                MediaItem.Builder()
+                    .setUri(android.net.Uri.fromFile(local))
+                    .setMimeType(item.mimeType.takeIf { it.isNotBlank() })
+                    .build(),
+            )
+            created.prepare()
+            created.playWhenReady = true
+            player = created
+        }
     }
 
     fun setMinimized(minimized: Boolean) {
@@ -86,6 +109,9 @@ class VaultPlaybackController @Inject constructor(
     private fun release() {
         player?.release()
         player = null
+        // The decrypted copy is a working file only; it never outlives the playback.
+        playingFile?.let { file -> runCatching { file.delete() } }
+        playingFile = null
     }
 }
 
