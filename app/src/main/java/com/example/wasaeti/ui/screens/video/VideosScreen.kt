@@ -94,6 +94,7 @@ private val VideoDateInk = Color(0xFF8A8A96)
 @Composable
 fun VideosScreen(
     onOpenVideo: (Long) -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: VideosViewModel = hiltViewModel(),
     countsViewModel: MediaCountsViewModel = hiltViewModel(),
