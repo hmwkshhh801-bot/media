@@ -54,152 +54,17 @@ import kotlinx.coroutines.delay
 @Composable
 fun LockSetup(
     mode: LockMode,
-    error: Boolean,
     onModeChange: (LockMode) -> Unit,
     onCreate: (String, String, LockMode) -> Boolean,
-    confirmLabel: Int = R.string.vault_pin_save,
 ) {
-    // The numeric screen has its own file and its own look; the pattern screen below is
-    // unchanged.
-    if (mode == LockMode.PIN) {
-        CreateVaultPinScreen(
-            mode = mode,
-            onModeChange = onModeChange,
-            onCreate = onCreate,
-        )
-        return
-    }
-
-    var firstPattern by remember { mutableStateOf<String?>(null) }
-    var confirmPattern by remember { mutableStateOf<String?>(null) }
-    var mismatch by remember { mutableStateOf(false) }
-    var pin by remember { mutableStateOf("") }
-    var pinConfirmation by remember { mutableStateOf("") }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Lock,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(34.dp),
-        )
-        Text(
-            text = stringResource(R.string.vault_pin_create_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 10.dp),
-        )
-        Text(
-            text = stringResource(R.string.vault_pin_warning),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 6.dp, bottom = 18.dp),
-        )
-
-        LockModeSwitch(mode = mode, onChange = {
-            mismatch = false
-            firstPattern = null
-            confirmPattern = null
-            onModeChange(it)
-        })
-
-        if (mode == LockMode.PATTERN) {
-            Text(
-                text = stringResource(
-                    if (firstPattern == null) R.string.lock_draw_new else R.string.lock_draw_again,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 20.dp),
-            )
-            PatternLock(
-                onComplete = { pattern ->
-                    val first = firstPattern
-                    if (first == null) {
-                        firstPattern = pattern
-                        mismatch = false
-                    } else {
-                        confirmPattern = pattern
-                        if (first == pattern) {
-                            onCreate(first, pattern, LockMode.PATTERN)
-                        } else {
-                            mismatch = true
-                            firstPattern = null
-                            confirmPattern = null
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth(0.86f)
-                    .padding(top = 10.dp),
-            )
-        } else {
-            var activeField by remember { mutableStateOf(0) }
-            PinEntryRow(
-                label = stringResource(R.string.vault_pin),
-                value = pin,
-                selected = activeField == 0,
-                onClick = { activeField = 0 },
-            )
-            PinEntryRow(
-                label = stringResource(R.string.vault_pin_confirm),
-                value = pinConfirmation,
-                selected = activeField == 1,
-                onClick = { activeField = 1 },
-            )
-            NumberPad(
-                onDigit = { digit ->
-                    if (activeField == 0) {
-                        if (pin.length < 6) pin += digit
-                    } else if (pinConfirmation.length < 6) {
-                        pinConfirmation += digit
-                    }
-                },
-                onDelete = {
-                    if (activeField == 0) pin = pin.dropLast(1) else pinConfirmation = pinConfirmation.dropLast(1)
-                },
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            Button(
-                onClick = { onCreate(pin, pinConfirmation, LockMode.PIN) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-            ) {
-                Text(text = stringResource(confirmLabel))
-            }
-        }
-
-        if (error) {
-            Text(
-                text = stringResource(
-                    if (mode == LockMode.PATTERN) R.string.lock_pattern_short else R.string.vault_pin_error,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-        }
-        if (mismatch) {
-            Text(
-                text = stringResource(R.string.lock_pattern_mismatch),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-        }
-    }
+    // One page for both states. The pattern used to be drawn here in the app's light theme,
+    // which is the page he photographed and called broken; the same dark glass screen now
+    // draws the digits and the pattern, and the switch never leaves it.
+    CreateVaultPinScreen(
+        mode = mode,
+        onModeChange = onModeChange,
+        onCreate = onCreate,
+    )
 }
 
 /** The lock screen: draw the pattern or type the number password. */
