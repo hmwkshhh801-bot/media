@@ -260,4 +260,26 @@
     <string name="photos_show">Restore</string>
     <string name="photos_selected">%1$d selected</string>
     <string name="photos_clear_selection">Clear selection</string>
+    <string name="player_menu">More</string>
+    <string name="player_aspect_title">Aspect ratio</string>
+    <string name="player_decoder">Decoder</string>
+    <string name="player_decoder_hw">HW decoder</string>
+    <string name="player_decoder_sw">SW decoder</string>
+    <string name="player_sleep_title">Sleep in:</string>
+    <string name="player_sleep_off">Off</string>
+    <string name="player_sleep_10">10 mins</string>
+    <string name="player_sleep_30">30 mins</string>
+    <string name="player_sleep_60">60 mins</string>
+    <string name="player_sleep_end">End of video</string>
+    <string name="player_sleep_custom">Custom</string>
+    <string name="player_sleep_custom_title">Minutes until it stops?</string>
+    <string name="player_enhancer">Smart enhancer</string>
+    <string name="player_enhancer_original">Original</string>
+    <string name="player_enhancer_all">Apply to all</string>
+    <string name="player_float">Floating window</string>
+    <string name="player_quality_hd">HD</string>
+    <string name="player_playlist">Playlist</string>
+    <string name="aspect_fit_v">Fit-V</string>
+    <string name="aspect_fill">Fill</string>
+    <string name="player_decoder_switched">Decoder changed</string>
 </resources>

@@ -69,6 +69,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -95,6 +97,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import androidx.core.content.ContextCompat
 import android.content.ComponentName
@@ -105,12 +108,23 @@ import androidx.media3.common.Tracks
 import androidx.media3.ui.PlayerView
 import com.reda.media.R
 import com.reda.media.ui.player.PlayerGestureLayer
+import com.reda.media.ui.player.PlayerAspect
+import com.reda.media.ui.player.ProPlayerControls
+import com.reda.media.ui.player.ScrubPreview
+import com.reda.media.ui.player.AspectSheet
+import com.reda.media.ui.player.SleepSheet
+import com.reda.media.ui.player.EnhancerSheet
+import com.reda.media.ui.player.MoreSheet
+import com.reda.media.ui.player.ENHANCER_OFF
+import com.reda.media.ui.player.SLEEP_END_OF_VIDEO
 import com.reda.media.domain.models.VideoItem
 import com.reda.media.ui.components.formatDuration
 import com.reda.media.ui.player.AspectRatioOption
 import com.reda.media.ui.player.AspectRatioSheet
 import com.reda.media.ui.player.SeekPreviewLoader
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
@@ -167,7 +181,17 @@ fun VideoPlayerScreen(
     var volume by remember { mutableStateOf(1f) }
     var locked by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
-    var aspect by remember { mutableStateOf(AspectRatioOption.FIT) }
+    var aspect by remember { mutableStateOf(PlayerAspect.FIT_H) }
+    var softwareDecoder by remember { mutableStateOf(false) }
+    var enhancer by remember { mutableStateOf(ENHANCER_OFF) }
+    var enhancerAll by remember { mutableStateOf(false) }
+    var sleepMinutes by remember { mutableStateOf<Int?>(null) }
+    var sleepLeft by remember { mutableIntStateOf(0) }
+    var brightness by remember { mutableFloatStateOf(readScreenBrightness(context)) }
+    var showSleep by remember { mutableStateOf(false) }
+    var showEnhancer by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    var showCustomSleep by remember { mutableStateOf(false) }
     var showAspectSheet by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
@@ -234,6 +258,22 @@ fun VideoPlayerScreen(
         }
     }
 
+    // The sleep timer counts down and then pauses, so a film never plays on all night.
+    LaunchedEffect(sleepMinutes) {
+        val minutes = sleepMinutes
+        if (minutes == null || minutes <= 0) {
+            sleepLeft = 0
+            return@LaunchedEffect
+        }
+        sleepLeft = minutes
+        while (sleepLeft > 0) {
+            delay(60_000)
+            sleepLeft -= 1
+        }
+        mediaController?.pause()
+        sleepMinutes = null
+    }
+
     // A finished file hands over to the next one in the folder, so watching does not stop.
     LaunchedEffect(playbackEnded, neighbours) {
         if (!playbackEnded) return@LaunchedEffect
@@ -256,12 +296,17 @@ fun VideoPlayerScreen(
         }
     }
 
+    // Decoding a frame is slow, so it happens off the main thread and only after the finger
+    // has settled for a moment; otherwise scrubbing stutters.
     LaunchedEffect(dragPosition) {
         val target = dragPosition
         if (target == null) {
             previewFrame = null
-        } else {
-            previewFrame = previewLoader?.frameAt(target.toLong())
+            return@LaunchedEffect
+        }
+        delay(45)
+        previewFrame = withContext(Dispatchers.Default) {
+            previewLoader?.frameAt(target.toLong())
         }
     }
 
@@ -321,24 +366,6 @@ fun VideoPlayerScreen(
             onSeekCancel = { dragPosition = null },
         )
 
-        if (locked) {
-            // While locked the controls stay hidden; one small button brings them back.
-            androidx.compose.material3.SmallFloatingActionButton(
-                onClick = {
-                    locked = false
-                    controlsVisible = true
-                },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 12.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.LockOpen,
-                    contentDescription = stringResource(R.string.player_unlock),
-                )
-            }
-        }
-
         errorMessage?.let { message ->
             Column(
                 modifier = Modifier
@@ -359,35 +386,41 @@ fun VideoPlayerScreen(
         }
 
         AnimatedVisibility(
-            visible = controlsVisible && !locked,
+            visible = controlsVisible || locked,
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
-            PlayerOverlay(
+            ProPlayerControls(
                 title = video?.name.orEmpty(),
-                qualityLabel = qualityLabel(video),
+                resolutionLabel = qualityLabel(video),
                 isPlaying = isPlaying,
                 locked = locked,
-                positionMs = dragPosition?.toLong() ?: positionMs,
+                positionMs = positionMs,
                 durationMs = durationMs,
+                scrubPreview = ScrubPreview(
+                    frame = previewFrame,
+                    positionMs = dragPosition?.toLong() ?: positionMs,
+                ),
+                dragging = dragPosition != null,
                 speed = speed,
-                volume = volume,
                 aspect = aspect,
                 fullscreen = fullscreen,
-                isFavourite = favourites.contains(viewModel.videoId),
-                previewFrame = previewFrame,
-                dragFraction = dragPosition?.let { target ->
-                    if (durationMs > 0L) (target / durationMs).toFloat().coerceIn(0f, 1f) else null
-                },
-                currentPositionMs = positionMs,
+                subtitleTracks = videoTracks.count { it.group.type == C.TRACK_TYPE_TEXT },
                 hasPrevious = neighbours.previousId != null,
                 hasNext = neighbours.nextId != null,
+                sleepLabel = when {
+                    sleepMinutes == null -> null
+                    sleepMinutes == SLEEP_END_OF_VIDEO -> stringResource(R.string.player_sleep_end)
+                    else -> stringResource(R.string.music_sleep_left, sleepLeft.coerceAtLeast(0))
+                },
                 onBack = onBack,
                 onTogglePlay = {
-                    val player = mediaController ?: return@PlayerOverlay
+                    val player = mediaController ?: return@ProPlayerControls
                     if (player.isPlaying) player.pause() else player.play()
                 },
-                onBack10 = { mediaController?.seekTo(((mediaController?.currentPosition ?: 0L) - 10_000).coerceAtLeast(0L)) },
+                onBack10 = {
+                    mediaController?.seekTo(((mediaController?.currentPosition ?: 0L) - 10_000).coerceAtLeast(0L))
+                },
                 onForward10 = {
                     val limit = if (durationMs > 0) durationMs else Long.MAX_VALUE
                     mediaController?.seekTo(((mediaController?.currentPosition ?: 0L) + 10_000).coerceAtMost(limit))
@@ -398,25 +431,28 @@ fun VideoPlayerScreen(
                     speed = nextSpeed(speed)
                     mediaController?.setPlaybackSpeed(speed)
                 },
-                onToggleLock = {
-                    locked = !locked
+                onLock = {
+                    locked = true
+                    controlsVisible = false
+                },
+                onUnlock = {
+                    locked = false
                     controlsVisible = true
                 },
                 onAspect = { showAspectSheet = true },
+                onSleep = { showSleep = true },
+                onEnhancer = { showEnhancer = true },
+                onMenu = { showMenu = true },
                 onQueue = {
                     viewModel.loadQueue()
                     showQueue = true
                 },
-                onVolume = { showVolume = true },
+                onSubtitles = { cycleSubtitles(mediaController) },
                 onRotate = { orientation = orientation.next(); applyOrientation(context, orientation) },
-                onPip = { enterPip(context) },
                 onFullscreen = { fullscreen = !fullscreen },
-                onSettings = { showSettings = true },
-                onFavourite = { viewModel.toggleFavourite() },
-                onShare = { video?.let { shareVideo(context, it) } },
-                onDelete = { confirmDelete = true },
-                onSeekStart = { dragPosition = it },
-                onSeek = { dragPosition = it },
+                onPip = { enterPip(context) },
+                onSeekStart = { },
+                onSeek = { fraction -> dragPosition = fraction * durationMs },
                 onSeekFinished = {
                     dragPosition?.let { target -> mediaController?.seekTo(target.toLong()) }
                     dragPosition = null
@@ -425,78 +461,23 @@ fun VideoPlayerScreen(
         }
 
         if (showAspectSheet) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                AspectRatioSheet(
-                    selected = aspect,
-                    onSelect = { option ->
-                        aspect = option
-                        showAspectSheet = false
-                    },
-                    onClose = { showAspectSheet = false },
-                )
-            }
-        }
-
-        if (showVolume) {
-            VolumePanel(
-                volume = volume,
-                onChange = {
-                    volume = it
-                    mediaController?.volume = it
+            AspectSheet(
+                selected = aspect,
+                softwareDecoder = softwareDecoder,
+                onSelect = { option ->
+                    aspect = option
+                    showAspectSheet = false
                 },
-                onDismiss = { showVolume = false },
-                modifier = Modifier.align(Alignment.Center),
-            )
-        }
-
-        if (showSettings) {
-            PlayerSettingsPanel(
-                tracks = videoTracks,
-                aspect = aspect,
-                speed = speed,
-                locked = locked,
-                fullscreen = fullscreen,
-                orientation = orientation,
-                onSelectTrack = { choice ->
-                    mediaController?.let { player ->
-                        val parameters = player.trackSelectionParameters
-                            .buildUpon()
-                            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
-                            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                        if (choice != null) {
-                            parameters.setOverrideForType(
-                                TrackSelectionOverride(
-                                    choice.group.mediaTrackGroup,
-                                    choice.trackIndex,
-                                ),
-                            )
-                        }
-                        player.trackSelectionParameters = parameters.build()
-                    }
-                    showSettings = false
+                onDecoder = { software ->
+                    softwareDecoder = software
+                    sendPlayerCommand(
+                        mediaController,
+                        com.reda.media.playback.PlaybackService.COMMAND_DECODER,
+                        com.reda.media.playback.PlaybackService.ARG_SOFTWARE to software,
+                    )
+                    showAspectSheet = false
                 },
-                onAspect = {
-                    showSettings = false
-                    showAspectSheet = true
-                },
-                onSpeed = {
-                    speed = nextSpeed(speed)
-                    mediaController?.setPlaybackSpeed(speed)
-                },
-                onToggleLock = {
-                    locked = !locked
-                    showSettings = false
-                },
-                onFullscreen = {
-                    fullscreen = !fullscreen
-                    showSettings = false
-                },
-                onOrientation = {
-                    orientation = it
-                    applyOrientation(context, orientation)
-                    showSettings = false
-                },
-                onDismiss = { showSettings = false },
+                onDismiss = { showAspectSheet = false },
             )
         }
 
@@ -508,6 +489,108 @@ fun VideoPlayerScreen(
                     onOpenVideo(id)
                 },
                 onDismiss = { showQueue = false },
+            )
+        }
+
+        if (showSleep) {
+            SleepSheet(
+                sleepMinutes = sleepMinutes,
+                volume = volume,
+                brightness = brightness,
+                onSleep = {
+                    sleepMinutes = it
+                    showSleep = false
+                },
+                onCustom = {
+                    showSleep = false
+                    showCustomSleep = true
+                },
+                onVolume = {
+                    volume = it
+                    mediaController?.volume = it
+                },
+                onBrightness = {
+                    brightness = it
+                    writeScreenBrightness(context, it)
+                },
+                onDismiss = { showSleep = false },
+            )
+        }
+
+        if (showEnhancer) {
+            EnhancerSheet(
+                preset = enhancer,
+                applyToAll = enhancerAll,
+                onPreset = { preset ->
+                    enhancer = preset
+                    sendPlayerCommand(
+                        mediaController,
+                        com.reda.media.playback.PlaybackService.COMMAND_ENHANCER,
+                        com.reda.media.playback.PlaybackService.ARG_PRESET to preset,
+                    )
+                },
+                onApplyToAll = { enhancerAll = it },
+                onDismiss = { showEnhancer = false },
+            )
+        }
+
+        if (showMenu) {
+            MoreSheet(
+                isFavourite = favourites.contains(viewModel.videoId),
+                hasSubtitles = videoTracks.any { it.group.type == C.TRACK_TYPE_TEXT },
+                onFavourite = {
+                    viewModel.toggleFavourite()
+                    showMenu = false
+                },
+                onShare = {
+                    showMenu = false
+                    video?.let { shareVideo(context, it) }
+                },
+                onDelete = {
+                    showMenu = false
+                    confirmDelete = true
+                },
+                onSubtitles = {
+                    cycleSubtitles(mediaController)
+                    showMenu = false
+                },
+                onQueue = {
+                    showMenu = false
+                    viewModel.loadQueue()
+                    showQueue = true
+                },
+                onFloat = {
+                    showMenu = false
+                    enterPip(context)
+                },
+                onDismiss = { showMenu = false },
+            )
+        }
+
+        if (showCustomSleep) {
+            var minutes by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { showCustomSleep = false },
+                title = { Text(text = stringResource(R.string.player_sleep_custom_title)) },
+                text = {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = minutes,
+                        onValueChange = { typed -> minutes = typed.filter { it.isDigit() }.take(3) },
+                        singleLine = true,
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val value = minutes.toIntOrNull()
+                        if (value != null && value > 0) sleepMinutes = value
+                        showCustomSleep = false
+                    }) { Text(text = stringResource(R.string.player_on)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCustomSleep = false }) {
+                        Text(text = stringResource(R.string.close))
+                    }
+                },
             )
         }
 
@@ -1215,18 +1298,22 @@ private fun readVideoTracks(tracks: Tracks): List<TrackChoice> {
     return result
 }
 
-private fun frameModifier(aspect: AspectRatioOption, video: VideoItem?): Modifier {
+private fun frameModifier(aspect: PlayerAspect, video: VideoItem?): Modifier {
     val videoRatio = if (video != null && video.width > 0 && video.height > 0) {
         video.width.toFloat() / video.height.toFloat()
     } else {
         16f / 9f
     }
     return when {
-        aspect.frameRatio != null -> Modifier
+        aspect.ratio != null -> Modifier
             .fillMaxWidth()
-            .aspectRatio(aspect.frameRatio)
+            .aspectRatio(aspect.ratio)
 
-        aspect == AspectRatioOption.ORIGINAL || aspect == AspectRatioOption.FIT_HORIZONTAL ->
+        aspect.fillHeight -> Modifier
+            .fillMaxHeight()
+            .aspectRatio(videoRatio)
+
+        aspect.fillWidth || aspect == PlayerAspect.ORIGINAL ->
             Modifier.fillMaxWidth().aspectRatio(videoRatio)
 
         else -> Modifier.fillMaxSize()
@@ -1235,8 +1322,10 @@ private fun frameModifier(aspect: AspectRatioOption, video: VideoItem?): Modifie
 
 private fun qualityLabel(video: VideoItem?): String = when {
     video == null || video.height <= 0 -> ""
-    video.height >= 1080 -> "FHD"
-    video.height >= 720 -> "HD"
+    video.height >= 2000 -> "4K"
+    video.height >= 1400 -> "2K"
+    video.height >= 1000 -> "FHD"
+    video.height >= 700 -> "HD"
     else -> "${video.height}p"
 }
 
@@ -1293,4 +1382,61 @@ private fun shareVideo(context: Context, video: VideoItem) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(intent, null))
+}
+
+/** Sends one of the player's own commands to the service that owns the decoder and effects. */
+private fun sendPlayerCommand(
+    controller: MediaController?,
+    action: String,
+    vararg extras: Pair<String, Any>,
+) {
+    val active = controller ?: return
+    val args = android.os.Bundle().apply {
+        extras.forEach { (key, value) ->
+            when (value) {
+                is Boolean -> putBoolean(key, value)
+                is String -> putString(key, value)
+                is Int -> putInt(key, value)
+            }
+        }
+    }
+    runCatching {
+        active.sendCustomCommand(SessionCommand(action, android.os.Bundle.EMPTY), args)
+    }
+}
+
+/** Moves to the next subtitle track, or turns them off after the last one. */
+private fun cycleSubtitles(controller: MediaController?) {
+    val player = controller ?: return
+    val groups = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+    if (groups.isEmpty()) return
+    val current = player.trackSelectionParameters.overrides.keys
+        .firstOrNull { key -> groups.any { it.mediaTrackGroup == key } }
+    val index = groups.indexOfFirst { it.mediaTrackGroup == current }
+    val next = if (index + 1 >= groups.size) -1 else index + 1
+    val parameters = player.trackSelectionParameters
+        .buildUpon()
+        .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, next < 0)
+    if (next >= 0) {
+        parameters.setOverrideForType(
+            androidx.media3.common.TrackSelectionOverride(groups[next].mediaTrackGroup, 0),
+        )
+    }
+    player.trackSelectionParameters = parameters.build()
+}
+
+private fun readScreenBrightness(context: Context): Float {
+    val activity = context as? Activity ?: return 0.5f
+    val value = activity.window?.attributes?.screenBrightness ?: -1f
+    return if (value < 0f) 0.5f else value.coerceIn(0.01f, 1f)
+}
+
+private fun writeScreenBrightness(context: Context, value: Float) {
+    val activity = context as? Activity ?: return
+    runCatching {
+        val attributes = activity.window.attributes
+        attributes.screenBrightness = value.coerceIn(0.01f, 1f)
+        activity.window.attributes = attributes
+    }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -79,8 +80,11 @@ fun PatternLock(
     val idle = MaterialTheme.colorScheme.onSurfaceVariant
     val selected = remember { mutableStateListOf<Int>() }
     val pointer = remember { mutableStateOf<Offset?>(null) }
+    val chosen = remember { BooleanArray(9) }
 
-    Canvas(
+    // Two layers: the dots and the finished line only redraw when a dot is added, and the
+    // line that follows the finger has its own layer. That keeps every finger move cheap.
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = 320.dp)
@@ -94,9 +98,11 @@ fun PatternLock(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val side = minOf(size.width, size.height).toFloat()
                         selected.clear()
+                        chosen.fill(false)
                         pointer.value = down.position
                         dotAt(down.position, side)?.let { dot ->
                             selected.add(dot)
+                            chosen[dot] = true
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
                         val pointerId = down.id
@@ -105,8 +111,10 @@ fun PatternLock(
                             val change = event.changes.firstOrNull { it.id == pointerId } ?: break
                             pointer.value = change.position
                             val hit = dotAt(change.position, side)
-                            if (hit != null && !selected.contains(hit)) {
+                            if (hit != null && !chosen[hit]) {
                                 addWithSkipped(selected, hit)
+                                chosen.fill(false)
+                                selected.forEach { index -> chosen[index] = true }
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
                             if (!change.pressed) {
@@ -119,43 +127,84 @@ fun PatternLock(
                             onComplete(selected.joinToString("-"))
                         }
                         selected.clear()
+                        chosen.fill(false)
                     }
                 }
             },
     ) {
-        val step = size.minDimension / 3f
-        val radius = step * 0.085f
-        val points = (0 until 9).map { index ->
-            Offset(
-                x = step * (index % 3) + step / 2f,
-                y = step * (index / 3) + step / 2f,
-            )
-        }
-        val stroke = step * 0.055f
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val step = size.minDimension / 3f
+            val radius = step * 0.085f
+            val stroke = step * 0.055f
 
-        // A soft glow under the line, then the line itself.
-        selected.zipWithNext().forEach { (from, to) ->
-            drawLine(
-                color = accent.copy(alpha = 0.22f),
-                start = points[from],
-                end = points[to],
-                strokeWidth = stroke * 2.4f,
-                cap = StrokeCap.Round,
-            )
-            drawLine(
-                color = accent,
-                start = points[from],
-                end = points[to],
-                strokeWidth = stroke,
-                cap = StrokeCap.Round,
-            )
+            for (index in 0 until selected.size - 1) {
+                val from = selected[index]
+                val to = selected[index + 1]
+                val startPoint = Offset(
+                    x = step * (from % 3) + step / 2f,
+                    y = step * (from / 3) + step / 2f,
+                )
+                val endPoint = Offset(
+                    x = step * (to % 3) + step / 2f,
+                    y = step * (to / 3) + step / 2f,
+                )
+                drawLine(
+                    color = accent.copy(alpha = 0.22f),
+                    start = startPoint,
+                    end = endPoint,
+                    strokeWidth = stroke * 2.4f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = accent,
+                    start = startPoint,
+                    end = endPoint,
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+            }
+
+            for (index in 0 until 9) {
+                val point = Offset(
+                    x = step * (index % 3) + step / 2f,
+                    y = step * (index / 3) + step / 2f,
+                )
+                if (chosen[index]) {
+                    drawCircle(
+                        color = accent.copy(alpha = 0.20f),
+                        radius = radius * 2.6f,
+                        center = point,
+                    )
+                    drawCircle(color = accent, radius = radius * 1.35f, center = point)
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.85f),
+                        radius = radius * 0.45f,
+                        center = point,
+                    )
+                } else {
+                    drawCircle(
+                        color = idle.copy(alpha = 0.30f),
+                        radius = radius,
+                        center = point,
+                        style = Stroke(width = stroke * 0.8f),
+                    )
+                    drawCircle(color = idle.copy(alpha = 0.18f), radius = radius * 0.55f, center = point)
+                }
+            }
         }
-        val last = selected.lastOrNull()
-        val current = pointer.value
-        if (last != null && current != null) {
+
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val current = pointer.value ?: return@Canvas
+            val last = selected.lastOrNull() ?: return@Canvas
+            val step = size.minDimension / 3f
+            val stroke = step * 0.055f
+            val startPoint = Offset(
+                x = step * (last % 3) + step / 2f,
+                y = step * (last / 3) + step / 2f,
+            )
             drawLine(
                 color = accent.copy(alpha = 0.55f),
-                start = points[last],
+                start = startPoint,
                 end = Offset(
                     current.x.coerceIn(0f, size.width),
                     current.y.coerceIn(0f, size.height),
@@ -163,27 +212,6 @@ fun PatternLock(
                 strokeWidth = stroke,
                 cap = StrokeCap.Round,
             )
-        }
-
-        points.forEachIndexed { index, point ->
-            val isSelected = selected.contains(index)
-            if (isSelected) {
-                drawCircle(
-                    color = accent.copy(alpha = 0.20f),
-                    radius = radius * 2.6f,
-                    center = point,
-                )
-                drawCircle(color = accent, radius = radius * 1.35f, center = point)
-                drawCircle(color = Color.White.copy(alpha = 0.85f), radius = radius * 0.45f, center = point)
-            } else {
-                drawCircle(
-                    color = idle.copy(alpha = 0.30f),
-                    radius = radius,
-                    center = point,
-                    style = Stroke(width = stroke * 0.8f),
-                )
-                drawCircle(color = idle.copy(alpha = 0.18f), radius = radius * 0.55f, center = point)
-            }
         }
     }
 }

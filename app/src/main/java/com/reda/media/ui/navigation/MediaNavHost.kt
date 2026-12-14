@@ -34,22 +34,22 @@ fun MediaNavHost(
         navController = navController,
         startDestination = MediaDestination.START.route,
         modifier = modifier,
-        enterTransition = { androidx.compose.animation.EnterTransition.None },
+        enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)) },
         exitTransition = { androidx.compose.animation.ExitTransition.None },
-        popEnterTransition = { androidx.compose.animation.EnterTransition.None },
+        popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140)) },
         popExitTransition = { androidx.compose.animation.ExitTransition.None },
     ) {
         composable(route = MediaDestination.VIDEOS.route) {
             VideosScreen(
                 onOpenVideo = { videoId ->
-                    navController.navigate(Routes.player(videoId))
+                    navController.navigate(Routes.player(videoId)) { launchSingleTop = true }
                 },
             )
         }
         composable(route = MediaDestination.PHOTOS.route) {
             PhotosScreen(
                 onOpenPhoto = { bucketId, photoId ->
-                    navController.navigate(Routes.viewer(bucketId, photoId))
+                    navController.navigate(Routes.viewer(bucketId, photoId)) { launchSingleTop = true }
                 },
                 onSendToVault = { uris ->
                     vaultQueue.addAll(uris)
@@ -64,8 +64,12 @@ fun MediaNavHost(
         composable(route = MediaDestination.MUSIC.route) { MusicScreen() }
         composable(route = MediaDestination.VAULT.route) {
             VaultScreen(
-                onOpenPhoto = { id -> navController.navigate(Routes.vaultPhoto(id)) },
-                onOpenPlayer = { id -> navController.navigate(Routes.vaultPlayer(id)) },
+                onOpenPhoto = { id ->
+                    navController.navigate(Routes.vaultPhoto(id)) { launchSingleTop = true }
+                },
+                onOpenPlayer = { id ->
+                    navController.navigate(Routes.vaultPlayer(id)) { launchSingleTop = true }
+                },
                 pendingUris = vaultQueue,
             )
         }
@@ -83,7 +87,9 @@ fun MediaNavHost(
         }
         composable(route = Routes.SETTINGS) {
             // The app bar in MediaApp owns the back arrow for this route.
-            SettingsScreen(onOpenAppearance = { navController.navigate(Routes.APPEARANCE) })
+            SettingsScreen(onOpenAppearance = {
+                navController.navigate(Routes.APPEARANCE) { launchSingleTop = true }
+            })
         }
         composable(route = Routes.APPEARANCE) {
             AppearanceScreen()

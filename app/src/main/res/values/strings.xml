@@ -264,4 +264,26 @@
     <string name="photos_show">إظهار</string>
     <string name="photos_selected">تم تحديد %1$d</string>
     <string name="photos_clear_selection">إلغاء التحديد</string>
+    <string name="player_menu">المزيد</string>
+    <string name="player_aspect_title">نسبة العرض إلى الارتفاع</string>
+    <string name="player_decoder">فك التشفير</string>
+    <string name="player_decoder_hw">فك التشفير HW</string>
+    <string name="player_decoder_sw">حفظ التشغيل SW</string>
+    <string name="player_sleep_title">سكون في:</string>
+    <string name="player_sleep_off">إيقاف</string>
+    <string name="player_sleep_10">10 دقائق</string>
+    <string name="player_sleep_30">30 دقيقة</string>
+    <string name="player_sleep_60">60 دقيقة</string>
+    <string name="player_sleep_end">إلى النهاية</string>
+    <string name="player_sleep_custom">وقت مخصص</string>
+    <string name="player_sleep_custom_title">بعد كم دقيقة يتوقف؟</string>
+    <string name="player_enhancer">محسن ذكي</string>
+    <string name="player_enhancer_original">الأصلي</string>
+    <string name="player_enhancer_all">تطبيق على الكل</string>
+    <string name="player_float">نافذة عائمة</string>
+    <string name="player_quality_hd">HD</string>
+    <string name="player_playlist">قائمة التشغيل</string>
+    <string name="aspect_fit_v">Fit-V</string>
+    <string name="aspect_fill">املا</string>
+    <string name="player_decoder_switched">تم تغيير طريقة فك التشفير</string>
 </resources>
