@@ -397,4 +397,10 @@
     <string name="lock_password_ok">كلمة المرور صحيحة ✓</string>
     <string name="lock_pattern_ok">النمط صحيح ✓</string>
     <string name="vault_index_recovered">تم إصلاح فهرس الخزنة، وملفاتك رجعت زي ما هي.</string>
+    <string name="videos_details">تفاصيل الفيديو</string>
+    <string name="videos_details_name">الاسم</string>
+    <string name="videos_details_date">التاريخ</string>
+    <string name="videos_details_length">المدة</string>
+    <string name="videos_details_size">الحجم</string>
+    <string name="videos_details_size_pixels">الأبعاد</string>
 </resources>

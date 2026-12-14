@@ -393,4 +393,10 @@
     <string name="lock_password_ok">That password is right ✓</string>
     <string name="lock_pattern_ok">That pattern is right ✓</string>
     <string name="vault_index_recovered">The vault index was repaired and your files are back.</string>
+    <string name="videos_details">Video details</string>
+    <string name="videos_details_name">Name</string>
+    <string name="videos_details_date">Date</string>
+    <string name="videos_details_length">Length</string>
+    <string name="videos_details_size">Size</string>
+    <string name="videos_details_size_pixels">Dimensions</string>
 </resources>

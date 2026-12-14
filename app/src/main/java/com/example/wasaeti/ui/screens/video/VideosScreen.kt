@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -113,6 +115,7 @@ fun VideosScreen(
 
     // Long press selects, and the actions live here in the list - never inside the player.
     var selection by remember { mutableStateOf<Map<Long, VideoItem>>(emptyMap()) }
+    var detailsVideo by remember { mutableStateOf<VideoItem?>(null) }
 
     val deleteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
@@ -196,20 +199,35 @@ fun VideosScreen(
                 .padding(start = 22.dp, end = 22.dp, top = 14.dp),
         )
 
-        // The count under it, in the purple.
+        // The count, in a purple pill with a play glyph, under the title.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 10.dp),
+                .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.videos_count, summary.videoCount),
-                color = VideoAccent,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(VideoAccent.copy(alpha = 0.12f))
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = VideoAccent,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.videos_count, summary.videoCount),
+                    color = VideoAccent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
         }
 
         VideoList(
@@ -230,7 +248,40 @@ fun VideosScreen(
             onClearSelection = { selection = emptyMap() },
             onShareSelected = { videos -> shareSelected(videos) },
             onDeleteSelected = { videos -> deleteSelected(videos) },
+            onDetails = { video -> detailsVideo = video },
         )
+
+        detailsVideo?.let { video ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { detailsVideo = null },
+                title = { Text(text = stringResource(R.string.videos_details)) },
+                text = {
+                    Column {
+                        DetailLine(stringResource(R.string.videos_details_name), video.name)
+                        DetailLine(stringResource(R.string.videos_details_date), fileDate(video.dateAddedSeconds))
+                        DetailLine(
+                            stringResource(R.string.videos_details_length),
+                            formatDuration(video.durationMs),
+                        )
+                        DetailLine(
+                            stringResource(R.string.videos_details_size),
+                            com.example.wasaeti.ui.components.formatSize(video.sizeBytes),
+                        )
+                        if (video.width > 0 && video.height > 0) {
+                            DetailLine(
+                                stringResource(R.string.videos_details_size_pixels),
+                                "${video.width} x ${video.height}",
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { detailsVideo = null }) {
+                        Text(text = stringResource(R.string.close))
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -248,6 +299,7 @@ private fun VideoList(
     onClearSelection: () -> Unit,
     onShareSelected: (List<VideoItem>) -> Unit,
     onDeleteSelected: (List<VideoItem>) -> Unit,
+    onDetails: (VideoItem) -> Unit,
 ) {
     val selectedVideos = selection.values.toList()
     val videos = viewModel.videos.collectAsLazyPagingItems()
@@ -311,7 +363,7 @@ private fun VideoList(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
         items(
             count = videos.itemCount,
@@ -330,6 +382,7 @@ private fun VideoList(
                     onToggleFavourite = { onToggleFavourite(video.id) },
                     onShare = { onShare(video) },
                     onDelete = { onDelete(video) },
+                    onDetails = { onDetails(video) },
                 )
             }
         }
@@ -351,6 +404,7 @@ private fun VideoRow(
     onToggleFavourite: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
+    onDetails: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
@@ -359,8 +413,8 @@ private fun VideoRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) VideoAccent.copy(alpha = 0.10f) else Color.Transparent)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) VideoAccent.copy(alpha = 0.12f) else Color.White)
             .combinedClickable(
                 onClick = {
                     haptics.tick()
@@ -387,9 +441,9 @@ private fun VideoRow(
         // The thumbnail, on the right, with the length written on it.
         Box(
             modifier = Modifier
-                .width(138.dp)
-                .height(80.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .width(158.dp)
+                .height(90.dp)
+                .clip(RoundedCornerShape(14.dp))
                 .background(Color(0xFF14141A)),
         ) {
             ThumbnailImage(
@@ -426,12 +480,23 @@ private fun VideoRow(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Start,
             )
-            Text(
-                text = fileDate(video.dateAddedSeconds),
-                color = VideoDateInk,
-                fontSize = 12.sp,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 5.dp),
-            )
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.CalendarMonth,
+                    contentDescription = null,
+                    tint = VideoDateInk,
+                    modifier = Modifier.size(13.dp),
+                )
+                Text(
+                    text = fileDate(video.dateAddedSeconds),
+                    color = VideoDateInk,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 5.dp),
+                )
+            }
         }
 
         // The options button, at the far left.
@@ -476,6 +541,13 @@ private fun VideoRow(
                     onClick = {
                         menuOpen = false
                         onShare()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.videos_details)) },
+                    onClick = {
+                        menuOpen = false
+                        onDetails()
                     },
                 )
                 DropdownMenuItem(
@@ -558,5 +630,29 @@ private fun VideoSelectionBar(
                 tint = VideoDateInk,
             )
         }
+    }
+}
+
+/** One label and value in the details dialog. */
+@Composable
+private fun DetailLine(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = VideoDateInk,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = VideoTitleInk,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
