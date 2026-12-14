@@ -152,7 +152,7 @@ object VaultCrypto {
      * Uses the vault key when the vault is unlocked, and the old Keystore key otherwise
      * so an interrupted session can still finish writing.
      */
-    fun encrypt(input: InputStream, output: File): EncryptedFile {
+    fun encrypt(input: InputStream, output: File, onProgress: (Long) -> Unit = {}): EncryptedFile {
         val vaultKey = sessionKey
         val key = vaultKey ?: legacyKey()
         val version = if (vaultKey != null) VERSION_VAULT else VERSION_KEYSTORE
@@ -187,6 +187,7 @@ object VaultCrypto {
                 out.write(encrypted)
                 digest.update(encrypted)
                 plainSize += read
+                onProgress(plainSize)
                 chunks++
                 read = input.read(buffer)
             }

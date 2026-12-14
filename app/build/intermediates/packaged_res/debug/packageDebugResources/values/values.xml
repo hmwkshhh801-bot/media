@@ -186,6 +186,7 @@
     <string name="vault_delete_body">الملف المشفّر هيتحذف نهائياً، ومفيش سلة محذوفات. الأصل على الجهاز مش هيتأثر.</string>
     <string name="vault_delete_title">حذف من الخزنة؟</string>
     <string name="vault_importing">جاري النقل…</string>
+    <string name="vault_importing_file">جاري نقل %1$s — %2$d%%</string>
     <string name="vault_index_damaged">تعذّر قراءة فهرس الخزنة، ودي نسخة احتياطية. الملفات نفسها موجودة، ومحتاجة إصلاح من المطوّر قبل أي إضافة جديدة.</string>
     <string name="vault_items_count">%1$d ملف</string>
     <string name="vault_open_failed">تعذر فتح الملف.</string>

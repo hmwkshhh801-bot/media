@@ -189,6 +189,7 @@ string vault_delete
 string vault_delete_body
 string vault_delete_title
 string vault_importing
+string vault_importing_file
 string vault_index_damaged
 string vault_items_count
 string vault_open_failed

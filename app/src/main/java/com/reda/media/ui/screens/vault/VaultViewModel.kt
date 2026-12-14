@@ -8,6 +8,7 @@ import com.reda.media.data.vault.VaultItem
 import com.reda.media.data.vault.VaultPlaybackController
 import com.reda.media.data.vault.VaultPlaybackState
 import com.reda.media.data.vault.MigrationProgress
+import com.reda.media.data.vault.TransferProgress
 import com.reda.media.data.vault.VaultRecovery
 import com.reda.media.data.vault.VaultRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -53,6 +54,7 @@ class VaultViewModel @Inject constructor(
     val lockMode: StateFlow<LockMode> = lockModeInternal.asStateFlow()
 
     val indexDamaged: StateFlow<Boolean> = repository.indexDamaged
+    val transfer: StateFlow<TransferProgress?> = repository.transfer
     val migration: StateFlow<MigrationProgress> = repository.migration
 
     private val securityQuestionInternal = MutableStateFlow<String?>(null)

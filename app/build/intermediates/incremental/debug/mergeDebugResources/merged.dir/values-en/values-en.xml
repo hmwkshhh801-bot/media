@@ -184,6 +184,7 @@
     <string name="vault_delete_body">The encrypted copy is deleted permanently and there is no bin. The original on the phone is not affected.</string>
     <string name="vault_delete_title">Delete from the vault?</string>
     <string name="vault_importing">Moving files…</string>
+    <string name="vault_importing_file">Moving %1$s — %2$d%%</string>
     <string name="vault_index_damaged">The vault index could not be read and neither could its backup. The files themselves are still on the phone and need a repair before anything new is added.</string>
     <string name="vault_items_count">%1$d files</string>
     <string name="vault_open_failed">Could not open this file.</string>

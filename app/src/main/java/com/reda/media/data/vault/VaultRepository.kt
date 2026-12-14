@@ -53,6 +53,11 @@ class VaultRepository @Inject constructor(
     private val itemsState = MutableStateFlow<List<VaultItem>>(emptyList())
     val items: StateFlow<List<VaultItem>> = itemsState.asStateFlow()
 
+    private val transferStateInternal = MutableStateFlow<TransferProgress?>(null)
+
+    /** The file being moved into the vault right now, with how far it has got. */
+    val transfer: StateFlow<TransferProgress?> = transferStateInternal.asStateFlow()
+
     /** True when the index exists but neither the index nor its backup could be read. */
     private val indexDamagedState = MutableStateFlow(false)
     val indexDamaged: StateFlow<Boolean> = indexDamagedState.asStateFlow()
@@ -351,11 +356,26 @@ class VaultRepository @Inject constructor(
         item = item.copy(state = VaultState.ENCRYPTING)
         update(item)
 
+        transferStateInternal.value = TransferProgress(
+            name = item.displayName,
+            doneBytes = 0L,
+            totalBytes = metadata.size,
+        )
+
         val encrypted = try {
             val input = context.contentResolver.openInputStream(uri)
                 ?: throw IOException("Cannot open the source file")
-            input.use { VaultCrypto.encrypt(it, temp) }
+            input.use { stream ->
+                VaultCrypto.encrypt(stream, temp) { done ->
+                    transferStateInternal.value = TransferProgress(
+                        name = item.displayName,
+                        doneBytes = done,
+                        totalBytes = metadata.size,
+                    )
+                }
+            }
         } catch (error: Exception) {
+            transferStateInternal.value = null
             temp.delete()
             update(item.copy(state = VaultState.FAILED))
             return item.copy(state = VaultState.FAILED)
@@ -388,6 +408,8 @@ class VaultRepository @Inject constructor(
             }
             return existing
         }
+
+        transferStateInternal.value = null
 
         if (!temp.renameTo(target)) {
             temp.delete()
@@ -680,6 +702,16 @@ private object VaultKeys {
     val WRAP_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_wrap_blob")
     val ANSWER_WRAP_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_salt")
     val ANSWER_WRAP_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_blob")
+}
+
+/** How far the file currently being moved into the vault has got. */
+data class TransferProgress(
+    val name: String,
+    val doneBytes: Long,
+    val totalBytes: Long,
+) {
+    val fraction: Float
+        get() = if (totalBytes <= 0L) 0f else (doneBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
 }
 
 /** How far the one-time re-encryption of old files has got. */

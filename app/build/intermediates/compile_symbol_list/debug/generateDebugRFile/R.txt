@@ -187,6 +187,7 @@ int string vault_delete 0x0
 int string vault_delete_body 0x0
 int string vault_delete_title 0x0
 int string vault_importing 0x0
+int string vault_importing_file 0x0
 int string vault_index_damaged 0x0
 int string vault_items_count 0x0
 int string vault_open_failed 0x0

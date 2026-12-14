@@ -105,6 +105,7 @@ fun VaultScreen(
     val recoveryStale by viewModel.recoveryStale.collectAsStateWithLifecycle()
     val indexDamaged by viewModel.indexDamaged.collectAsStateWithLifecycle()
     val lockBlockUntil by viewModel.lockBlockUntil.collectAsStateWithLifecycle()
+    val transfer by viewModel.transfer.collectAsStateWithLifecycle()
 
     LaunchedEffect(lockState) {
         if (lockState == VaultLockState.LOCKED) viewModel.refreshLockCooldown()
@@ -236,9 +237,16 @@ fun VaultScreen(
                         )
                         if (importing) {
                             Text(
-                                text = stringResource(R.string.vault_importing),
+                                text = transfer?.let { moving ->
+                                    stringResource(
+                                        R.string.vault_importing_file,
+                                        moving.name,
+                                        (moving.fraction * 100).toInt(),
+                                    )
+                                } ?: stringResource(R.string.vault_importing),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
                             )
                         }
                     }
@@ -251,7 +259,15 @@ fun VaultScreen(
                 }
 
                 if (importing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    val moving = transfer
+                    if (moving != null) {
+                        LinearProgressIndicator(
+                            progress = { moving.fraction },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
                 }
 
                 if (indexDamaged) {
