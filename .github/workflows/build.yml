@@ -42,6 +42,10 @@ jobs:
 
       - name: Publish the unit test result so it can be read
         if: always()
+        # Every run deletes and recreates the same release tag, so two runs that start
+        # together can collide on it. That must never be able to stop the APK below from
+        # being published, which is what happened when five branch builds ran at once.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
