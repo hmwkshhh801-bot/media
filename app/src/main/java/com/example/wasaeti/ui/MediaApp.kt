@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -44,6 +45,11 @@ fun MediaApp(
     val currentRoute = backStackEntry?.destination?.route
     val currentDestination = MediaDestination.entries.firstOrNull { it.route == currentRoute }
     val fullScreen = Routes.isFullScreen(currentRoute)
+    val appViewModel: com.example.wasaeti.ui.app.AppViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+
+    // Leaving the vault for any other section locks it at once.
+    LaunchedEffect(currentRoute) { appViewModel.noteRoute(currentRoute) }
+
     // Photos chosen for the vault wait here until the vault is unlocked on its own tab.
     val vaultQueue = remember { androidx.compose.runtime.mutableStateListOf<android.net.Uri>() }
 

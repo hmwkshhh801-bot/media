@@ -12,6 +12,7 @@ import com.example.wasaeti.data.vault.MigrationProgress
 import com.example.wasaeti.data.vault.TransferProgress
 import com.example.wasaeti.data.vault.VaultRecovery
 import com.example.wasaeti.data.vault.VaultRepository
+import com.example.wasaeti.data.vault.VaultSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -162,6 +164,15 @@ class VaultViewModel @Inject constructor(
             }
             securityQuestionInternal.value = repository.securityQuestion.first()
             lockStateInternal.value = if (hasPin) VaultLockState.LOCKED else VaultLockState.NEEDS_PIN
+        }
+        // The app tells the vault to shut when he leaves it for another section, even when
+        // this view model is kept alive in the background.
+        viewModelScope.launch {
+            VaultSession.lockRequests.drop(1).collect {
+                lock()
+                lockStateInternal.value =
+                    if (repository.pinHash.first() != null) VaultLockState.LOCKED else VaultLockState.NEEDS_PIN
+            }
         }
     }
 
