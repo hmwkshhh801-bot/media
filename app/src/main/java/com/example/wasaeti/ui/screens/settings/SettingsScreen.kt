@@ -210,6 +210,31 @@ fun SettingsScreen(
         }
 
         item {
+            // The icon changer sits where the crash record used to be, and opens its own page.
+            SettingsGroup(title = stringResource(R.string.settings_icon)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenIconPicker() }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_icon_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        item {
             // The app's own haptic switch. The phone's setting always wins on top of it.
             val hapticContext = androidx.compose.ui.platform.LocalContext.current
             var hapticsOn by remember { mutableStateOf(HapticPreference.isEnabled(hapticContext)) }
@@ -238,31 +263,6 @@ fun SettingsScreen(
                             hapticsOn = value
                             HapticPreference.setEnabled(hapticContext, value)
                         },
-                    )
-                }
-            }
-        }
-
-        item {
-            // The icon changer sits where the crash record used to be, and opens its own page.
-            SettingsGroup(title = stringResource(R.string.settings_icon)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenIconPicker() }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_icon_row),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
