@@ -87,6 +87,8 @@ class VaultPlaybackController @Inject constructor(
         exportJob = scope.launch {
             val extension = item.displayName.substringAfterLast('.', "mp4").ifBlank { "mp4" }
             val local = File(context.cacheDir, "vault-play-${item.id}.$extension")
+            var handedToPlayer = false
+            try {
             val ready = withContext(Dispatchers.IO) { repository.exportToFile(item.id, local) }
             if (!ready) return@launch
             withContext(Dispatchers.Main) {
@@ -122,6 +124,17 @@ class VaultPlaybackController @Inject constructor(
                 // copy is ready, and until it was published the surface had nothing to
                 // draw - sound with a black picture.
                 playerState.value = created
+                handedToPlayer = true
+            }
+            } finally {
+                // A decrypt that was cancelled - back pressed, the vault locked, another
+                // video opened - leaves half a file behind. It is removed here, and only
+                // when the player never took it over.
+                if (!handedToPlayer) {
+                    withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                        runCatching { local.delete() }
+                    }
+                }
             }
         }
     }
