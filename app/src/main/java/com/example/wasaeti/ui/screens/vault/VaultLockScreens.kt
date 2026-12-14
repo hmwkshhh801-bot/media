@@ -132,17 +132,31 @@ fun LockSetup(
                     .padding(top = 10.dp),
             )
         } else {
-            SecretField(
-                value = pin,
+            var activeField by remember { mutableStateOf(0) }
+            PinEntryRow(
                 label = stringResource(R.string.vault_pin),
-                onChange = { pin = it },
-                modifier = Modifier.padding(top = 20.dp),
+                value = pin,
+                selected = activeField == 0,
+                onClick = { activeField = 0 },
             )
-            SecretField(
-                value = pinConfirmation,
+            PinEntryRow(
                 label = stringResource(R.string.vault_pin_confirm),
-                onChange = { pinConfirmation = it },
-                modifier = Modifier.padding(top = 10.dp),
+                value = pinConfirmation,
+                selected = activeField == 1,
+                onClick = { activeField = 1 },
+            )
+            NumberPad(
+                onDigit = { digit ->
+                    if (activeField == 0) {
+                        if (pin.length < 6) pin += digit
+                    } else if (pinConfirmation.length < 6) {
+                        pinConfirmation += digit
+                    }
+                },
+                onDelete = {
+                    if (activeField == 0) pin = pin.dropLast(1) else pinConfirmation = pinConfirmation.dropLast(1)
+                },
+                modifier = Modifier.padding(top = 12.dp),
             )
             Button(
                 onClick = { onCreate(pin, pinConfirmation, LockMode.PIN) },
@@ -527,6 +541,27 @@ fun ChangeLockDialog(
     )
 }
 
+/**
+ * A numeric password entry that cannot open the phone's keyboard: the same boxes the
+ * unlock screen uses, with the app's own pad under them. Used everywhere a numeric lock
+ * is entered, so no field in the lock path can raise the system keyboard.
+ */
+@Composable
+fun PinPadField(
+    value: String,
+    label: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PinEntryRow(label = label, value = value, selected = true, onClick = { })
+        NumberPad(
+            onDigit = { digit -> if (value.length < 6) onChange(value + digit) },
+            onDelete = { onChange(value.dropLast(1)) },
+        )
+    }
+}
+
 /** A number password field with an eye that shows or hides the digits. */
 @Composable
 fun SecretField(
@@ -565,7 +600,7 @@ fun SecretField(
 
 /** One number box in the change dialog: its label, dots for what is typed, and a tap target. */
 @Composable
-private fun PinEntryRow(
+fun PinEntryRow(
     label: String,
     value: String,
     selected: Boolean,

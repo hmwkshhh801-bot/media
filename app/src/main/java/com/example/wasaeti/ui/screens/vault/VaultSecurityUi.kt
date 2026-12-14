@@ -272,7 +272,7 @@ fun VaultSecuritySettingsDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (mode == LockMode.PIN) {
-                        SecretField(
+                        PinPadField(
                             value = pin,
                             label = stringResource(R.string.vault_pin),
                             onChange = { pin = it },
@@ -623,7 +623,7 @@ fun VaultLockChangeDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (mode == LockMode.PIN) {
-                        SecretField(
+                        PinPadField(
                             value = pin,
                             label = stringResource(R.string.vault_pin),
                             onChange = { pin = it },
