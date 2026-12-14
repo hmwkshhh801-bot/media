@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -542,6 +544,9 @@ fun VaultLockChangeDialog(
     var pin by remember { mutableStateOf("") }
     var current by remember { mutableStateOf("") }
     var changeError by remember { mutableStateOf(false) }
+    // Writing the new lock costs a real derivation, so the screen says it is working
+    // instead of looking frozen for the few seconds it takes.
+    var working by remember { mutableStateOf(false) }
 
     if (!verified) {
         AlertDialog(
@@ -610,18 +615,40 @@ fun VaultLockChangeDialog(
             color = MaterialTheme.colorScheme.background,
         ) {
             Column(verticalArrangement = Arrangement.SpaceBetween) {
-                LockSetup(
-                    mode = mode,
-                    error = changeError,
-                    onModeChange = { },
-                    onCreate = { secret, confirmation, newMode ->
-                        onChange(current, secret, confirmation, newMode) { ok ->
-                            changeError = !ok
-                            if (ok) onDismiss()
+                Box(modifier = Modifier.weight(1f)) {
+                    LockSetup(
+                        mode = mode,
+                        error = changeError,
+                        confirmLabel = R.string.vault_lock_change,
+                        onModeChange = { },
+                        onCreate = { secret, confirmation, newMode ->
+                            working = true
+                            onChange(current, secret, confirmation, newMode) { ok ->
+                                working = false
+                                changeError = !ok
+                                if (ok) onDismiss()
+                            }
+                            true
+                        },
+                    )
+                    if (working) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.85f)),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            CircularProgressIndicator()
+                            Text(
+                                text = stringResource(R.string.vault_lock_changing),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
                         }
-                        true
-                    },
-                )
+                    }
+                }
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.padding(16.dp),

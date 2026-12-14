@@ -106,15 +106,19 @@ class VaultRepository @Inject constructor(
     private suspend fun repairInterruptedItems(stored: List<VaultItem>): List<VaultItem> {
         cleanUpInterruptedWork()
         val repaired = stored.map { item ->
-            if (item.state.isBusy) {
-                if (fileFor(item.id).exists()) {
-                    item.copy(state = VaultState.DONE)
+            var result = item
+            // Files saved before the kind was worked out from the name as well as the type
+            // are put right here, so a video already in the vault becomes a video.
+            val fixedKind = kindOf(result.mimeType, result.displayName)
+            if (fixedKind != result.kind) result = result.copy(kind = fixedKind)
+            if (result.state.isBusy) {
+                result = if (fileFor(result.id).exists()) {
+                    result.copy(state = VaultState.DONE)
                 } else {
-                    item.copy(state = VaultState.FAILED)
+                    result.copy(state = VaultState.FAILED)
                 }
-            } else {
-                item
             }
+            result
         }
         if (repaired != stored) writeIndex(repaired)
         return repaired
@@ -181,6 +185,28 @@ class VaultRepository @Inject constructor(
             preferences[VaultKeys.ANSWER_WRAP_BLOB] = wrapped
         }
         return true
+    }
+
+    /**
+     * Changes the lock in one derivation: the same bytes become the stored hash and the key
+     * that wraps the vault key. Doing it the old way derived four times in a row, which is
+     * why changing the lock looked frozen for many seconds on a slow phone.
+     */
+    suspend fun changeLockTo(secret: String, mode: String): Boolean = withContext(Dispatchers.Default) {
+        val key = VaultCrypto.currentVaultKey() ?: return@withContext false
+        if (secret.isEmpty()) return@withContext false
+        val salt = VaultLock.newSalt()
+        val derived = VaultLock.deriveBytes(secret, salt)
+        if (derived.isEmpty()) return@withContext false
+        val wrapped = VaultCrypto.wrap(key, VaultCrypto.wrappingKeyFrom(derived))
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.PIN_SALT] = salt
+            preferences[VaultKeys.PIN_HASH] = VaultLock.hashFor(derived)
+            preferences[VaultKeys.LOCK_MODE] = mode
+            preferences[VaultKeys.WRAP_SALT] = salt
+            preferences[VaultKeys.WRAP_BLOB] = wrapped
+        }
+        true
     }
 
     /**
@@ -424,7 +450,7 @@ class VaultRepository @Inject constructor(
     private suspend fun importOne(uri: Uri): VaultItem? {
         val metadata = readMetadata(uri) ?: return null
         val id = UUID.randomUUID().toString()
-        val kind = kindOf(metadata.mimeType)
+        val kind = kindOf(metadata.mimeType, metadata.name)
         val temp = File(vaultDir, "$id.tmp")
         val target = fileFor(id)
 
@@ -845,7 +871,12 @@ class VaultRepository @Inject constructor(
             }
         // A file picked from some providers comes with no type at all. Dropping it there
         // was why a video could be chosen and then simply never appear in the vault.
-        val mime = resolver.getType(uri) ?: mimeFromName(name) ?: return null
+        val reported = resolver.getType(uri)
+        val mime = if (reported.isNullOrBlank() || reported == "application/octet-stream") {
+            mimeFromName(name) ?: reported ?: return null
+        } else {
+            reported
+        }
         return SourceMetadata(name = name, mimeType = mime, size = size)
     }
 
@@ -896,10 +927,23 @@ class VaultRepository @Inject constructor(
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun kindOf(mimeType: String): VaultKind = when {
-        mimeType.startsWith("video/") -> VaultKind.VIDEO
-        mimeType.startsWith("audio/") -> VaultKind.AUDIO
-        else -> VaultKind.PHOTO
+    /**
+     * What a file really is. A picker that reports application/octet-stream for a video
+     * used to get it filed as a photo, which is why videos never showed up as videos.
+     */
+    private fun kindOf(mimeType: String, name: String): VaultKind {
+        val byMime = when {
+            mimeType.startsWith("video/") -> VaultKind.VIDEO
+            mimeType.startsWith("audio/") -> VaultKind.AUDIO
+            mimeType.startsWith("image/") -> VaultKind.PHOTO
+            else -> null
+        }
+        if (byMime != null) return byMime
+        return when (mimeFromName(name)?.substringBefore('/')) {
+            "video" -> VaultKind.VIDEO
+            "audio" -> VaultKind.AUDIO
+            else -> VaultKind.PHOTO
+        }
     }
 
     private fun readIndex(): List<VaultItem> {

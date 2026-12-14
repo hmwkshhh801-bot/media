@@ -348,4 +348,6 @@
     <string name="vault_fingerprint_subtitle">حط إصبعك على المستشعر</string>
     <string name="vault_fingerprint_enabled">تم تفعيل فتح الخزنة بالبصمة</string>
     <string name="vault_fingerprint_failed">تعذّر تفعيل البصمة. افتح الخزنة الأول وجرّب تاني.</string>
+    <string name="vault_lock_change">تغيير القفل</string>
+    <string name="vault_lock_changing">بنجهّز القفل الجديد…</string>
 </resources>

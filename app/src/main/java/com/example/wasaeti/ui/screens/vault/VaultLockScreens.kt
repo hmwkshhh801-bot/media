@@ -50,6 +50,7 @@ fun LockSetup(
     error: Boolean,
     onModeChange: (LockMode) -> Unit,
     onCreate: (String, String, LockMode) -> Boolean,
+    confirmLabel: Int = R.string.vault_pin_save,
 ) {
     var firstPattern by remember { mutableStateOf<String?>(null) }
     var confirmPattern by remember { mutableStateOf<String?>(null) }
@@ -142,7 +143,7 @@ fun LockSetup(
                     .fillMaxWidth()
                     .padding(top = 16.dp),
             ) {
-                Text(text = stringResource(R.string.vault_pin_save))
+                Text(text = stringResource(confirmLabel))
             }
         }
 

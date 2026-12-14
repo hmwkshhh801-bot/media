@@ -83,13 +83,23 @@ class SettingsViewModel @Inject constructor(
             } else {
                 Regex("^\\d(-\\d){3,8}$").matches(newSecret)
             }
-            val ok = vaultRepository.checkPin(current) && valid && newSecret == confirmation
-            if (ok && vaultRepository.unlockVaultKey(current)) {
-                vaultRepository.setPin(newSecret, if (mode == LockMode.PIN) "PIN" else "PATTERN")
-                vaultRepository.wrapUnderSecret(newSecret)
-                vaultRepository.lockVaultKey()
+            if (!valid || newSecret != confirmation) {
+                onDone(false)
+                return@launch
             }
-            onDone(ok)
+            // Opening the vault with the current secret both proves it and puts the vault
+            // key in hand, so the new lock can be written in one more derivation instead of
+            // the four the old path paid for.
+            if (!vaultRepository.unlockVaultKey(current)) {
+                onDone(false)
+                return@launch
+            }
+            val changed = vaultRepository.changeLockTo(
+                newSecret,
+                if (mode == LockMode.PIN) "PIN" else "PATTERN",
+            )
+            vaultRepository.lockVaultKey()
+            onDone(changed)
         }
     }
 

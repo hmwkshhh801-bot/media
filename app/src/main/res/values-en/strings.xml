@@ -344,4 +344,6 @@
     <string name="vault_fingerprint_subtitle">Touch the sensor</string>
     <string name="vault_fingerprint_enabled">Fingerprint unlock is on</string>
     <string name="vault_fingerprint_failed">Could not turn the fingerprint on. Open the vault first and try again.</string>
+    <string name="vault_lock_change">Change the lock</string>
+    <string name="vault_lock_changing">Setting up the new lock…</string>
 </resources>

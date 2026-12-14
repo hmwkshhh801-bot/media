@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -159,16 +160,31 @@ fun ProPlayerControls(
     onSeekFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The chrome takes the app's own colour, so it follows the appearance setting; the
-    // menus over the picture stay dark so the text reads on any frame.
-    val chrome = MaterialTheme.colorScheme.onBackground
+    // Over a picture the chrome is always white. Following the theme made it near-black in
+    // the light theme, which left the play, rewind and forward buttons invisible on the
+    // dark circles behind them.
+    val chrome = Color.White
     // Over a video the bars are always dark and see-through, never the theme's background:
     // in the light theme that was a pale band across the picture.
     val chromeBack = Color.Black.copy(alpha = 0.35f)
 
     Box(modifier = modifier.fillMaxSize()) {
         if (dragging && scrubPreview != null) {
-            Box(modifier = Modifier.align(Alignment.Center)) {
+            // The bubble travels with the finger: centred when the scrubber is in the
+            // middle of the bar, and shifted to either end as he drags, never off screen.
+            val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+            val bubbleWidth = 176.dp
+            val travel = (screenWidth - bubbleWidth).coerceAtLeast(0.dp)
+            val fraction = if (durationMs > 0L) {
+                (scrubPreview.positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0.5f
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(x = travel * fraction - travel / 2),
+            ) {
                 ScrubBubble(
                     frame = scrubPreview.frame,
                     positionMs = scrubPreview.positionMs,
@@ -369,8 +385,8 @@ fun ProPlayerControls(
                 )
                 Box(
                     modifier = Modifier
-                        .size(58.dp)
-                        .background(Color.Black.copy(alpha = 0.30f), CircleShape)
+                        .size(64.dp)
+                        .background(Color(0xFF7C3AED), CircleShape)
                         .clickable(onClick = onTogglePlay),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -379,8 +395,8 @@ fun ProPlayerControls(
                         contentDescription = stringResource(
                             if (isPlaying) R.string.player_pause else R.string.cd_play,
                         ),
-                        tint = chrome,
-                        modifier = Modifier.size(34.dp),
+                        tint = Color.White,
+                        modifier = Modifier.size(36.dp),
                     )
                 }
                 SkipButton(
@@ -417,7 +433,7 @@ private fun CircleIcon(icon: ImageVector, description: String, onClick: () -> Un
     Box(
         modifier = Modifier
             .size(40.dp)
-            .background(Color.Black.copy(alpha = 0.30f), CircleShape)
+            .background(Color(0xFF7C3AED), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
