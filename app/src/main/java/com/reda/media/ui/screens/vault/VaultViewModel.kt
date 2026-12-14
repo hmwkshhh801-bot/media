@@ -72,6 +72,9 @@ class VaultViewModel @Inject constructor(
     val recoveryBlockUntil: StateFlow<Long> = recoveryBlockUntilInternal.asStateFlow()
 
     /** The answer was right, but the vault key was never wrapped with it. */
+    private val lockBlockUntilInternal = MutableStateFlow(0L)
+    val lockBlockUntil: StateFlow<Long> = lockBlockUntilInternal.asStateFlow()
+
     private val recoveryStaleInternal = MutableStateFlow(false)
     val recoveryStale: StateFlow<Boolean> = recoveryStaleInternal.asStateFlow()
 
@@ -208,14 +211,26 @@ class VaultViewModel @Inject constructor(
 
     fun unlock(pin: String) {
         viewModelScope.launch {
+            if (System.currentTimeMillis() < lockBlockUntilInternal.value) return@launch
             if (repository.checkPin(pin) && repository.unlockVaultKey(pin)) {
+                repository.clearLockFailures()
+                lockBlockUntilInternal.value = 0L
                 repository.load()
                 pinErrorInternal.value = false
                 lockStateInternal.value = VaultLockState.UNLOCKED
                 startMigration()
             } else {
+                val status = repository.recordLockFailure()
+                lockBlockUntilInternal.value = status.blockUntilMs
                 pinErrorInternal.value = true
             }
+        }
+    }
+
+    /** Loads the wait left on the lock screen, if any. */
+    fun refreshLockCooldown() {
+        viewModelScope.launch {
+            lockBlockUntilInternal.value = repository.lockAttemptStatus().blockUntilMs
         }
     }
 
@@ -262,6 +277,8 @@ class VaultViewModel @Inject constructor(
                 // Dropping the key is what actually locks the vault: without it the files
                 // cannot be read, even by this app.
                 repository.lockVaultKey()
+                // A hidden file must not keep playing after the vault is locked.
+                playbackController.close()
                 lockStateInternal.value = VaultLockState.LOCKED
             }
         }

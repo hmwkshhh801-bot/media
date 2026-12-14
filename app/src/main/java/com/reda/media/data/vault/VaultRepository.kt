@@ -225,6 +225,33 @@ class VaultRepository @Inject constructor(
         }
     }
 
+    /** Same policy as the security answer: five tries, then a growing wait. */
+    suspend fun lockAttemptStatus(): RecoveryStatus {
+        val stored = preferences.first()
+        return RecoveryStatus(
+            failures = stored[VaultKeys.LOCK_FAILS] ?: 0,
+            blockUntilMs = stored[VaultKeys.LOCK_BLOCK] ?: 0L,
+        )
+    }
+
+    suspend fun recordLockFailure(): RecoveryStatus {
+        val stored = preferences.first()
+        val failures = (stored[VaultKeys.LOCK_FAILS] ?: 0) + 1
+        val blockUntil = System.currentTimeMillis() + VaultRecovery.cooldownMsFor(failures)
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.LOCK_FAILS] = failures
+            preferences[VaultKeys.LOCK_BLOCK] = blockUntil
+        }
+        return RecoveryStatus(failures = failures, blockUntilMs = blockUntil)
+    }
+
+    suspend fun clearLockFailures() {
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.LOCK_FAILS] = 0
+            preferences[VaultKeys.LOCK_BLOCK] = 0L
+        }
+    }
+
     suspend fun recoveryStatus(): RecoveryStatus {
         val stored = preferences.first()
         return RecoveryStatus(
@@ -601,6 +628,8 @@ private object VaultKeys {
     val ANSWER_HASH = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_hash")
     val RECOVERY_FAILS = androidx.datastore.preferences.core.intPreferencesKey("vault_recovery_fails")
     val RECOVERY_BLOCK = androidx.datastore.preferences.core.longPreferencesKey("vault_recovery_block")
+    val LOCK_FAILS = androidx.datastore.preferences.core.intPreferencesKey("vault_lock_fails")
+    val LOCK_BLOCK = androidx.datastore.preferences.core.longPreferencesKey("vault_lock_block")
     val WRAP_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_wrap_salt")
     val WRAP_BLOB = androidx.datastore.preferences.core.stringPreferencesKey("vault_wrap_blob")
     val ANSWER_WRAP_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_wrap_salt")

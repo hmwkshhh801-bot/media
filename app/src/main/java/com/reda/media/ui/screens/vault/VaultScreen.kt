@@ -104,6 +104,11 @@ fun VaultScreen(
     val securityQuestion by viewModel.securityQuestion.collectAsStateWithLifecycle()
     val recoveryStale by viewModel.recoveryStale.collectAsStateWithLifecycle()
     val indexDamaged by viewModel.indexDamaged.collectAsStateWithLifecycle()
+    val lockBlockUntil by viewModel.lockBlockUntil.collectAsStateWithLifecycle()
+
+    LaunchedEffect(lockState) {
+        if (lockState == VaultLockState.LOCKED) viewModel.refreshLockCooldown()
+    }
 
     var actionItem by remember { mutableStateOf<VaultItem?>(null) }
     var restoreTarget by remember { mutableStateOf<VaultItem?>(null) }
@@ -116,11 +121,7 @@ fun VaultScreen(
     var coveredAt by remember { mutableStateOf(0L) }
 
     // Nothing from the vault should appear in the recents preview or a screenshot.
-    DisposableEffect(Unit) {
-        val window = (view.context as? Activity)?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-    }
+    SecureScreen()
 
     // Lock when the whole app goes to the background. The screen's own lifecycle goes to
     // STOPPED whenever another screen covers it, so it cannot be used here.
@@ -214,6 +215,7 @@ fun VaultScreen(
                 mode = lockMode,
                 error = pinError,
                 canRecover = securityQuestion != null,
+                blockUntilMs = lockBlockUntil,
                 onUnlock = { secret -> viewModel.unlock(secret) },
                 onForgot = { viewModel.startRecovery() },
             )

@@ -71,6 +71,7 @@ fun VaultPlayerScreen(
     var volume by remember { mutableStateOf(1f) }
     var fullscreen by remember { mutableStateOf(true) }
 
+    SecureScreen()
     LaunchedEffect(Unit) { viewModel.start() }
 
     LaunchedEffect(player) {

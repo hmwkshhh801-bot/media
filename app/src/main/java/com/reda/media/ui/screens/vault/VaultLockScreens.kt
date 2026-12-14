@@ -22,7 +22,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.reda.media.R
+import kotlinx.coroutines.delay
 
 /** First run: pick a pattern or a number password and set it. */
 @Composable
@@ -167,10 +170,21 @@ fun LockEntry(
     mode: LockMode,
     error: Boolean,
     canRecover: Boolean,
+    blockUntilMs: Long,
     onUnlock: (String) -> Unit,
     onForgot: () -> Unit,
 ) {
     var pin by remember { mutableStateOf("") }
+    var secondsLeft by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(blockUntilMs) {
+        while (true) {
+            val left = ((blockUntilMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+            secondsLeft = left
+            if (left == 0L) break
+            delay(500)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -230,6 +244,15 @@ fun LockEntry(
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+        if (secondsLeft > 0L) {
+            Text(
+                text = stringResource(R.string.recovery_cooldown, secondsLeft),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
         if (canRecover) {

@@ -35,6 +35,7 @@ fun VaultPhotoScreen(
     modifier: Modifier = Modifier,
     viewModel: VaultPhotoViewModel = hiltViewModel(),
 ) {
+    SecureScreen()
     var bitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var failed by remember { mutableStateOf(false) }
 
