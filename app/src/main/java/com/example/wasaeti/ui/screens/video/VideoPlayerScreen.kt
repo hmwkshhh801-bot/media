@@ -267,7 +267,7 @@ fun VideoPlayerScreen(
                     PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
                     error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
                 errorMessage = if (unsupported && format.isNotEmpty()) {
-                    context.getString(R.string.player_unsupported_format, format)
+                    context.getString(R.string.player_unsupported_format) + " (" + format + ")"
                 } else {
                     context.getString(R.string.player_error)
                 }
