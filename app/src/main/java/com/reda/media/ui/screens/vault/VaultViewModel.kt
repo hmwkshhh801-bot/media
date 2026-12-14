@@ -25,6 +25,9 @@ import kotlinx.coroutines.launch
 /** What the vault screen is showing: the PIN gate or the contents. */
 enum class VaultLockState { LOADING, NEEDS_PIN, LOCKED, UNLOCKED }
 
+/** Where a whole-vault backup or restore stands. */
+enum class VaultBackupResult { NONE, WORKING, SAVED, RESTORED, NOTHING, FAILED }
+
 @HiltViewModel
 class VaultViewModel @Inject constructor(
     private val repository: VaultRepository,
@@ -341,6 +344,37 @@ class VaultViewModel @Inject constructor(
 
     fun restore(id: String, target: Uri, onDone: (Boolean) -> Unit) {
         viewModelScope.launch { onDone(repository.restore(id, target)) }
+    }
+
+    /** True while a whole-vault backup file is being written or read. */
+    private val backupResultInternal = MutableStateFlow(VaultBackupResult.NONE)
+    val backupResult: StateFlow<VaultBackupResult> = backupResultInternal.asStateFlow()
+
+    /** Saves every encrypted vault file plus the lock settings into one file the user picks. */
+    fun exportVaultBackup(target: Uri) {
+        backupResultInternal.value = VaultBackupResult.WORKING
+        viewModelScope.launch {
+            val saved = repository.exportBackup(target)
+            backupResultInternal.value =
+                if (saved) VaultBackupResult.SAVED else VaultBackupResult.FAILED
+        }
+    }
+
+    /** Adds whatever the backup holds that this vault is missing. Nothing is replaced. */
+    fun restoreVaultBackup(source: Uri) {
+        backupResultInternal.value = VaultBackupResult.WORKING
+        viewModelScope.launch {
+            val restored = repository.importBackup(source)
+            backupResultInternal.value = when {
+                restored > 0 -> VaultBackupResult.RESTORED
+                restored == 0 -> VaultBackupResult.NOTHING
+                else -> VaultBackupResult.FAILED
+            }
+        }
+    }
+
+    fun clearBackupResult() {
+        backupResultInternal.value = VaultBackupResult.NONE
     }
 
     suspend fun thumbnail(id: String): Bitmap? {

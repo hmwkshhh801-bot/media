@@ -302,4 +302,13 @@
     <string name="music_player_title">مشغل الموسيقى</string>
     <string name="music_no_song">لا توجد أغنية</string>
     <string name="music_unknown_artist">فنان غير معروف</string>
+    <string name="vault_backup">النسخة الاحتياطية</string>
+    <string name="vault_backup_hint">بتحفظ ملفات الخزنة زي ما هي مشفّرة، ومعاها الرقم السري وسؤال الأمان. الملف بيتحفظ في المكان اللي تختاره، وتقدر ترجّع منه على أي جهاز.</string>
+    <string name="vault_backup_export">حفظ نسخة احتياطية</string>
+    <string name="vault_backup_restore">استعادة من نسخة</string>
+    <string name="vault_backup_working">لحظة، بنشتغل على الملف…</string>
+    <string name="vault_backup_saved">تم حفظ النسخة الاحتياطية</string>
+    <string name="vault_backup_restored">تمت استعادة الملفات الناقصة من النسخة</string>
+    <string name="vault_backup_nothing">النسخة دي مفيهاش حاجة جديدة</string>
+    <string name="vault_backup_failed">تعذّر إتمام العملية. اتأكد إن الملف موجود وإن فيه مساحة كفاية.</string>
 </resources>

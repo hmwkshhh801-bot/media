@@ -28,12 +28,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
@@ -108,6 +110,7 @@ fun VaultScreen(
     val lockBlockUntil by viewModel.lockBlockUntil.collectAsStateWithLifecycle()
     val unlocking by viewModel.unlocking.collectAsStateWithLifecycle()
     val transfer by viewModel.transfer.collectAsStateWithLifecycle()
+    val backupResult by viewModel.backupResult.collectAsStateWithLifecycle()
 
     LaunchedEffect(lockState) {
         if (lockState == VaultLockState.LOCKED) viewModel.refreshLockCooldown()
@@ -126,6 +129,7 @@ fun VaultScreen(
     var confirmDelete by remember { mutableStateOf<VaultItem?>(null) }
     var restoreTarget by remember { mutableStateOf<VaultItem?>(null) }
     var showPinSettings by remember { mutableStateOf(false) }
+    var showBackup by remember { mutableStateOf(false) }
     var restoreResult by remember { mutableStateOf<Boolean?>(null) }
 
     // True while the phone is showing a system file picker or delete confirmation. Those
@@ -181,6 +185,20 @@ fun VaultScreen(
         if (target != null && item != null) {
             viewModel.restore(item.id, target) { ok -> restoreResult = ok }
         }
+    }
+
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { target ->
+        systemFlow = false
+        if (target != null) viewModel.exportVaultBackup(target)
+    }
+
+    val backupImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { source ->
+        systemFlow = false
+        if (source != null) viewModel.restoreVaultBackup(source)
     }
 
     LaunchedEffect(pendingConsent) {
@@ -261,6 +279,17 @@ fun VaultScreen(
                                 maxLines = 1,
                             )
                         }
+                    }
+                    IconButton(
+                        onClick = {
+                            viewModel.clearBackupResult()
+                            showBackup = true
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Backup,
+                            contentDescription = stringResource(R.string.vault_backup),
+                        )
                     }
                     IconButton(onClick = { showPinSettings = true }) {
                         Icon(
@@ -405,6 +434,24 @@ fun VaultScreen(
                         confirmDelete = item
                     },
                 ) { Text(text = stringResource(R.string.vault_delete)) }
+            },
+        )
+    }
+
+    if (showBackup) {
+        VaultBackupDialog(
+            result = backupResult,
+            onExport = {
+                systemFlow = true
+                backupExportLauncher.launch(backupFileName())
+            },
+            onRestore = {
+                systemFlow = true
+                backupImportLauncher.launch(arrayOf("*/*"))
+            },
+            onDismiss = {
+                showBackup = false
+                viewModel.clearBackupResult()
             },
         )
     }
@@ -722,4 +769,64 @@ private fun exportName(item: VaultItem): String {
         else -> "bin"
     }
     return "$name.$extension"
+}
+
+private fun backupFileName(): String {
+    val stamp = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        .format(java.util.Date())
+    return "media-vault-$stamp.mvb"
+}
+
+/** Saving and restoring the whole vault, kept off the main grid so it cannot be hit by accident. */
+@Composable
+private fun VaultBackupDialog(
+    result: VaultBackupResult,
+    onExport: () -> Unit,
+    onRestore: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.vault_backup)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(R.string.vault_backup_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(
+                    onClick = onExport,
+                    enabled = result != VaultBackupResult.WORKING,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(text = stringResource(R.string.vault_backup_export)) }
+                Button(
+                    onClick = onRestore,
+                    enabled = result != VaultBackupResult.WORKING,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(text = stringResource(R.string.vault_backup_restore)) }
+                val message = when (result) {
+                    VaultBackupResult.WORKING -> stringResource(R.string.vault_backup_working)
+                    VaultBackupResult.SAVED -> stringResource(R.string.vault_backup_saved)
+                    VaultBackupResult.RESTORED -> stringResource(R.string.vault_backup_restored)
+                    VaultBackupResult.NOTHING -> stringResource(R.string.vault_backup_nothing)
+                    VaultBackupResult.FAILED -> stringResource(R.string.vault_backup_failed)
+                    VaultBackupResult.NONE -> null
+                }
+                message?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (result == VaultBackupResult.FAILED) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.close)) }
+        },
+    )
 }

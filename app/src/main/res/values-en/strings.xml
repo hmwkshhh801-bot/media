@@ -298,4 +298,13 @@
     <string name="music_player_title">Music player</string>
     <string name="music_no_song">No song</string>
     <string name="music_unknown_artist">Unknown artist</string>
+    <string name="vault_backup">Vault backup</string>
+    <string name="vault_backup_hint">Saves the vault files exactly as they are encrypted, together with the PIN and the security answer. The file goes wherever you choose, and you can restore from it on any phone.</string>
+    <string name="vault_backup_export">Save a backup</string>
+    <string name="vault_backup_restore">Restore from a backup</string>
+    <string name="vault_backup_working">Working on the file…</string>
+    <string name="vault_backup_saved">Backup saved</string>
+    <string name="vault_backup_restored">Missing files were restored from the backup</string>
+    <string name="vault_backup_nothing">Nothing new in that backup</string>
+    <string name="vault_backup_failed">Could not finish. Check that the file is there and there is enough space.</string>
 </resources>

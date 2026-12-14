@@ -553,6 +553,140 @@ class VaultRepository @Inject constructor(
         expected.isEmpty() || written == expected
     }
 
+    /**
+     * Writes one backup file holding everything needed to bring the vault back on a new
+     * install: the wrapped vault key with the salts it needs, and every encrypted file as
+     * it already sits on the phone. Nothing is decrypted and nothing is rewritten, so a
+     * backup can never damage the vault it came from.
+     */
+    suspend fun exportBackup(target: Uri): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val stored = preferences.first()
+            val manifest = org.json.JSONObject()
+            stored.asMap().forEach { (key, value) ->
+                if (key.name.startsWith("vault_")) manifest.put(key.name, value.toString())
+            }
+            val items = org.json.JSONArray()
+            itemsState.value.forEach { item ->
+                items.put(
+                    org.json.JSONObject().apply {
+                        put("id", item.id)
+                        put("name", item.displayName)
+                        put("mime", item.mimeType)
+                        put("kind", item.kind.name)
+                        put("size", item.plainSizeBytes)
+                        put("added", item.addedAtMs)
+                        put("sha", item.sha256)
+                        put("state", item.state.name)
+                    },
+                )
+            }
+            manifest.put("items", items)
+
+            val out = context.contentResolver.openOutputStream(target)?.buffered()
+                ?: return@withContext false
+            java.io.DataOutputStream(out).use { stream ->
+                stream.writeUTF("MEDIAVAULT1")
+                stream.writeUTF(manifest.toString())
+                val files = itemsState.value.mapNotNull { item ->
+                    val file = fileFor(item.id)
+                    if (file.exists()) item.id to file else null
+                }
+                stream.writeInt(files.size)
+                files.forEach { (id, file) ->
+                    stream.writeUTF(id)
+                    stream.writeLong(file.length())
+                    file.inputStream().use { input -> input.copyTo(stream) }
+                }
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Reads a backup back. The files are written beside the current ones and the index is
+     * merged, so a restore adds what is missing instead of replacing what is there.
+     */
+    suspend fun importBackup(source: Uri): Int = withContext(Dispatchers.IO) {
+        runCatching {
+            val input = context.contentResolver.openInputStream(source)?.buffered()
+                ?: return@withContext -1
+            java.io.DataInputStream(input).use { stream ->
+                if (stream.readUTF() != "MEDIAVAULT1") return@withContext -1
+                val manifest = org.json.JSONObject(stream.readUTF())
+                val restored = mutableListOf<VaultItem>()
+                val count = stream.readInt()
+                repeat(count) {
+                    val id = stream.readUTF()
+                    val length = stream.readLong()
+                    val target = fileFor(id)
+                    java.io.FileOutputStream(target).use { out ->
+                        var remaining = length
+                        val buffer = ByteArray(64 * 1024)
+                        while (remaining > 0) {
+                            val read = stream.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                            if (read <= 0) break
+                            out.write(buffer, 0, read)
+                            remaining -= read
+                        }
+                    }
+                }
+                val items = manifest.optJSONArray("items") ?: org.json.JSONArray()
+                for (index in 0 until items.length()) {
+                    val item = items.optJSONObject(index) ?: continue
+                    val id = item.optString("id")
+                    if (id.isEmpty() || !fileFor(id).exists()) continue
+                    if (itemsState.value.any { it.id == id }) continue
+                    restored.add(
+                        VaultItem(
+                            id = id,
+                            displayName = item.optString("name"),
+                            mimeType = item.optString("mime"),
+                            kind = runCatching { VaultKind.valueOf(item.optString("kind")) }
+                                .getOrDefault(VaultKind.PHOTO),
+                            plainSizeBytes = item.optLong("size"),
+                            addedAtMs = item.optLong("added"),
+                            sha256 = item.optString("sha"),
+                            state = runCatching { VaultState.valueOf(item.optString("state")) }
+                                .getOrDefault(VaultState.DONE),
+                        ),
+                    )
+                }
+                if (restored.isNotEmpty()) {
+                    mutex.withLock {
+                        val merged = (itemsState.value + restored).sortedByDescending { it.addedAtMs }
+                        itemsState.value = merged
+                        writeIndex(merged)
+                    }
+                }
+                // The lock settings only come back when this install has none of its own.
+                if (pinHash.first() == null) {
+                    dataStore.edit { preferences ->
+                        manifest.keys().forEach { key ->
+                            val name = key
+                            val value = manifest.optString(name)
+                            if (name == VaultKeys.PIN_SALT.name) preferences[VaultKeys.PIN_SALT] = value
+                            if (name == VaultKeys.PIN_HASH.name) preferences[VaultKeys.PIN_HASH] = value
+                            if (name == VaultKeys.LOCK_MODE.name) preferences[VaultKeys.LOCK_MODE] = value
+                            if (name == VaultKeys.WRAP_SALT.name) preferences[VaultKeys.WRAP_SALT] = value
+                            if (name == VaultKeys.WRAP_BLOB.name) preferences[VaultKeys.WRAP_BLOB] = value
+                            if (name == VaultKeys.QUESTION.name) preferences[VaultKeys.QUESTION] = value
+                            if (name == VaultKeys.ANSWER_SALT.name) preferences[VaultKeys.ANSWER_SALT] = value
+                            if (name == VaultKeys.ANSWER_HASH.name) preferences[VaultKeys.ANSWER_HASH] = value
+                            if (name == VaultKeys.ANSWER_WRAP_SALT.name) {
+                                preferences[VaultKeys.ANSWER_WRAP_SALT] = value
+                            }
+                            if (name == VaultKeys.ANSWER_WRAP_BLOB.name) {
+                                preferences[VaultKeys.ANSWER_WRAP_BLOB] = value
+                            }
+                        }
+                    }
+                }
+                restored.size
+            }
+        }.getOrDefault(-1)
+    }
+
     suspend fun deleteFromVault(id: String) = withContext(Dispatchers.IO) {
         fileFor(id).delete()
         thumbFor(id).delete()
