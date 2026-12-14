@@ -81,6 +81,7 @@
     <string name="photo_details_size">الحجم: %1$s</string>
     <string name="player_aspect">نسبة العرض</string>
     <string name="player_back_10">رجوع 10 ثوان</string>
+    <string name="player_error">مش قادر أشغّل الفيديو ده. الملف ممكن يكون تالف أو بصيغة مش مدعومة.</string>
     <string name="player_forward_10">تقديم 10 ثوان</string>
     <string name="player_fullscreen">ملء الشاشة</string>
     <string name="player_lock">قفل الشاشة</string>

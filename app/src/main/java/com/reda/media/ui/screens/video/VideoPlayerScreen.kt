@@ -93,6 +93,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
@@ -130,7 +131,19 @@ fun VideoPlayerScreen(
     val missing by viewModel.missing.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
 
-    val exoPlayer = remember { ExoPlayer.Builder(context).build() }
+    val exoPlayer = remember {
+        ExoPlayer.Builder(context)
+            .setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                // Ask for audio focus, so a call or another player pauses this one.
+                true,
+            )
+            .build()
+    }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     var isPlaying by remember { mutableStateOf(false) }
     var positionMs by remember { mutableStateOf(0L) }
@@ -167,6 +180,10 @@ fun VideoPlayerScreen(
 
             override fun onTracksChanged(tracks: Tracks) {
                 videoTracks = readVideoTracks(tracks)
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                errorMessage = context.getString(R.string.player_error)
             }
         }
         exoPlayer.addListener(listener)
@@ -261,8 +278,45 @@ fun VideoPlayerScreen(
                 },
         )
 
+        if (locked) {
+            // While locked the controls stay hidden; one small button brings them back.
+            androidx.compose.material3.SmallFloatingActionButton(
+                onClick = {
+                    locked = false
+                    controlsVisible = true
+                },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LockOpen,
+                    contentDescription = stringResource(R.string.player_unlock),
+                )
+            }
+        }
+
+        errorMessage?.let { message ->
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = message,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                TextButton(onClick = onBack) {
+                    Text(text = stringResource(R.string.action_back), color = Color.White)
+                }
+            }
+        }
+
         AnimatedVisibility(
-            visible = controlsVisible || locked,
+            visible = controlsVisible && !locked,
             enter = fadeIn(),
             exit = fadeOut(),
         ) {

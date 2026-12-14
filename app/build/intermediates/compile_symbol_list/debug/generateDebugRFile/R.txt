@@ -82,6 +82,7 @@ int string photo_details_folder 0x0
 int string photo_details_size 0x0
 int string player_aspect 0x0
 int string player_back_10 0x0
+int string player_error 0x0
 int string player_forward_10 0x0
 int string player_fullscreen 0x0
 int string player_lock 0x0

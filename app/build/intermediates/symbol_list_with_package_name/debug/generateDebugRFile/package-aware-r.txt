@@ -83,6 +83,7 @@ string photo_details_folder
 string photo_details_size
 string player_aspect
 string player_back_10
+string player_error
 string player_forward_10
 string player_fullscreen
 string player_lock

@@ -79,6 +79,7 @@
     <string name="photo_details_size">Size: %1$s</string>
     <string name="player_aspect">Aspect ratio</string>
     <string name="player_back_10">Back 10 seconds</string>
+    <string name="player_error">This video could not be played. The file may be damaged or in an unsupported format.</string>
     <string name="player_forward_10">Forward 10 seconds</string>
     <string name="player_fullscreen">Full screen</string>
     <string name="player_lock">Lock screen</string>
