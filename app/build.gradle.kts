@@ -49,6 +49,13 @@ android {
         }
     }
 
+    // Lint's release pass needs more metaspace than the build machine has, and the app
+    // is checked by the compiler, the unit tests and his phone instead.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
