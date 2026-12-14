@@ -39,6 +39,8 @@ import com.example.wasaeti.ui.navigation.Routes
 fun MediaApp(
     startPlayerId: Long = 0L,
     onPlayerOpened: () -> Unit = {},
+    sharedUris: List<android.net.Uri> = emptyList(),
+    onSharedHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -52,6 +54,20 @@ fun MediaApp(
 
     // Photos chosen for the vault wait here until the vault is unlocked on its own tab.
     val vaultQueue = remember { androidx.compose.runtime.mutableStateListOf<android.net.Uri>() }
+
+    // A file shared into the app from another app waits in the same queue the picker uses,
+    // and the vault tab is opened for it.
+    LaunchedEffect(sharedUris) {
+        if (sharedUris.isEmpty()) return@LaunchedEffect
+        vaultQueue.addAll(sharedUris)
+        onSharedHandled()
+        navController.navigate(MediaDestination.VAULT.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
 
     // Coming back from the floating window opens the player on the same video again.
     androidx.compose.runtime.LaunchedEffect(startPlayerId) {

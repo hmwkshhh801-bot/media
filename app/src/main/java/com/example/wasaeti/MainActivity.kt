@@ -41,6 +41,9 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     /** Set when the floating window sends the person back to the full player. */
     private var pendingPlayerId by mutableStateOf(0L)
 
+    /** Files shared into the app from another app, waiting to go into the vault. */
+    private var sharedUris by mutableStateOf<List<android.net.Uri>>(emptyList())
+
     override fun onResume() {
         super.onResume()
         // Back in the app: the small floating window has no place on top of it.
@@ -51,12 +54,31 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingPlayerId = intent.getLongExtra(EXTRA_OPEN_PLAYER, 0L)
+        sharedUris = sharedFrom(intent)
+    }
+
+    /** The files a share intent carries, single or multiple. */
+    private fun sharedFrom(intent: android.content.Intent?): List<android.net.Uri> {
+        intent ?: return emptyList()
+        return when (intent.action) {
+            android.content.Intent.ACTION_SEND ->
+                listOfNotNull(
+                    @Suppress("DEPRECATION")
+                    (intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM) as? android.net.Uri),
+                )
+            android.content.Intent.ACTION_SEND_MULTIPLE ->
+                @Suppress("DEPRECATION")
+                (intent.getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)
+                    ?: arrayListOf()).filterNotNull()
+            else -> emptyList()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         pendingPlayerId = intent.getLongExtra(EXTRA_OPEN_PLAYER, 0L)
+        sharedUris = sharedFrom(intent)
 
         setContent {
             val appViewModel: AppViewModel = hiltViewModel()
@@ -114,6 +136,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                             MediaApp(
                                 startPlayerId = pendingPlayerId,
                                 onPlayerOpened = { pendingPlayerId = 0L },
+                                sharedUris = sharedUris,
+                                onSharedHandled = { sharedUris = emptyList() },
                             )
                         }
                     }
