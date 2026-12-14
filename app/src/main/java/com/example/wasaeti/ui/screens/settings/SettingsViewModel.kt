@@ -118,8 +118,7 @@ class SettingsViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            val stored = vaultRepository.setSecurityQuestion(questionId, answer)
-            val wrapped = stored && vaultRepository.wrapUnderAnswer(answer)
+            val wrapped = vaultRepository.saveSecurityQuestionWithWrap(questionId, answer)
             onDone(wrapped)
         }
     }

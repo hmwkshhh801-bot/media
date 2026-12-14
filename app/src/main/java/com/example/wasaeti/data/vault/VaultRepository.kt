@@ -384,6 +384,38 @@ class VaultRepository @Inject constructor(
             }.getOrDefault(false)
         }
 
+    /**
+     * Saves the question, the answer hash and the key copy under that answer in one write.
+     *
+     * The old way wrote the hash first and the key copy second, so a failure in between
+     * left a question that looked set while the vault it was meant to recover was not
+     * wrapped at all - and the screen then said the two answers differed, which was not
+     * the reason. The vault key only lives in memory while the vault is open, so this
+     * reports false instead of half-saving when it is closed.
+     */
+    suspend fun saveSecurityQuestionWithWrap(questionId: String, answer: String): Boolean =
+        withContext(Dispatchers.Default) {
+            val normalised = VaultRecovery.normalize(answer)
+            if (normalised.isEmpty()) return@withContext false
+            val key = VaultCrypto.currentVaultKey() ?: return@withContext false
+            runCatching {
+                val salt = VaultLock.newSalt()
+                val hash = VaultLock.hash(normalised, salt)
+                val wrapSalt = VaultCrypto.newWrappingSalt()
+                val wrapped = VaultCrypto.wrap(key, VaultCrypto.deriveWrappingKey(normalised, wrapSalt))
+                dataStore.edit { preferences ->
+                    preferences[VaultKeys.QUESTION] = questionId
+                    preferences[VaultKeys.ANSWER_SALT] = salt
+                    preferences[VaultKeys.ANSWER_HASH] = hash
+                    preferences[VaultKeys.ANSWER_WRAP_SALT] = wrapSalt
+                    preferences[VaultKeys.ANSWER_WRAP_BLOB] = wrapped
+                    preferences[VaultKeys.RECOVERY_FAILS] = 0
+                    preferences[VaultKeys.RECOVERY_BLOCK] = 0L
+                }
+                true
+            }.getOrDefault(false)
+        }
+
     suspend fun hasSecurityQuestion(): Boolean = securityQuestion.first() != null
 
     suspend fun checkAnswer(answer: String): Boolean {

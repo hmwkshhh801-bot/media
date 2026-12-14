@@ -211,8 +211,7 @@ class VaultViewModel @Inject constructor(
         viewModelScope.launch {
             // The same answer also wraps a copy of the vault key, so it can recover the
             // vault itself and not only the screen. It only counts when that copy exists.
-            val stored = repository.setSecurityQuestion(questionId, answer)
-            val wrapped = stored && repository.wrapUnderAnswer(answer)
+            val wrapped = repository.saveSecurityQuestionWithWrap(questionId, answer)
             if (wrapped) securityQuestionInternal.value = questionId
             onDone(wrapped)
         }

@@ -81,6 +81,7 @@ fun SecurityQuestionScreen(
     var answer by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
 
     if (saved) {
@@ -159,13 +160,13 @@ fun SecurityQuestionScreen(
                     label = stringResource(R.string.security_answer_confirm),
                     onChange = { confirmation = it },
                 )
-                if (error) {
+                if (error || saveFailed) {
                     Text(
                         text = stringResource(
-                            if (answer.isBlank()) {
-                                R.string.security_error
-                            } else {
-                                R.string.security_mismatch
+                            when {
+                                saveFailed -> R.string.security_save_failed
+                                answer.isBlank() -> R.string.security_error
+                                else -> R.string.security_mismatch
                             },
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -176,10 +177,12 @@ fun SecurityQuestionScreen(
                     onClick = {
                         if (answer != confirmation) {
                             error = true
+                            saveFailed = false
                             saved = false
                         } else {
                             onSave(question, answer) { ok ->
-                                error = !ok
+                                saveFailed = !ok
+                                error = false
                                 saved = ok
                             }
                         }
@@ -379,6 +382,7 @@ fun SecurityQuestionDialog(
     var answer by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -401,9 +405,11 @@ fun SecurityQuestionDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (error) {
+                if (error || saveFailed) {
                     Text(
-                        text = stringResource(R.string.security_mismatch),
+                        text = stringResource(
+                            if (saveFailed) R.string.security_save_failed else R.string.security_mismatch,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -414,9 +420,11 @@ fun SecurityQuestionDialog(
             TextButton(onClick = {
                 if (answer != confirmation) {
                     error = true
+                    saveFailed = false
                 } else {
                     onSave(question, answer) { ok ->
-                        error = !ok
+                        saveFailed = !ok
+                        error = false
                         if (ok) onDismiss()
                     }
                 }
