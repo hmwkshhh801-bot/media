@@ -7,6 +7,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -20,22 +24,30 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,27 +58,48 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The touch layer both players sit under: a tap shows or hides the controls, a double tap on
- * the left or right side jumps back or forward, a horizontal drag scrubs with a live preview,
- * and a vertical drag changes the brightness on the left half and the volume on the right half.
+ * The touch layer both players sit under: a tap shows or hides the controls, a double tap
+ * starts or pauses, a horizontal drag scrubs with a live preview, a vertical drag changes
+ * the brightness on the left half and the volume on the right half, and two fingers pinch
+ * the picture larger. While the picture is enlarged a single finger moves it instead of
+ * scrubbing, so the pinch does not fight the seek.
  * It draws its own small indicator so a gesture always shows what it is changing.
  */
 @Composable
 fun PlayerGestureLayer(
     enabled: Boolean,
-    seekStepMs: Long,
     currentPositionMs: Long,
     durationMs: Long,
+    isPlaying: Boolean,
+    zoomed: Boolean,
     onTap: () -> Unit,
+    onTogglePlay: () -> Unit,
     onSeekPreview: (Long) -> Unit,
     onSeekCommit: (Long) -> Unit,
     onSeekCancel: () -> Unit,
+    onPan: (Float, Float) -> Unit,
+    onZoom: (Float, Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var indicator by remember { mutableStateOf<GestureIndicator?>(null) }
     val brightnessLabel = stringResource(R.string.player_brightness)
     val volumeLabel = stringResource(R.string.player_volume)
+
+    // Read through the newest value instead of restarting the gesture detectors: a drag has
+    // to start from the position showing now, not from the one that was showing when the
+    // layer was built, which is what made a scrub jump back to an old second.
+    val positionNow by rememberUpdatedState(currentPositionMs)
+    val durationNow by rememberUpdatedState(durationMs)
+    val playingNow by rememberUpdatedState(isPlaying)
+    val zoomedNow by rememberUpdatedState(zoomed)
+    val onTapNow by rememberUpdatedState(onTap)
+    val onTogglePlayNow by rememberUpdatedState(onTogglePlay)
+    val onSeekPreviewNow by rememberUpdatedState(onSeekPreview)
+    val onSeekCommitNow by rememberUpdatedState(onSeekCommit)
+    val onSeekCancelNow by rememberUpdatedState(onSeekCancel)
+    val onPanNow by rememberUpdatedState(onPan)
+    val onZoomNow by rememberUpdatedState(onZoom)
 
     LaunchedEffect(indicator) {
         if (indicator != null) {
@@ -78,21 +111,17 @@ fun PlayerGestureLayer(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(enabled, seekStepMs, durationMs) {
+            .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures(
-                    onTap = { onTap() },
-                    onDoubleTap = { offset ->
-                        if (durationMs <= 0L) return@detectTapGestures
-                        val forward = offset.x > size.width / 2f
-                        val target = (currentPositionMs + if (forward) seekStepMs else -seekStepMs)
-                            .coerceIn(0L, durationMs)
-                        onSeekCommit(target)
-                        indicator = GestureIndicator.Seek(target, durationMs)
+                    onTap = { onTapNow() },
+                    onDoubleTap = {
+                        onTogglePlayNow()
+                        indicator = GestureIndicator.PlayPause(!playingNow)
                     },
                 )
             }
-            .pointerInput(enabled, durationMs) {
+            .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 var axis = GestureAxis.NONE
                 var dx = 0f
@@ -107,8 +136,8 @@ fun PlayerGestureLayer(
                         axis = GestureAxis.NONE
                         dx = 0f
                         dy = 0f
-                        startPosition = currentPositionMs
-                        target = currentPositionMs
+                        startPosition = positionNow
+                        target = positionNow
                         startValue = if (start.x < size.width / 2f) {
                             readBrightness(context)
                         } else {
@@ -117,15 +146,15 @@ fun PlayerGestureLayer(
                     },
                     onDragEnd = {
                         when (axis) {
-                            GestureAxis.SEEK -> onSeekCommit(target)
-                            GestureAxis.BRIGHTNESS, GestureAxis.VOLUME -> Unit
-                            GestureAxis.NONE -> onSeekCancel()
+                            GestureAxis.SEEK -> onSeekCommitNow(target)
+                            GestureAxis.BRIGHTNESS, GestureAxis.VOLUME, GestureAxis.PAN -> Unit
+                            GestureAxis.NONE -> onSeekCancelNow()
                         }
                         axis = GestureAxis.NONE
                         indicator = null
                     },
                     onDragCancel = {
-                        if (axis == GestureAxis.SEEK) onSeekCancel()
+                        if (axis == GestureAxis.SEEK) onSeekCancelNow()
                         axis = GestureAxis.NONE
                         indicator = null
                     },
@@ -135,23 +164,24 @@ fun PlayerGestureLayer(
                         dy += dragAmount.y
                         if (axis == GestureAxis.NONE) {
                             if (abs(dx) + abs(dy) < slop) return@detectDragGestures
-                            axis = if (abs(dx) > abs(dy)) {
-                                GestureAxis.SEEK
-                            } else if (change.position.x < size.width / 2f) {
-                                GestureAxis.BRIGHTNESS
-                            } else {
-                                GestureAxis.VOLUME
+                            axis = when {
+                                // An enlarged picture moves under the finger; a seek here
+                                // would jump the video every time he repositions it.
+                                zoomedNow -> GestureAxis.PAN
+                                abs(dx) > abs(dy) -> GestureAxis.SEEK
+                                change.position.x < size.width / 2f -> GestureAxis.BRIGHTNESS
+                                else -> GestureAxis.VOLUME
                             }
                         }
                         when (axis) {
                             GestureAxis.SEEK -> {
-                                if (durationMs <= 0L) return@detectDragGestures
-                                val span = durationMs.coerceAtLeast(1L).toFloat()
+                                if (durationNow <= 0L) return@detectDragGestures
+                                val span = durationNow.coerceAtLeast(1L).toFloat()
                                 target = (startPosition + (dx / size.width.toFloat()) * span)
                                     .toLong()
-                                    .coerceIn(0L, durationMs)
-                                onSeekPreview(target)
-                                indicator = GestureIndicator.Seek(target, durationMs)
+                                    .coerceIn(0L, durationNow)
+                                onSeekPreviewNow(target)
+                                indicator = GestureIndicator.Seek(target, durationNow)
                             }
                             GestureAxis.BRIGHTNESS -> {
                                 val value = (startValue - dy / size.height.toFloat()).coerceIn(0.01f, 1f)
@@ -171,10 +201,32 @@ fun PlayerGestureLayer(
                                     label = volumeLabel,
                                 )
                             }
+                            GestureAxis.PAN -> onPanNow(dragAmount.x, dragAmount.y)
                             GestureAxis.NONE -> Unit
                         }
                     },
                 )
+            }
+            // Declared last so it sees the pointers first and can claim a two-finger pinch
+            // before the drag detector turns it into a seek.
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        if (event.changes.count { it.pressed } >= 2) {
+                            val zoomChange = event.calculateZoom()
+                            val pan = event.calculatePan()
+                            if (zoomChange != 1f || pan != Offset.Zero) {
+                                onZoomNow(zoomChange, pan.x, pan.y)
+                            }
+                            event.changes.forEach { change ->
+                                if (change.pressed) change.consume()
+                            }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
             },
     )
 
@@ -200,7 +252,7 @@ fun PlayerGestureLayer(
                     when (shown) {
                         is GestureIndicator.Seek -> {
                             Icon(
-                                imageVector = if (shown.targetMs >= currentPositionMs) {
+                                imageVector = if (shown.targetMs >= positionNow) {
                                     Icons.Filled.FastForward
                                 } else {
                                     Icons.Filled.FastRewind
@@ -228,6 +280,18 @@ fun PlayerGestureLayer(
                                 style = MaterialTheme.typography.labelLarge,
                             )
                         }
+                        is GestureIndicator.PlayPause -> {
+                            Icon(
+                                imageVector = if (shown.playing) {
+                                    Icons.Filled.PlayArrow
+                                } else {
+                                    Icons.Filled.Pause
+                                },
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -235,11 +299,94 @@ fun PlayerGestureLayer(
     }
 }
 
-private enum class GestureAxis { NONE, SEEK, BRIGHTNESS, VOLUME }
+/**
+ * The scale and the offset of an enlarged picture, kept for the whole visit to the player.
+ * The offset is held inside the picture, so it can never be dragged off the screen and
+ * leave him looking at black.
+ */
+@Stable
+class VideoZoom internal constructor() {
+
+    var scale by mutableFloatStateOf(MIN)
+        private set
+    var offsetX by mutableFloatStateOf(0f)
+        private set
+    var offsetY by mutableFloatStateOf(0f)
+        private set
+
+    private var widthPx by mutableIntStateOf(0)
+    private var heightPx by mutableIntStateOf(0)
+
+    val zoomed: Boolean get() = scale > MIN + 0.01f
+
+    fun onSize(width: Int, height: Int) {
+        widthPx = width
+        heightPx = height
+        offsetX = clampX(offsetX, scale)
+        offsetY = clampY(offsetY, scale)
+    }
+
+    /** A pinch: [factor] is the change in finger spread, [dx] and [dy] where it moved. */
+    fun zoomBy(factor: Float, dx: Float, dy: Float) {
+        val next = (scale * factor).coerceIn(MIN, MAX)
+        scale = next
+        if (next <= MIN + 0.01f) {
+            offsetX = 0f
+            offsetY = 0f
+        } else {
+            offsetX = clampX(offsetX + dx, next)
+            offsetY = clampY(offsetY + dy, next)
+        }
+    }
+
+    /** One finger on an enlarged picture moves it. */
+    fun panBy(dx: Float, dy: Float) {
+        if (!zoomed) return
+        offsetX = clampX(offsetX + dx, scale)
+        offsetY = clampY(offsetY + dy, scale)
+    }
+
+    fun reset() {
+        scale = MIN
+        offsetX = 0f
+        offsetY = 0f
+    }
+
+    private fun clampX(value: Float, scale: Float): Float {
+        val limit = (scale - MIN) * widthPx / 2f
+        return if (limit <= 0f) 0f else value.coerceIn(-limit, limit)
+    }
+
+    private fun clampY(value: Float, scale: Float): Float {
+        val limit = (scale - MIN) * heightPx / 2f
+        return if (limit <= 0f) 0f else value.coerceIn(-limit, limit)
+    }
+
+    companion object {
+        const val MIN = 1f
+        const val MAX = 4f
+    }
+}
+
+@Composable
+fun rememberVideoZoom(): VideoZoom = remember { VideoZoom() }
+
+/** Draws a video surface at its current zoom and keeps the zoom's size in step with it. */
+fun Modifier.videoZoom(zoom: VideoZoom): Modifier = this
+    .onSizeChanged { zoom.onSize(it.width, it.height) }
+    .graphicsLayer {
+        scaleX = zoom.scale
+        scaleY = zoom.scale
+        translationX = zoom.offsetX
+        translationY = zoom.offsetY
+    }
+
+private enum class GestureAxis { NONE, SEEK, BRIGHTNESS, VOLUME, PAN }
 
 private sealed interface GestureIndicator {
     data class Seek(val targetMs: Long, val durationMs: Long) : GestureIndicator
     data class Level(val value: Float, val icon: ImageVector, val label: String) : GestureIndicator
+    data class PlayPause(val playing: Boolean) : GestureIndicator
 }
 
 private fun readBrightness(context: Context): Float {
