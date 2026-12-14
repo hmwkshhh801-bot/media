@@ -20,14 +20,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // One key for every build, kept with the project, so each new APK installs straight
+        // over the copy already on the phone instead of clashing with it.
+        create("media") {
+            storeFile = file("media-release.jks")
+            storePassword = "mediaapp2026"
+            keyAlias = "media"
+            keyPassword = "mediaapp2026"
+        }
+    }
+
     buildTypes {
         getByName("debug") {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("media")
         }
         getByName("release") {
-            // Signed with the same key the debug build uses, so it installs straight over
-            // the copy already on his phone and keeps the vault and the settings.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("media")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
