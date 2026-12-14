@@ -47,7 +47,15 @@ object FloatingPlayer {
     fun isShowing(): Boolean = window != null
 
     @SuppressLint("ClickableViewAccessibility")
+    /** The player and its window may only be touched on the main thread. */
+    private fun requireMain() {
+        check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            "The floating window may only be touched on the main thread"
+        }
+    }
+
     fun show(context: Context) {
+        requireMain()
         if (window != null) return
         if (!canShow(context)) return
         val app = context.applicationContext
@@ -266,6 +274,7 @@ object FloatingPlayer {
     }
 
     fun hide(context: Context) {
+        requireMain()
         val app = context.applicationContext
         val manager = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         playerView?.player = null

@@ -1,6 +1,7 @@
 package com.reda.media.data.vault
 
 import android.content.Context
+import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -13,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,11 +46,23 @@ class VaultPlaybackController @Inject constructor(
 
     /** Remembers where the current file stopped. */
     fun rememberPosition() {
+        requireMainThread()
         val id = stateInternal.value.itemId ?: return
         player?.let { positions[id] = it.currentPosition }
     }
 
+    /**
+     * Media3 only allows a player to be touched on the main thread. Decryption is slow, so
+     * it happens on a worker, and every player call comes back to the main thread first.
+     */
+    private fun requireMainThread() {
+        check(Looper.myLooper() == Looper.getMainLooper()) {
+            "The player may only be touched on the main thread"
+        }
+    }
+
     fun play(item: VaultItem) {
+        requireMainThread()
         if (stateInternal.value.itemId == item.id && player != null) return
         release()
         stateInternal.value = VaultPlaybackState(
@@ -64,29 +78,32 @@ class VaultPlaybackController @Inject constructor(
         scope.launch {
             val extension = item.displayName.substringAfterLast('.', "mp4").ifBlank { "mp4" }
             val local = File(context.cacheDir, "vault-play-${item.id}.$extension")
-            val ready = repository.exportToFile(item.id, local)
+            val ready = withContext(Dispatchers.IO) { repository.exportToFile(item.id, local) }
             if (!ready) return@launch
-            playingFile = local
-            val created = ExoPlayer.Builder(
-                context,
-                DefaultMediaSourceFactory(context).setDataSourceFactory(factory),
-            ).build()
-            created.addListener(
-                object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
-                    }
-                },
-            )
-            created.setMediaItem(
-                MediaItem.Builder()
-                    .setUri(android.net.Uri.fromFile(local))
-                    .setMimeType(item.mimeType.takeIf { it.isNotBlank() })
-                    .build(),
-            )
-            created.prepare()
-            created.playWhenReady = true
-            player = created
+            withContext(Dispatchers.Main) {
+                requireMainThread()
+                playingFile = local
+                val created = ExoPlayer.Builder(
+                    context,
+                    DefaultMediaSourceFactory(context).setDataSourceFactory(factory),
+                ).build()
+                created.addListener(
+                    object : Player.Listener {
+                        override fun onIsPlayingChanged(isPlaying: Boolean) {
+                            stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
+                        }
+                    },
+                )
+                created.setMediaItem(
+                    MediaItem.Builder()
+                        .setUri(android.net.Uri.fromFile(local))
+                        .setMimeType(item.mimeType.takeIf { it.isNotBlank() })
+                        .build(),
+                )
+                created.prepare()
+                created.playWhenReady = true
+                player = created
+            }
         }
     }
 
@@ -96,6 +113,7 @@ class VaultPlaybackController @Inject constructor(
     }
 
     fun togglePlayPause() {
+        requireMainThread()
         val active = player ?: return
         if (active.isPlaying) active.pause() else active.play()
     }
@@ -107,6 +125,7 @@ class VaultPlaybackController @Inject constructor(
     }
 
     private fun release() {
+        requireMainThread()
         player?.release()
         player = null
         // The decrypted copy is a working file only; it never outlives the playback.
