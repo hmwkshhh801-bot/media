@@ -41,6 +41,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Media">
 
+        <provider
+            android:name=".CrashInitProvider"
+            android:authorities="${applicationId}.crashinit"
+            android:exported="false"
+            android:initOrder="1000" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

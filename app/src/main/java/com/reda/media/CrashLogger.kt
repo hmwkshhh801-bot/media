@@ -15,14 +15,41 @@ import java.util.Locale
 object CrashLogger {
 
     private const val FILE_NAME = "last-crash.txt"
+    private const val LAUNCH_MARKER = "launch-open.marker"
+
+    @Volatile
+    private var installed = false
+
+    /** True when the previous launch ended before it ever drew a screen. */
+    @Volatile
+    var lastLaunchFailed: Boolean = false
+        private set
 
     fun install(context: Context) {
+        if (installed) return
+        installed = true
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching { write(app, thread, error) }
             previous?.uncaughtException(thread, error)
         }
+    }
+
+    /**
+     * Leaves a mark at the very start of a launch and removes it once a screen is really
+     * up. A mark that is still there on the next start means the last launch died before
+     * the first frame, which is exactly the case where nothing else would be shown.
+     */
+    fun beginLaunch(context: Context) {
+        val app = context.applicationContext
+        val marker = File(app.filesDir, LAUNCH_MARKER)
+        lastLaunchFailed = marker.exists()
+        runCatching { marker.writeText(System.currentTimeMillis().toString()) }
+    }
+
+    fun markLaunched(context: Context) {
+        runCatching { File(context.applicationContext.filesDir, LAUNCH_MARKER).delete() }
     }
 
     /** The text of the last crash, or null when there is none. */

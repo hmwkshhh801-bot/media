@@ -4,10 +4,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -17,6 +29,7 @@ import com.reda.media.ui.MediaApp
 import com.reda.media.ui.app.AppViewModel
 import com.reda.media.ui.theme.MediaTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
 
 /**
  * The only activity in the app. It reads the saved appearance preference and hands
@@ -34,52 +47,20 @@ class MainActivity : ComponentActivity() {
             val appearance by appViewModel.appearance.collectAsStateWithLifecycle()
             val ready by appViewModel.ready.collectAsStateWithLifecycle()
 
-            var lastCrash by androidx.compose.runtime.remember {
-                androidx.compose.runtime.mutableStateOf(CrashLogger.lastCrash(this@MainActivity))
+            // A launch that died before its first frame is reported straight away instead
+            // of making him open the app a second time to find out what happened.
+            var crashText by remember {
+                mutableStateOf(CrashLogger.lastCrash(this@MainActivity))
             }
-            if (lastCrash != null) {
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = {
-                        CrashLogger.clear(this@MainActivity)
-                        lastCrash = null
-                    },
-                    title = { androidx.compose.material3.Text(text = getString(R.string.crash_title)) },
-                    text = {
-                        androidx.compose.foundation.layout.Column(
-                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                        ) {
-                            androidx.compose.material3.Text(
-                                text = getString(R.string.crash_body),
-                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                            )
-                            androidx.compose.material3.Text(
-                                text = lastCrash.orEmpty().take(1200),
-                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = {
-                            val share = android.content.Intent(android.content.Intent.ACTION_SEND)
-                                .setType("text/plain")
-                                .putExtra(android.content.Intent.EXTRA_TEXT, lastCrash)
-                            runCatching {
-                                startActivity(
-                                    android.content.Intent.createChooser(
-                                        share,
-                                        getString(R.string.crash_share),
-                                    ),
-                                )
-                            }
-                        }) { androidx.compose.material3.Text(text = getString(R.string.crash_share)) }
-                    },
-                    dismissButton = {
-                        androidx.compose.material3.TextButton(onClick = {
-                            CrashLogger.clear(this@MainActivity)
-                            lastCrash = null
-                        }) { androidx.compose.material3.Text(text = getString(R.string.close)) }
-                    },
-                )
+            var showReport by remember {
+                mutableStateOf(CrashLogger.lastLaunchFailed && crashText != null)
+            }
+
+            LaunchedEffect(ready, showReport) {
+                if (ready && !showReport) {
+                    delay(3_000)
+                    CrashLogger.markLaunched(this@MainActivity)
+                }
             }
 
             MediaTheme(appearance = appearance) {
@@ -87,11 +68,73 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    // The window paints immediately; the screens wait for the saved
-                    // theme so nothing is drawn twice in two different colours.
-                    if (ready) MediaApp()
+                    if (showReport) {
+                        CrashReport(
+                            text = crashText.orEmpty(),
+                            onShare = {
+                                val share = android.content.Intent(android.content.Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(android.content.Intent.EXTRA_TEXT, crashText)
+                                runCatching {
+                                    startActivity(
+                                        android.content.Intent.createChooser(
+                                            share,
+                                            getString(R.string.crash_share),
+                                        ),
+                                    )
+                                }
+                            },
+                            onContinue = {
+                                CrashLogger.clear(this@MainActivity)
+                                CrashLogger.markLaunched(this@MainActivity)
+                                crashText = null
+                                showReport = false
+                            },
+                        )
+                    } else {
+                        // The window paints immediately; the screens wait for the saved
+                        // theme so nothing is drawn twice in two different colours.
+                        if (ready) MediaApp()
+                    }
                 }
             }
         }
     }
 }
+
+/** A plain, dependency-free report so it can be shown even when the app itself failed. */
+@Composable
+private fun CrashReport(text: String, onShare: () -> Unit, onContinue: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResourceSafe(R.string.crash_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResourceSafe(R.string.crash_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = text.take(4000),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Button(onClick = onShare) {
+            Text(text = stringResourceSafe(R.string.crash_share))
+        }
+        TextButton(onClick = onContinue) {
+            Text(text = stringResourceSafe(R.string.crash_continue))
+        }
+    }
+}
+
+@Composable
+private fun stringResourceSafe(id: Int): String = androidx.compose.ui.res.stringResource(id)

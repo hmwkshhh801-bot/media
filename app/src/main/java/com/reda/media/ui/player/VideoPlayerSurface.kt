@@ -105,7 +105,6 @@ fun VideoPlayerSurface(
     var resizeMode by remember { mutableStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var subtitleCount by remember { mutableStateOf(0) }
     var subtitleIndex by remember { mutableStateOf(-1) }
-    var playerView by remember { mutableStateOf<PlayerView?>(null) }
 
     DisposableEffect(player) {
         val active = player ?: return@DisposableEffect onDispose { }
@@ -171,17 +170,13 @@ fun VideoPlayerSurface(
                         keepScreenOn = true
                         setShutterBackgroundColor(android.graphics.Color.BLACK)
                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        playerView = this
                     }
                 },
                 update = { view ->
                     view.player = player
                     view.resizeMode = resizeMode
                 },
-                onRelease = { view ->
-                    view.player = null
-                    if (playerView === view) playerView = null
-                },
+                onRelease = { view -> view.player = null },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -426,7 +421,6 @@ fun VideoPlayerSurface(
                                     AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                 else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
                             }
-                            playerView?.resizeMode = resizeMode
                         }) {
                             Icon(
                                 imageVector = Icons.Filled.AspectRatio,
