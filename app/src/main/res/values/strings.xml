@@ -299,4 +299,7 @@
     <string name="music_playlist_delete">حذف القائمة</string>
     <string name="music_playlist_empty">لا توجد أغاني في هذه القائمة</string>
     <string name="player_background">التشغيل في الخلفية</string>
+    <string name="music_player_title">مشغل الموسيقى</string>
+    <string name="music_no_song">لا توجد أغنية</string>
+    <string name="music_unknown_artist">فنان غير معروف</string>
 </resources>

@@ -100,6 +100,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun MusicScreen(
+    onOpenPlayer: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: MusicViewModel = hiltViewModel(),
 ) {
@@ -157,6 +158,8 @@ fun MusicScreen(
         player.setMediaItems(list.map { it.toMediaItem() }, index, 0L)
         player.prepare()
         player.play()
+        // Tapping a song opens the full player on it.
+        onOpenPlayer()
         playingId = list[index].id
         positionMs = 0L
         syncFromPlayer(player)

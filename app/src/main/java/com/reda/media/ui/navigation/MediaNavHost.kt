@@ -61,7 +61,18 @@ fun MediaNavHost(
                 },
             )
         }
-        composable(route = MediaDestination.MUSIC.route) { MusicScreen() }
+        composable(route = MediaDestination.MUSIC.route) {
+            MusicScreen(
+                onOpenPlayer = {
+                    navController.navigate(Routes.MUSIC_PLAYER) { launchSingleTop = true }
+                },
+            )
+        }
+        composable(route = Routes.MUSIC_PLAYER) {
+            com.reda.media.ui.screens.music.MusicPlayerScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
         composable(route = MediaDestination.VAULT.route) {
             VaultScreen(
                 onOpenPhoto = { id ->
@@ -129,6 +140,7 @@ fun MediaNavHost(
 /** Routes that are not in the bottom bar, plus the helpers that build their arguments. */
 object Routes {
     const val SETTINGS = "settings"
+    const val MUSIC_PLAYER = "musicplayer"
     const val APPEARANCE = "appearance"
 
     const val ARG_VIDEO_ID = "videoId"
@@ -152,5 +164,6 @@ object Routes {
 
     /** True for the routes that draw edge to edge, without the bars. */
     fun isFullScreen(route: String?): Boolean =
-        route == PLAYER || route == VIEWER || route == VAULT_PHOTO || route == VAULT_PLAYER
+        route == PLAYER || route == VIEWER || route == VAULT_PHOTO || route == VAULT_PLAYER ||
+            route == MUSIC_PLAYER
 }

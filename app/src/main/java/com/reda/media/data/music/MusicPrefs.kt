@@ -28,6 +28,17 @@ class MusicPrefs(context: Context) {
         get() = prefs.getInt(KEY_REPEAT, 0)
         set(value) = prefs.edit().putInt(KEY_REPEAT, value).apply()
 
+    /** The songs he marked as favourites, kept as plain ids. */
+    fun favourites(): Set<Long> =
+        prefs.getStringSet(KEY_FAVOURITES, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
+    fun toggleFavourite(songId: Long): Set<Long> {
+        val current = favourites().toMutableSet()
+        if (!current.add(songId)) current.remove(songId)
+        prefs.edit().putStringSet(KEY_FAVOURITES, current.map { it.toString() }.toSet()).apply()
+        return current
+    }
+
     fun forget() {
         prefs.edit().clear().apply()
     }
@@ -38,5 +49,6 @@ class MusicPrefs(context: Context) {
         const val KEY_POSITION = "last_position"
         const val KEY_SHUFFLE = "shuffle"
         const val KEY_REPEAT = "repeat"
+        const val KEY_FAVOURITES = "favourites"
     }
 }
