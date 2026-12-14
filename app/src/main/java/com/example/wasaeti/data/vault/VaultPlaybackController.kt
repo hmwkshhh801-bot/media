@@ -5,7 +5,6 @@ import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -26,7 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 @Singleton
 class VaultPlaybackController @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val factory: VaultDataSource.Factory,
     private val repository: VaultRepository,
 ) {
 
@@ -78,9 +76,6 @@ class VaultPlaybackController @Inject constructor(
     // it finish in the background and then build a player nobody was watching: work after
     // the page was gone and a hidden player holding a decoder.
     private var streamJob: kotlinx.coroutines.Job? = null
-    /** Set once the fallback copy is being used, so a second error does not loop. */
-    private var fellBack = false
-
     private val playerState = MutableStateFlow<ExoPlayer?>(null)
     val playerFlow: kotlinx.coroutines.flow.StateFlow<ExoPlayer?> = playerState.asStateFlow()
 
@@ -95,76 +90,52 @@ class VaultPlaybackController @Inject constructor(
             isPlaying = true,
             minimized = false,
         )
-        // The vault is read through its own data source, which decrypts the byte range the
-        // player asks for and never writes the file out. The old path decrypted the whole
-        // file into the cache and played that copy; it is kept only as a fallback for a
-        // container this source cannot read, and it is deleted as soon as the player takes
-        // it over.
-        streamJob = scope.launch {
-            withContext(Dispatchers.Main) {
-                requireMainThread()
-                val created = buildPlayer(android.net.Uri.parse("vault://${item.id}"), item)
-                player = created
-                playerState.value = created
-            }
-        }
-    }
-
-    /** One player, one media item, the shared data source factory. */
-    private fun buildPlayer(uri: android.net.Uri, item: VaultItem): ExoPlayer {
-        val created = ExoPlayer.Builder(
-            context,
-            DefaultMediaSourceFactory(context).setDataSourceFactory(factory),
-        ).build()
-        created.addListener(
-            object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
-                }
-
-                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    // A container the streaming source cannot read falls back to the old
-                    // way once: decrypt to a private copy, play it, delete it on the way out.
-                    // One fallback only, whatever the error was: the second attempt either
-                    // plays or reports, it does not loop.
-                    if (!fellBack) {
-                        fellBack = true
-                        fallBackToCopy(item)
-                    }
-                }
-            },
-        )
-        created.setMediaItem(
-            MediaItem.Builder()
-                .setUri(uri)
-                .setMimeType(
-                    item.mimeType.takeIf { it.startsWith("video/") || it.startsWith("audio/") },
-                )
-                .build(),
-        )
-        created.prepare()
-        created.playWhenReady = true
-        return created
-    }
-
-    /** The last resort for a container the vault source cannot stream. */
-    private fun fallBackToCopy(item: VaultItem) {
-        streamJob?.cancel()
+        // The vault plays from a decrypted working copy: the file is decrypted into the
+        // app's own cache, the player is handed a real file, and the copy is deleted the
+        // moment playback stops, another file is opened, the vault locks, or the app
+        // starts. The decrypt-on-read source is still in the tree but nothing uses it: on
+        // his phone it refused every vault video, and a player that always works beats a
+        // clever one that shows him an error on every file he owns.
         streamJob = scope.launch {
             val extension = item.displayName.substringAfterLast('.', "mp4").ifBlank { "mp4" }
             val local = File(context.cacheDir, "vault-play-${item.id}.$extension")
             val ready = withContext(Dispatchers.IO) { repository.exportToFile(item.id, local) }
-            if (!ready) return@launch
             withContext(Dispatchers.Main) {
                 requireMainThread()
-                playerState.value = null
-                player?.release()
+                if (!ready) {
+                    runCatching { local.delete() }
+                    stateInternal.value = stateInternal.value.copy(
+                        isPlaying = false,
+                        failed = true,
+                    )
+                    return@withContext
+                }
                 playingFile = local
                 val created = buildPlayer(android.net.Uri.fromFile(local), item)
                 player = created
                 playerState.value = created
             }
         }
+    }
+
+    /**
+     * One player, one real file. The mime type is deliberately not forced: the file is a
+     * real file on disk now, so the extractor is chosen by looking at the bytes. Telling
+     * Media3 what to expect from a stored label is how a playable file gets refused.
+     */
+    private fun buildPlayer(uri: android.net.Uri, item: VaultItem): ExoPlayer {
+        val created = ExoPlayer.Builder(context).build()
+        created.addListener(
+            object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
+                }
+            },
+        )
+        created.setMediaItem(MediaItem.Builder().setUri(uri).build())
+        created.prepare()
+        created.playWhenReady = true
+        return created
     }
 
     fun setMinimized(minimized: Boolean) {
@@ -188,7 +159,6 @@ class VaultPlaybackController @Inject constructor(
         requireMainThread()
         streamJob?.cancel()
         streamJob = null
-        fellBack = false
         playerState.value = null
         player?.release()
         player = null
@@ -209,6 +179,8 @@ data class VaultPlaybackState(
     val durationMs: Long = 0L,
     val isPlaying: Boolean = false,
     val minimized: Boolean = false,
+    /** The working copy could not be made, so there is nothing to play. */
+    val failed: Boolean = false,
 ) {
     val active: Boolean get() = itemId != null
 }
