@@ -410,4 +410,5 @@
     <string name="lock_enter_six">أدخل رمز المرور المكون من 6 أرقام</string>
     <string name="lock_confirm_six">أعد إدخال الرمز نفسه للتأكيد</string>
     <string name="lock_pin_mismatch">الرمزان مش زي بعض، جرّب تاني</string>
+    <string name="player_sleep">مؤقّت النوم</string>
 </resources>

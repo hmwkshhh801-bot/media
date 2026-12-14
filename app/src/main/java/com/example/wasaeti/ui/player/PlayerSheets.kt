@@ -213,6 +213,9 @@ fun MoreSheet(
     onSubtitles: () -> Unit,
     onQueue: (() -> Unit)?,
     onFloat: (() -> Unit)?,
+    onSleep: (() -> Unit)? = null,
+    onEnhancer: (() -> Unit)? = null,
+    onPip: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     PlayerSheet(title = stringResource(R.string.player_menu), onDismiss = onDismiss) {
@@ -239,6 +242,27 @@ fun MoreSheet(
                     icon = PlayerMenuIcons.queue,
                     label = stringResource(R.string.player_queue),
                     onClick = onQueue,
+                )
+            }
+            if (onSleep != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.sleep,
+                    label = stringResource(R.string.player_sleep),
+                    onClick = onSleep,
+                )
+            }
+            if (onEnhancer != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.enhancer,
+                    label = stringResource(R.string.player_enhancer),
+                    onClick = onEnhancer,
+                )
+            }
+            if (onPip != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.pip,
+                    label = stringResource(R.string.player_pip),
+                    onClick = onPip,
                 )
             }
             if (onFloat != null) {

@@ -73,6 +73,7 @@ fun VideoPlayerSurface(
     autoRotate: Boolean = true,
     onSavePosition: (Long) -> Unit = {},
     onMinimize: (() -> Unit)? = null,
+    onPip: (() -> Unit)? = null,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
     onReady: (Player) -> Unit = {},
@@ -310,8 +311,6 @@ fun VideoPlayerSurface(
                 onLock = { locked = true; controlsVisible = false },
                 onUnlock = { locked = false; controlsVisible = true },
                 onAspect = { showAspect = true },
-                onSleep = { showSleep = true },
-                onEnhancer = { showEnhancer = true },
                 onMenu = { showMenu = true },
                 onQueue = { showMenu = true },
                 onSubtitles = { cycleTextTracks(player) },
@@ -327,7 +326,6 @@ fun VideoPlayerSurface(
                         }
                 },
                 onFullscreen = { fullscreen = !fullscreen },
-                onPip = null,
                 onFloat = { onMinimize?.invoke() },
                 onSeekStart = { },
                 onSeek = { fraction -> dragPosition = fraction * durationMs },
@@ -404,6 +402,9 @@ fun VideoPlayerSurface(
                 onFavourite = null,
                 onSubtitles = { cycleTextTracks(player); showMenu = false },
                 onQueue = null,
+                onSleep = { showSleep = true },
+                onEnhancer = { showEnhancer = true },
+                onPip = onPip,
                 onFloat = onMinimize?.let { minimize ->
                     { showMenu = false; minimize() }
                 },

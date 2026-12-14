@@ -569,8 +569,6 @@ fun VideoPlayerScreen(
                 },
                 onQuality = { showSettings = true },
                 onAspect = { showAspectSheet = true },
-                onSleep = { showSleep = true },
-                onEnhancer = { showEnhancer = true },
                 onMenu = { showMenu = true },
                 onQueue = {
                     viewModel.loadQueue()
@@ -579,7 +577,6 @@ fun VideoPlayerScreen(
                 onSubtitles = { cycleSubtitles(mediaController) },
                 onRotate = { orientation = orientation.next(); applyOrientation(context, orientation) },
                 onFullscreen = { fullscreen = !fullscreen },
-                onPip = { enterPip(context) },
                 onFloat = { openFloating() },
                 onSeekStart = { },
                 onSeek = { fraction -> dragPosition = fraction * durationMs },

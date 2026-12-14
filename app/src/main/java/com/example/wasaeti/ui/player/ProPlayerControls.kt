@@ -36,6 +36,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.LockOpen
@@ -155,14 +157,11 @@ fun ProPlayerControls(
     onLock: () -> Unit,
     onUnlock: () -> Unit,
     onAspect: () -> Unit,
-    onSleep: () -> Unit,
-    onEnhancer: () -> Unit,
     onMenu: () -> Unit,
     onQueue: () -> Unit,
     onSubtitles: () -> Unit,
     onRotate: () -> Unit,
     onFullscreen: () -> Unit,
-    onPip: (() -> Unit)?,
     onFloat: () -> Unit,
     brightness: Float,
     volume: Float,
@@ -285,7 +284,7 @@ fun ProPlayerControls(
                 ChromeChip(text = resolutionLabel, onClick = onQuality)
             }
             ChromeChip(text = aspectText(aspect), onClick = onAspect)
-            IconButton(onClick = onMenu) {
+            IconButton(onClick = onQuality) {
                 Icon(
                     imageVector = Icons.Filled.Settings,
                     contentDescription = stringResource(R.string.player_settings),
@@ -378,6 +377,14 @@ fun ProPlayerControls(
                         ),
                     )
                     Spacer(modifier = Modifier.weight(1f))
+                    if (hasPrevious) {
+                        SkipButton(
+                            icon = Icons.Filled.SkipPrevious,
+                            description = stringResource(R.string.player_previous),
+                            enabled = true,
+                            onClick = onPrevious,
+                        )
+                    }
                     StepButton(
                         icon = Icons.Filled.Replay10,
                         description = stringResource(R.string.player_back_10),
@@ -407,6 +414,14 @@ fun ProPlayerControls(
                         description = stringResource(R.string.player_forward_10),
                         onClick = onForward10,
                     )
+                    if (hasNext) {
+                        SkipButton(
+                            icon = Icons.Filled.SkipNext,
+                            description = stringResource(R.string.player_next),
+                            enabled = true,
+                            onClick = onNext,
+                        )
+                    }
                     if (subtitleTracks > 0) {
                         FlatIcon(
                             icon = Icons.Filled.Subtitles,
@@ -435,6 +450,16 @@ fun ProPlayerControls(
                         icon = Icons.Filled.ScreenRotation,
                         description = stringResource(R.string.player_rotate),
                         onClick = onRotate,
+                    )
+                    FlatIcon(
+                        icon = if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                        description = stringResource(R.string.player_fullscreen),
+                        onClick = onFullscreen,
+                    )
+                    FlatIcon(
+                        icon = Icons.Filled.MoreVert,
+                        description = stringResource(R.string.player_menu),
+                        onClick = onMenu,
                     )
                 }
             }
@@ -891,6 +916,9 @@ object PlayerMenuIcons {
     val brightness: ImageVector = Icons.Filled.WbSunny
     val queue: ImageVector = Icons.Filled.PlaylistPlay
     val float: ImageVector = Icons.Filled.PictureInPictureAlt
+    val sleep: ImageVector = Icons.Filled.Bedtime
+    val enhancer: ImageVector = Icons.Filled.AutoAwesome
+    val pip: ImageVector = Icons.Filled.PictureInPictureAlt
     val fullscreen: ImageVector = Icons.Filled.Fullscreen
     val menu: ImageVector = Icons.Filled.MoreVert
     val spacerHeight = 10.dp
