@@ -438,6 +438,7 @@ fun ProPlayerControls(
                 }
             }
         }
+    }
 }
 
 /** A small translucent chip that shows a real value and opens the panel behind it. */
