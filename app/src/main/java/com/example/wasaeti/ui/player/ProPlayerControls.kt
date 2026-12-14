@@ -125,9 +125,10 @@ fun PlayerAspect.label(): String =
 data class ScrubPreview(val frame: Bitmap?, val positionMs: Long)
 
 /**
- * The player's control layer, drawn the way the reference screens show it: the title and the
- * menu, playlist and quality buttons on the top edge, the picture buttons down the sides, and
- * a green progress bar with a live preview above a row of large round buttons.
+ * The player's control layer, drawn the way his reference shows it: the back chevron and the
+ * file name with the quality and ratio chips and the gear on the top edge, the brightness
+ * slider on the picture's own edge, and one control row along the bottom with the volume
+ * slider, rewind, play, forward, subtitles, speed, lock, rotate, fullscreen and the menu.
  */
 @Composable
 fun ProPlayerControls(
