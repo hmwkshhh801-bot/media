@@ -401,4 +401,6 @@
     <string name="videos_details_size_pixels">Dimensions</string>
     <string name="videos_rename">Rename</string>
     <string name="security_save_failed">Could not save the security question. If the vault is locked, open it first and try again.</string>
+    <string name="player_unsupported_format">This file's format (%1$s) is not supported on this device.</string>
+    <string name="player_open_elsewhere">Open in another app</string>
 </resources>

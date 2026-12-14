@@ -260,7 +260,17 @@ fun VideoPlayerScreen(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                errorMessage = context.getString(R.string.player_error)
+                // Name the real reason instead of a generic failure: a file whose format
+                // this phone cannot open says which format it is.
+                val format = video?.name?.substringAfterLast('.', "").orEmpty().uppercase()
+                val unsupported = error.errorCode ==
+                    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+                errorMessage = if (unsupported && format.isNotEmpty()) {
+                    context.getString(R.string.player_unsupported_format, format)
+                } else {
+                    context.getString(R.string.player_error)
+                }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -456,6 +466,25 @@ fun VideoPlayerScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
+                TextButton(onClick = {
+                    // The honest way out of a format this player cannot open: hand the file
+                    // to an app that can, instead of leaving him on a black screen.
+                    val current = video
+                    if (current != null) {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(
+                                        current.uri,
+                                        current.mimeType.ifBlank { "video/*" },
+                                    )
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                            )
+                        }
+                    }
+                }) {
+                    Text(text = stringResource(R.string.player_open_elsewhere), color = Color.White)
+                }
                 TextButton(onClick = onBack) {
                     Text(text = stringResource(R.string.action_back), color = Color.White)
                 }
