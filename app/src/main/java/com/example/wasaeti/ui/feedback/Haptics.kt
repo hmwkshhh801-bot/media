@@ -73,9 +73,17 @@ class Haptics(
 
     private fun click() {
         if (!enabled) return
-        val target = view ?: return
-        // The system's click is silent when the phone's touch sounds are off.
-        runCatching { target.playSoundEffect(SoundEffectConstants.CLICK) }
+        // Two routes to the same short system click. The view's own touch sound is the one
+        // tied to the pressed control; the audio manager's UI click is played on the
+        // system's sound channel, so it is heard even when the media volume is low, which
+        // is exactly what he could not hear before. Both follow the phone's touch-sound
+        // setting, and both are silent on a phone that has them switched off.
+        runCatching { view?.playSoundEffect(SoundEffectConstants.CLICK) }
+        runCatching {
+            val audio = view?.context?.getSystemService(android.content.Context.AUDIO_SERVICE)
+                as? android.media.AudioManager
+            audio?.playSoundEffect(android.media.AudioManager.FX_KEY_CLICK, 0.9f)
+        }
     }
 }
 
