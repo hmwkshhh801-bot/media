@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -207,14 +208,25 @@ fun PhotosScreen(
             )
         }
 
-        val toggle: (Long) -> Unit = { id ->
-            selection = if (selection.contains(id)) selection - id else selection + id
+        // These four are remembered so the grids below keep the same parameters from one
+        // recomposition to the next. Tapping a photo used to hand the grid a new set and a
+        // new lambda, so the whole item list was rebuilt and every loaded photo was peeked
+        // again on every tap.
+        val toggle: (Long) -> Unit = remember {
+            { id -> selection = if (selection.contains(id)) selection - id else selection + id }
         }
+        val register: (Long, Uri) -> Unit = remember { { id, uri -> knownUris[id] = uri } }
+        val selectionNow = rememberUpdatedState(selection)
+        val favouritesNow = rememberUpdatedState(favourites)
+        val isSelected: (Long) -> Boolean = remember { { id -> selectionNow.value.contains(id) } }
+        val hasSelection: () -> Boolean = remember { { selection.isNotEmpty() } }
+        val isFavourite: (Long) -> Boolean = remember { { id -> favouritesNow.value.contains(id) } }
 
         if (filter == PhotoFilter.FAVOURITES) {
             FavouriteGrid(
                 viewModel = viewModel,
-                selected = selection,
+                isSelected = isSelected,
+                hasSelection = hasSelection,
                 onToggle = toggle,
                 onOpenPhoto = onOpenPhoto,
                 modifier = Modifier.weight(1f),
@@ -222,9 +234,10 @@ fun PhotosScreen(
         } else {
             PhotoGrid(
                 viewModel = viewModel,
-                favourites = favourites,
-                selected = selection,
-                onRegister = { id, uri -> knownUris[id] = uri },
+                isFavourite = isFavourite,
+                isSelected = isSelected,
+                hasSelection = hasSelection,
+                onRegister = register,
                 onToggle = toggle,
                 onOpenPhoto = onOpenPhoto,
                 modifier = Modifier.weight(1f),
@@ -375,8 +388,9 @@ private fun AlbumRow(
 @Composable
 private fun PhotoGrid(
     viewModel: PhotosViewModel,
-    favourites: Set<Long>,
-    selected: Set<Long>,
+    isFavourite: (Long) -> Boolean,
+    isSelected: (Long) -> Boolean,
+    hasSelection: () -> Boolean,
     onRegister: (Long, Uri) -> Unit,
     onToggle: (Long) -> Unit,
     onOpenPhoto: (bucketId: String?, photoId: Long) -> Unit,
@@ -463,11 +477,11 @@ private fun PhotoGrid(
                     val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
                     PhotoCell(
                         photo = loaded,
-                        isFavourite = favourites.contains(loaded.id),
-                        selected = selected.contains(loaded.id),
+                        isFavourite = isFavourite(loaded.id),
+                        selected = isSelected(loaded.id),
                         onClick = {
                             haptics.tick()
-                            if (selected.isNotEmpty()) onToggle(loaded.id) else onOpenPhoto(album, loaded.id)
+                            if (hasSelection()) onToggle(loaded.id) else onOpenPhoto(album, loaded.id)
                         },
                         onLongClick = {
                             haptics.longPress()
@@ -484,7 +498,8 @@ private fun PhotoGrid(
 @Composable
 private fun FavouriteGrid(
     viewModel: PhotosViewModel,
-    selected: Set<Long>,
+    isSelected: (Long) -> Boolean,
+    hasSelection: () -> Boolean,
     onToggle: (Long) -> Unit,
     onOpenPhoto: (bucketId: String?, photoId: Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -535,9 +550,9 @@ private fun FavouriteGrid(
                 PhotoCell(
                     photo = photo,
                     isFavourite = true,
-                    selected = selected.contains(photo.id),
+                    selected = isSelected(photo.id),
                     onClick = {
-                        if (selected.isNotEmpty()) onToggle(photo.id) else onOpenPhoto(null, photo.id)
+                        if (hasSelection()) onToggle(photo.id) else onOpenPhoto(null, photo.id)
                     },
                     onLongClick = { onToggle(photo.id) },
                 )
