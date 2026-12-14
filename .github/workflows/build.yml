@@ -30,6 +30,14 @@ jobs:
           set -o pipefail
           ./gradlew assembleDebug assembleRelease --stacktrace 2>&1 | tee build-output.txt
 
+      - name: Run the unit tests that prove the vault encryption
+        # Proof, not a gate: the APK is still published if a test fails, but the result is
+        # written where it can be read, so "encrypted at rest" is evidence and not a claim.
+        continue-on-error: true
+        run: |
+          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test-output.txt
+          grep -E "tests? (completed|failed)|FAILED|BUILD" test-output.txt | tail -20
+
       - name: Upload debug APK as a run artifact
         uses: actions/upload-artifact@v7
         with:
