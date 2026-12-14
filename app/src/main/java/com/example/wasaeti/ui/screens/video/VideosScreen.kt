@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Close
@@ -48,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -217,28 +219,37 @@ fun VideosScreen(
             return@Column
         }
 
-        // The title, at the top, on the right.
-        Text(
-            text = stringResource(R.string.nav_videos),
-            color = VideoTitleInk,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Start,
+        // One header row, as the reference shows it: the title on the right, the count
+        // pill in the middle, and the gear on the left. The three sat on separate lines
+        // before, which took a third of the screen before the first video.
+        val arabicNumbers = LocalConfiguration.current.locales[0].language == "ar"
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 22.dp, end = 22.dp, top = 14.dp),
-        )
-
-        // The count, in a purple pill with a play glyph, under the title.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 6.dp),
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.nav_videos),
+                    color = VideoTitleInk,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.settings_title),
+                        tint = VideoDateInk,
+                    )
+                }
+            }
+            Row(
                 modifier = Modifier
+                    .align(Alignment.Center)
                     .clip(RoundedCornerShape(50))
                     .background(VideoAccent.copy(alpha = 0.12f))
                     .padding(horizontal = 14.dp, vertical = 7.dp),
@@ -251,7 +262,10 @@ fun VideosScreen(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = stringResource(R.string.videos_count, summary.videoCount),
+                    text = arabicIndic(
+                        stringResource(R.string.videos_count, summary.videoCount),
+                        arabicNumbers,
+                    ),
                     color = VideoAccent,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -554,7 +568,10 @@ private fun VideoRow(
                     modifier = Modifier.size(13.dp),
                 )
                 Text(
-                    text = fileDate(video.dateAddedSeconds),
+                    text = arabicIndic(
+                        fileDate(video.dateAddedSeconds),
+                        androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "ar",
+                    ),
                     color = VideoDateInk,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 5.dp),
@@ -635,7 +652,7 @@ private fun VideoRow(
 /** The file's own date, written the way the reference writes it. */
 private fun fileDate(seconds: Long): String {
     if (seconds <= 0L) return ""
-    val format = SimpleDateFormat("d-M-yyyy", Locale.getDefault())
+    val format = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     return format.format(Date(seconds * 1000L))
 }
 

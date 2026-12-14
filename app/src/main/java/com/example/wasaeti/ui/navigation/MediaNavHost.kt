@@ -47,6 +47,9 @@ fun MediaNavHost(
                 onOpenVideo = { videoId ->
                     navController.navigate(Routes.player(videoId)) { launchSingleTop = true }
                 },
+                onOpenSettings = {
+                    navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                },
             )
         }
         composable(route = MediaDestination.PHOTOS.route) {
