@@ -51,6 +51,10 @@ class VaultPlayerViewModel @Inject constructor(
 
     fun player() = controller.exoPlayer()
 
+    fun startPosition(): Long = controller.savedPosition(id)
+
+    fun rememberPosition() = controller.rememberPosition()
+
     fun minimize() = controller.setMinimized(true)
 
     fun close() = controller.close()

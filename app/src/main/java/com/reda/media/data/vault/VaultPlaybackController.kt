@@ -24,10 +24,21 @@ class VaultPlaybackController @Inject constructor(
 
     private var player: ExoPlayer? = null
 
+    /** Where each vault file stopped in this session, so it resumes instead of restarting. */
+    private val positions = mutableMapOf<String, Long>()
+
     private val stateInternal = MutableStateFlow(VaultPlaybackState())
     val state: StateFlow<VaultPlaybackState> = stateInternal.asStateFlow()
 
     fun exoPlayer(): ExoPlayer? = player
+
+    fun savedPosition(id: String): Long = positions[id] ?: 0L
+
+    /** Remembers where the current file stopped. */
+    fun rememberPosition() {
+        val id = stateInternal.value.itemId ?: return
+        player?.let { positions[id] = it.currentPosition }
+    }
 
     fun play(item: VaultItem) {
         if (stateInternal.value.itemId == item.id && player != null) return
@@ -57,6 +68,7 @@ class VaultPlaybackController @Inject constructor(
     }
 
     fun setMinimized(minimized: Boolean) {
+        rememberPosition()
         stateInternal.value = stateInternal.value.copy(minimized = minimized)
     }
 
@@ -66,6 +78,7 @@ class VaultPlaybackController @Inject constructor(
     }
 
     fun close() {
+        rememberPosition()
         release()
         stateInternal.value = VaultPlaybackState()
     }
