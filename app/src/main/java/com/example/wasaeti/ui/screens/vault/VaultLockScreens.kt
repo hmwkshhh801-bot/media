@@ -575,39 +575,6 @@ fun PinPadField(
 
 /** A number password field with an eye that shows or hides the digits. */
 @Composable
-fun SecretField(
-    value: String,
-    label: String,
-    onChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var revealed by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = value,
-        onValueChange = { input ->
-            if (input.length <= 6) onChange(input.filter { it.isDigit() })
-        },
-        label = { Text(text = label) },
-        singleLine = true,
-        visualTransformation = if (revealed) {
-            VisualTransformation.None
-        } else {
-            PasswordVisualTransformation()
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        trailingIcon = {
-            IconButton(onClick = { revealed = !revealed }) {
-                Icon(
-                    imageVector = if (revealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                    contentDescription = stringResource(
-                        if (revealed) R.string.lock_hide else R.string.lock_reveal,
-                    ),
-                )
-            }
-        },
-        modifier = modifier.fillMaxWidth(),
-    )
-}
 
 /** One number box in the change dialog: its label, dots for what is typed, and a tap target. */
 @Composable
