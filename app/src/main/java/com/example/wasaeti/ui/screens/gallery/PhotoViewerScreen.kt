@@ -7,6 +7,12 @@ import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -48,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -68,6 +75,7 @@ import com.example.wasaeti.ui.components.formatSize
 @Composable
 fun PhotoViewerScreen(
     onBack: () -> Unit,
+    onSendToVault: (List<Uri>) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: PhotoViewerViewModel = hiltViewModel(),
 ) {
@@ -77,6 +85,9 @@ fun PhotoViewerScreen(
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
 
     var showDetails by remember { mutableStateOf(false) }
+    // A single tap on the photo shows its actions; a second tap puts them away again, and
+    // swiping between photos keeps working either way.
+    var showActions by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val deleteLauncher = rememberLauncherForActivityResult(
@@ -119,7 +130,11 @@ fun PhotoViewerScreen(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                     pageId,
                 )
-                ZoomablePhoto(uri = uri, contentDescription = null)
+                ZoomablePhoto(
+                    uri = uri,
+                    contentDescription = null,
+                    onTap = { showActions = !showActions },
+                )
             }
         }
 
@@ -174,6 +189,44 @@ fun PhotoViewerScreen(
                     imageVector = Icons.Filled.Delete,
                     contentDescription = stringResource(R.string.cd_delete),
                     tint = Color.White,
+                )
+            }
+        }
+
+        if (showActions) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = androidx.compose.foundation.layout.WindowInsets
+                            .navigationBars
+                            .asPaddingValues()
+                            .calculateBottomPadding() + 20.dp,
+                    )
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PhotoViewerAction(
+                    icon = Icons.Filled.Delete,
+                    label = stringResource(R.string.photos_delete),
+                    onClick = {
+                        showActions = false
+                        confirmDelete = true
+                    },
+                )
+                PhotoViewerAction(
+                    icon = Icons.Filled.Lock,
+                    label = stringResource(R.string.photos_move),
+                    onClick = {
+                        showActions = false
+                        onSendToVault(listOf(currentUri))
+                    },
                 )
             }
         }
@@ -260,7 +313,7 @@ fun PhotoViewerScreen(
 }
 
 @Composable
-private fun ZoomablePhoto(uri: Uri, contentDescription: String?) {
+private fun ZoomablePhoto(uri: Uri, contentDescription: String?, onTap: () -> Unit = {}) {
     var scale by remember(uri) { mutableStateOf(1f) }
     var offset by remember(uri) { mutableStateOf(Offset.Zero) }
 
@@ -285,6 +338,7 @@ private fun ZoomablePhoto(uri: Uri, contentDescription: String?) {
             }
             .pointerInput(uri) {
                 detectTapGestures(
+                    onTap = { onTap() },
                     onDoubleTap = {
                         if (scale > 1f) {
                             scale = 1f
@@ -319,4 +373,33 @@ private fun sharePhoto(context: Context, uri: Uri) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(intent, null))
+}
+
+/** One action in the viewer's bar: an icon over its Arabic name, 48dp of touch target. */
+@Composable
+private fun PhotoViewerAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White,
+        )
+    }
 }

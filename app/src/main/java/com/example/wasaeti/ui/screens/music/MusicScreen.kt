@@ -303,7 +303,23 @@ fun MusicScreen(
     }
 
     if (loading && songs.isEmpty()) {
-        CircularProgressIndicator(modifier = modifier.padding(24.dp))
+        // Centred with a label, so a slow read reads as work in progress and not as a
+        // stray circle drawn on the corner of the screen.
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CircularProgressIndicator()
+            Text(
+                text = stringResource(R.string.music_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
         return
     }
 

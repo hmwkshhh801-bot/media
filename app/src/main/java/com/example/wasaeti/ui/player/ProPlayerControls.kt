@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -170,7 +174,17 @@ fun ProPlayerControls(
     // in the light theme that was a pale band across the picture.
     val chromeBack = Color.Black.copy(alpha = 0.35f)
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            // Every control stays clear of the edges and of the status and navigation bars,
+            // in both orientations.
+            .windowInsetsPadding(
+                androidx.compose.foundation.layout.WindowInsets.systemBars
+                    .union(androidx.compose.foundation.layout.WindowInsets.displayCutout),
+            )
+            .padding(12.dp),
+    ) {
         if (dragging && scrubPreview != null) {
             // The bubble travels with the finger: centred when the scrubber is in the
             // middle of the bar, and shifted to either end as he drags, never off screen.
@@ -196,17 +210,36 @@ fun ProPlayerControls(
         }
 
         if (locked) {
-            IconButton(
-                onClick = onUnlock,
+            // Locked, the screen shows one thing and it is the way back: a big purple
+            // button in the middle. The old control sat in a corner and a tap in the middle
+            // of the screen did nothing at all.
+            Column(
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(12.dp),
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clickable(onClick = onUnlock)
+                    .padding(horizontal = 26.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Filled.LockOpen,
-                    contentDescription = stringResource(R.string.player_unlock),
-                    tint = chrome,
-                    modifier = Modifier.size(30.dp),
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .background(Color(0xFF7C3AED), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LockOpen,
+                        contentDescription = stringResource(R.string.player_unlock),
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.player_unlock),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
             return@Box
@@ -221,13 +254,7 @@ fun ProPlayerControls(
                 .padding(horizontal = 6.dp, vertical = 4.dp)
                 // The row used to sit flush against the very top edge, where a thumb cannot
                 // reach it. This keeps every control clear of the screen edge.
-                .windowInsetsPadding(
-                    androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
-                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
-                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
-                    ),
-                )
-                .padding(top = 6.dp),
+                .padding(top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -381,12 +408,18 @@ fun ProPlayerControls(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconButton(onClick = onLock) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(Color(0xFF7C3AED), CircleShape)
+                        .clickable(onClick = onLock),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Lock,
                         contentDescription = stringResource(R.string.player_lock),
-                        tint = chrome,
-                        modifier = Modifier.size(26.dp),
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
                 StepButton(icon = Icons.Filled.Replay10, description = stringResource(R.string.player_back_10), onClick = onBack10)

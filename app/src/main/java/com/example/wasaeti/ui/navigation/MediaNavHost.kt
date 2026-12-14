@@ -134,7 +134,17 @@ fun MediaNavHost(
                 },
             ),
         ) {
-            PhotoViewerScreen(onBack = { navController.popBackStack() })
+            PhotoViewerScreen(
+                onBack = { navController.popBackStack() },
+                onSendToVault = { uris ->
+                    vaultQueue.addAll(uris)
+                    navController.navigate(MediaDestination.VAULT.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
         }
     }
 }

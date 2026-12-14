@@ -346,4 +346,5 @@
     <string name="vault_fingerprint_failed">Could not turn the fingerprint on. Open the vault first and try again.</string>
     <string name="vault_lock_change">Change the lock</string>
     <string name="vault_lock_changing">Setting up the new lock…</string>
+    <string name="music_loading">Loading your songs…</string>
 </resources>

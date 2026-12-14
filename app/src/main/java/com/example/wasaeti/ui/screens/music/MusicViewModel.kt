@@ -78,8 +78,15 @@ class MusicViewModel @Inject constructor(
     fun reload() {
         viewModelScope.launch {
             loadingState.value = true
-            songsState.value = dataSource.songs()
-            loadingState.value = false
+            try {
+                songsState.value = dataSource.songs()
+            } catch (error: Exception) {
+                // A failed read must still end the spinner: leaving it on was the blue
+                // circle that sat on the screen and never went away.
+                songsState.value = emptyList()
+            } finally {
+                loadingState.value = false
+            }
         }
     }
 

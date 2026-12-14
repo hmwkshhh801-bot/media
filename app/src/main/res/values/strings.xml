@@ -350,4 +350,5 @@
     <string name="vault_fingerprint_failed">تعذّر تفعيل البصمة. افتح الخزنة الأول وجرّب تاني.</string>
     <string name="vault_lock_change">تغيير القفل</string>
     <string name="vault_lock_changing">بنجهّز القفل الجديد…</string>
+    <string name="music_loading">بنجيب أغانيك…</string>
 </resources>
