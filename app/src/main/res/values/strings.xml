@@ -327,4 +327,10 @@
     <string name="videos_menu_favourite_add">إضافة إلى المفضلة</string>
     <string name="videos_menu_favourite_remove">إزالة من المفضلة</string>
     <string name="videos_resume_at">استكمال من %1$s</string>
+    <string name="player_screenshot">لقطة</string>
+    <string name="player_next_file">الملف التالي</string>
+    <string name="player_repeat_one">تكرار الفيديو</string>
+    <string name="player_repeat_all">تكرار الكل</string>
+    <string name="player_screenshot_saved">تم حفظ اللقطة في الصور</string>
+    <string name="player_screenshot_failed">تعذّر حفظ اللقطة</string>
 </resources>

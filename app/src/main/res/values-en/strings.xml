@@ -323,4 +323,10 @@
     <string name="videos_menu_favourite_add">Add to favourites</string>
     <string name="videos_menu_favourite_remove">Remove from favourites</string>
     <string name="videos_resume_at">Resume at %1$s</string>
+    <string name="player_screenshot">Snapshot</string>
+    <string name="player_next_file">Next file</string>
+    <string name="player_repeat_one">Repeat this video</string>
+    <string name="player_repeat_all">Repeat all</string>
+    <string name="player_screenshot_saved">Snapshot saved to your pictures</string>
+    <string name="player_screenshot_failed">Could not save the snapshot</string>
 </resources>
