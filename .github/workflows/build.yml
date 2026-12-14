@@ -35,7 +35,7 @@ jobs:
         # written where it can be read, so "encrypted at rest" is evidence and not a claim.
         continue-on-error: true
         run: |
-          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test-output.txt
+          ./gradlew testDebugUnitTest --rerun-tasks --stacktrace 2>&1 | tee test-output.txt
           grep -E "tests? (completed|failed)|FAILED|BUILD" test-output.txt | tail -20
 
       - name: Publish the unit test result so it can be read
