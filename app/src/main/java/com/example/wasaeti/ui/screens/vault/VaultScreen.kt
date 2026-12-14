@@ -571,12 +571,15 @@ fun VaultScreen(
     }
 
     if (showPinSettings) {
-        ChangeLockDialog(
+        // A screen, not a dialog: a dialog cannot lay out three entry boxes and a full
+        // keypad on a phone, so the pad was clipped away and the passcode could not be
+        // typed at all. This is the same screen he specified for creating the lock.
+        ChangeVaultPinScreen(
             currentMode = lockMode,
             onChange = { current, newSecret, confirmation, mode, done ->
                 viewModel.changePin(current, newSecret, confirmation, mode, done)
             },
-            onDismiss = { showPinSettings = false },
+            onClose = { showPinSettings = false },
         )
     }
 
