@@ -38,6 +38,20 @@ jobs:
           ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test-output.txt
           grep -E "tests? (completed|failed)|FAILED|BUILD" test-output.txt | tail -20
 
+      - name: Publish the unit test result so it can be read
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          grep -E "tests? (completed|failed)|FAILED|BUILD|VaultCrypto" test-output.txt | tail -40 > test-result.txt || true
+          echo "commit ${GITHUB_SHA}" >> test-result.txt
+          gh release delete test-log --yes --cleanup-tag 2>/dev/null || true
+          gh release create test-log test-result.txt \
+            --title "Last unit test run" \
+            --notes "Unit test result from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
+            --prerelease
+
       - name: Upload debug APK as a run artifact
         uses: actions/upload-artifact@v7
         with:
