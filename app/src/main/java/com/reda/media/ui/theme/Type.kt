@@ -1,18 +1,27 @@
 package com.reda.media.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontWeight
+import com.reda.media.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * One type scale for both languages. The platform font is used on purpose: the app
- * ships no font files, so Arabic is drawn with the device's own Arabic face and the
- * app stays small. Line heights are generous because Arabic diacritics and
+ * One type scale for both languages, drawn in Cairo. Line heights are generous because Arabic diacritics and
  * descenders need vertical room that Latin text does not.
  */
-private val MediaFontFamily = FontFamily.Default
+/**
+ * Cairo is the app's typeface in both languages: it carries Arabic and Latin, and the
+ * four weights the design uses are bundled so the app never depends on a download.
+ */
+private val MediaFontFamily = FontFamily(
+    Font(R.font.cairo_400, FontWeight.Normal),
+    Font(R.font.cairo_500, FontWeight.Medium),
+    Font(R.font.cairo_600, FontWeight.SemiBold),
+    Font(R.font.cairo_700, FontWeight.Bold),
+)
 
 val MediaTypography = Typography(
     displaySmall = TextStyle(
