@@ -1,0 +1,773 @@
+package com.example.wasaeti.ui.player
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.media3.ui.AspectRatioFrameLayout
+import com.example.wasaeti.R
+import com.example.wasaeti.ui.components.formatDuration
+
+/** The picture colour used for the progress bar and every active element. */
+val PlayerAccent = Color(0xFF9FA8FF)
+
+/** How the picture is presented inside the screen. */
+enum class PlayerAspect(
+    val labelRes: Int,
+    val literal: String? = null,
+    val ratio: Float? = null,
+    val resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
+    val fillWidth: Boolean = false,
+    val fillHeight: Boolean = false,
+) {
+    FIT_H(R.string.aspect_fit_h, fillWidth = true),
+    FIT_V(R.string.aspect_fit_v, fillHeight = true),
+    FILL(R.string.aspect_fill, resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL),
+    ORIGINAL(R.string.aspect_original),
+    STRETCH(R.string.aspect_stretch, resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL),
+    R16_9(0, literal = "16:9", ratio = 16f / 9f),
+    R18_9(0, literal = "18:9", ratio = 18f / 9f),
+    R20_9(0, literal = "20:9", ratio = 20f / 9f),
+    R21_9(0, literal = "21:9", ratio = 21f / 9f),
+    R19_5_9(0, literal = "19.5:9", ratio = 19.5f / 9f),
+    R4_3(0, literal = "4:3", ratio = 4f / 3f),
+    R2_39(0, literal = "2.39:1", ratio = 2.39f),
+    R2_35(0, literal = "2.35:1", ratio = 2.35f),
+    R2_21(0, literal = "2.21:1", ratio = 2.21f),
+    R1_85(0, literal = "1.85:1", ratio = 1.85f),
+    ZOOM(0, literal = "Zoom", resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM),
+}
+
+@Composable
+fun PlayerAspect.label(): String =
+    if (labelRes != 0) stringResource(labelRes) else literal.orEmpty()
+
+/** A frame from the film for the little preview above the thumb while scrubbing. */
+data class ScrubPreview(val frame: Bitmap?, val positionMs: Long)
+
+/**
+ * The player's control layer, drawn the way the reference screens show it: the title and the
+ * menu, playlist and quality buttons on the top edge, the picture buttons down the sides, and
+ * a green progress bar with a live preview above a row of large round buttons.
+ */
+@Composable
+fun ProPlayerControls(
+    title: String,
+    resolutionLabel: String,
+    isPlaying: Boolean,
+    locked: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    scrubPreview: ScrubPreview?,
+    dragging: Boolean,
+    speed: Float,
+    aspect: PlayerAspect,
+    fullscreen: Boolean,
+    subtitleTracks: Int,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    sleepLabel: String?,
+    onBack: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onBack10: () -> Unit,
+    onForward10: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onSpeed: () -> Unit,
+    onLock: () -> Unit,
+    onUnlock: () -> Unit,
+    onAspect: () -> Unit,
+    onSleep: () -> Unit,
+    onEnhancer: () -> Unit,
+    onMenu: () -> Unit,
+    onQueue: () -> Unit,
+    onSubtitles: () -> Unit,
+    onRotate: () -> Unit,
+    onFullscreen: () -> Unit,
+    onPip: (() -> Unit)?,
+    onFloat: () -> Unit,
+    onSeekStart: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onSeekFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // The chrome takes the app's own colour, so it follows the appearance setting; the
+    // menus over the picture stay dark so the text reads on any frame.
+    val chrome = MaterialTheme.colorScheme.onBackground
+    val chromeBack = MaterialTheme.colorScheme.background
+
+    Box(modifier = modifier.fillMaxSize()) {
+        if (dragging && scrubPreview != null) {
+            Box(modifier = Modifier.align(Alignment.Center)) {
+                ScrubBubble(
+                    frame = scrubPreview.frame,
+                    positionMs = scrubPreview.positionMs,
+                    deltaMs = scrubPreview.positionMs - positionMs,
+                )
+            }
+        }
+
+        if (locked) {
+            IconButton(
+                onClick = onUnlock,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LockOpen,
+                    contentDescription = stringResource(R.string.player_unlock),
+                    tint = chrome,
+                    modifier = Modifier.size(30.dp),
+                )
+            }
+            return@Box
+        }
+
+        // Top edge: back, title, then the menu, playlist and quality buttons.
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(chromeBack)
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = chrome,
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = chrome,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = chrome.copy(alpha = 0.16f),
+            ) {
+                Text(
+                    text = resolutionLabel,
+                    color = chrome,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            IconButton(onClick = onQueue) {
+                Icon(
+                    imageVector = Icons.Filled.PlaylistPlay,
+                    contentDescription = stringResource(R.string.player_queue),
+                    tint = chrome,
+                )
+            }
+            IconButton(onClick = onMenu) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.player_menu),
+                    tint = chrome,
+                )
+            }
+        }
+
+        // Left edge: how the picture is presented, and the volume.
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CircleIcon(
+                icon = Icons.Filled.Menu,
+                description = stringResource(R.string.player_aspect),
+                onClick = onAspect,
+            )
+            CircleIcon(
+                icon = Icons.Filled.VolumeUp,
+                description = stringResource(R.string.player_volume),
+                onClick = onSleep,
+            )
+        }
+
+        // Right edge: rotation, fullscreen, the system picture-in-picture window and the
+        // floating window that stays over other apps.
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CircleIcon(
+                icon = Icons.Filled.ScreenRotation,
+                description = stringResource(R.string.player_rotate),
+                onClick = onRotate,
+            )
+            CircleIcon(
+                icon = if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                description = stringResource(R.string.player_fullscreen),
+                onClick = onFullscreen,
+            )
+            onPip?.let { pip ->
+                CircleIcon(
+                    icon = Icons.Filled.PictureInPictureAlt,
+                    description = stringResource(R.string.player_pip),
+                    onClick = pip,
+                )
+            }
+            CircleIcon(
+                icon = Icons.Filled.OpenInNew,
+                description = stringResource(R.string.player_float),
+                onClick = onFloat,
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(chromeBack)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        ) {
+            if (sleepLabel != null) {
+                Text(
+                    text = sleepLabel,
+                    color = PlayerAccent,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(bottom = 2.dp),
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = formatDuration((if (dragging) scrubPreview?.positionMs else positionMs) ?: positionMs),
+                    color = chrome,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                ProScrubber(
+                    positionMs = if (dragging) scrubPreview?.positionMs ?: positionMs else positionMs,
+                    durationMs = durationMs,
+                    accent = PlayerAccent,
+                    onSeekStart = onSeekStart,
+                    onSeek = onSeek,
+                    onSeekFinished = onSeekFinished,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 10.dp),
+                )
+                Text(
+                    text = formatDuration(durationMs),
+                    color = chrome,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                    androidx.compose.ui.unit.LayoutDirection.Ltr,
+            ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                IconButton(onClick = onLock) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = stringResource(R.string.player_lock),
+                        tint = chrome,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+                StepButton(icon = Icons.Filled.Replay10, description = stringResource(R.string.player_back_10), onClick = onBack10)
+                SkipButton(
+                    icon = Icons.Filled.SkipPrevious,
+                    description = stringResource(R.string.player_previous),
+                    enabled = hasPrevious,
+                    onClick = onPrevious,
+                )
+                Box(
+                    modifier = Modifier
+                        .size(58.dp)
+                        .background(chrome.copy(alpha = 0.12f), CircleShape)
+                        .clickable(onClick = onTogglePlay),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(
+                            if (isPlaying) R.string.player_pause else R.string.cd_play,
+                        ),
+                        tint = chrome,
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+                SkipButton(
+                    icon = Icons.Filled.SkipNext,
+                    description = stringResource(R.string.player_next),
+                    enabled = hasNext,
+                    onClick = onNext,
+                )
+                StepButton(
+                    icon = Icons.Filled.Forward10,
+                    description = stringResource(R.string.player_forward_10),
+                    onClick = onForward10,
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = chrome.copy(alpha = 0.14f),
+                    onClick = onSpeed,
+                ) {
+                    Text(
+                        text = String.format(java.util.Locale.US, "%.1fX", speed),
+                        color = chrome,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CircleIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = Color.White,
+            modifier = Modifier.size(21.dp),
+        )
+    }
+}
+
+@Composable
+private fun StepButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = Color.White,
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun SkipButton(
+    icon: ImageVector,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.32f),
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}
+
+/** The progress bar: a thin track, a green played part, and a round thumb you can drag. */
+@Composable
+private fun ProScrubber(
+    positionMs: Long,
+    durationMs: Long,
+    accent: Color,
+    onSeekStart: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onSeekFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
+    val fraction = when {
+        dragFraction != null -> dragFraction!!
+        durationMs > 0L -> (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
+        else -> 0f
+    }
+
+    Box(modifier = modifier.height(38.dp), contentAlignment = Alignment.Center) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(38.dp)
+                .pointerInput(durationMs) {
+                    detectTapGestures { offset ->
+                        if (durationMs > 0L) {
+                            onSeekStart()
+                            onSeek((offset.x / size.width).coerceIn(0f, 1f))
+                            onSeekFinished()
+                        }
+                    }
+                }
+                .pointerInput(durationMs) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            if (durationMs > 0L) {
+                                onSeekStart()
+                                dragFraction = (offset.x / size.width).coerceIn(0f, 1f)
+                                onSeek(dragFraction!!)
+                            }
+                        },
+                        onDragEnd = {
+                            dragFraction = null
+                            onSeekFinished()
+                        },
+                        onDragCancel = {
+                            dragFraction = null
+                            onSeekFinished()
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            if (durationMs > 0L) {
+                                val next = (change.position.x / size.width).coerceIn(0f, 1f)
+                                dragFraction = next
+                                onSeek(next)
+                            }
+                        },
+                    )
+                },
+        ) {
+            drawTrack(fraction, accent)
+        }
+    }
+}
+
+private fun DrawScope.drawTrack(fraction: Float, accent: Color) {
+    val height = 5.dp.toPx()
+    val thumb = 11.dp.toPx()
+    val top = (size.height - height) / 2f
+    val width = size.width
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.32f),
+        topLeft = Offset(0f, top),
+        size = Size(width, height),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(height / 2f),
+    )
+    drawRoundRect(
+        color = accent,
+        topLeft = Offset(0f, top),
+        size = Size(width * fraction, height),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(height / 2f),
+    )
+    drawCircle(
+        color = accent,
+        radius = thumb,
+        center = Offset(width * fraction, size.height / 2f),
+    )
+    drawCircle(
+        color = Color.White,
+        radius = thumb * 0.45f,
+        center = Offset(width * fraction, size.height / 2f),
+    )
+}
+
+/** The little picture and time that ride above the thumb while scrubbing. */
+@Composable
+fun ScrubBubble(frame: Bitmap?, positionMs: Long, deltaMs: Long) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = Color.Black.copy(alpha = 0.82f),
+    ) {
+        Column(
+            modifier = Modifier.padding(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val image: ImageBitmap? = frame?.asImageBitmap()
+            Box(
+                modifier = Modifier
+                    .width(132.dp)
+                    .height(74.dp)
+                    .background(Color.Black),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (image != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = image,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            Text(
+                text = buildString {
+                    append(formatDuration(positionMs))
+                    val sign = if (deltaMs >= 0) "+" else "-"
+                    append("[$sign${formatDuration(kotlin.math.abs(deltaMs))}]")
+                },
+                color = Color.White,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** A dark translucent sheet that sits over the picture, like the reference menus. */
+@Composable
+fun PlayerSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.72f))
+            .clickable(onClick = onDismiss),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 28.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = title,
+                color = Color.White.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(bottom = 14.dp),
+            )
+            Box(modifier = Modifier.clickable(enabled = false) { }) {
+                content()
+            }
+        }
+    }
+}
+
+/** One option in a sheet: the chosen one is green. */
+@Composable
+fun SheetOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = label,
+        color = if (selected) PlayerAccent else Color.White,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = 9.dp, horizontal = 6.dp),
+    )
+}
+
+/** A horizontal slider with an icon on its end, used for volume and brightness. */
+@Composable
+fun LevelSlider(
+    value: Float,
+    icon: ImageVector,
+    description: String,
+    accent: Color,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var current by remember(value) { mutableFloatStateOf(value) }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .height(30.dp)
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        val next = (offset.x / size.width).coerceIn(0f, 1f)
+                        current = next
+                        onChange(next)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures { change, _ ->
+                        val next = (change.position.x / size.width).coerceIn(0f, 1f)
+                        current = next
+                        onChange(next)
+                    }
+                },
+        ) {
+            val height = 4.dp.toPx()
+            val top = (size.height - height) / 2f
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.32f),
+                topLeft = Offset(0f, top),
+                size = Size(size.width, height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(height / 2f),
+            )
+            drawRoundRect(
+                color = accent,
+                topLeft = Offset(0f, top),
+                size = Size(size.width * current, height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(height / 2f),
+            )
+            drawCircle(
+                color = accent,
+                radius = 9.dp.toPx(),
+                center = Offset(size.width * current, size.height / 2f),
+            )
+        }
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = Color.White,
+            modifier = Modifier.padding(start = 12.dp),
+        )
+    }
+}
+
+/** The row of round buttons inside a sheet. */
+@Composable
+fun SheetIconRow(
+    items: List<Triple<ImageVector, String, () -> Unit>>,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        items.forEach { (icon, description, onClick) ->
+            CircleIcon(icon = icon, description = description, onClick = onClick)
+        }
+    }
+}
+
+/** A labelled icon used in the extra menu. */
+@Composable
+fun MenuRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    selected: Boolean = false,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (selected) PlayerAccent else Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(
+            text = label,
+            color = if (selected) PlayerAccent else Color.White,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+/** The icons the extra menu offers, kept here so the player screen stays readable. */
+object PlayerMenuIcons {
+    val favourite: ImageVector = Icons.Filled.Favorite
+    val notFavourite: ImageVector = Icons.Filled.FavoriteBorder
+    val share: ImageVector = Icons.Filled.Share
+    val delete: ImageVector = Icons.Filled.Delete
+    val subtitles: ImageVector = Icons.Filled.Subtitles
+    val volume: ImageVector = Icons.Filled.VolumeUp
+    val brightness: ImageVector = Icons.Filled.WbSunny
+    val queue: ImageVector = Icons.Filled.PlaylistPlay
+    val float: ImageVector = Icons.Filled.PictureInPictureAlt
+    val fullscreen: ImageVector = Icons.Filled.Fullscreen
+    val menu: ImageVector = Icons.Filled.MoreVert
+    val spacerHeight = 10.dp
+}
+
+/** A small gap used inside sheets. */
+@Composable
+fun SheetGap() {
+    Spacer(modifier = Modifier.height(PlayerMenuIcons.spacerHeight))
+}
+
+/** Kept for callers that only need the accent as a plain colour. */
+val PlayerAccentColor: Color = PlayerAccent

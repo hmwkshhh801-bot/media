@@ -307,4 +307,10 @@
     <string name="vault_backup_restored">Missing files were restored from the backup</string>
     <string name="vault_backup_nothing">Nothing new in that backup</string>
     <string name="vault_backup_failed">Could not finish. Check that the file is there and there is enough space.</string>
+    <string name="photos_filter_all">All</string>
+    <string name="photos_filter_albums">Albums</string>
+    <string name="photos_filter_favourites">Favourites</string>
+    <string name="photos_today">Today</string>
+    <string name="photos_yesterday">Yesterday</string>
+    <string name="empty_favorites_title">No favourites yet</string>
 </resources>

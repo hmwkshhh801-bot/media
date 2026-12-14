@@ -1,0 +1,41 @@
+package com.example.wasaeti.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Dark palette: deep neutral background, blue and violet for interaction.
+val DarkBackground = Color(0xFF120A1F)
+val DarkSurface = Color(0xFF1E1330)
+val DarkSurfaceVariant = Color(0xFF241735)
+val DarkSurfaceHigh = Color(0xFF252C3A)
+val DarkPrimary = Color(0xFF7C3AED)
+val DarkOnPrimary = Color(0xFF0B0E14)
+val DarkPrimaryContainer = Color(0xFF4C2A8A)
+val DarkOnPrimaryContainer = Color(0xFFDAD5FF)
+val DarkSecondary = Color(0xFFC4B5FD)
+val DarkOnSecondary = Color(0xFF00202B)
+val DarkTertiary = Color(0xFF9F7AEA)
+val DarkOnTertiary = Color(0xFF33001F)
+val DarkError = Color(0xFFFF6B6B)
+val DarkOnError = Color(0xFF2B0000)
+val DarkOnBackground = Color(0xFFE8EAF2)
+val DarkOnSurfaceVariant = Color(0xFFA7AEC1)
+val DarkOutline = Color(0xFF39414F)
+
+// Light palette: same hues, quiet surfaces, comfortable for long reading.
+val LightBackground = Color(0xFFF7F7FB)
+val LightSurface = Color(0xFFFFFFFF)
+val LightSurfaceVariant = Color(0xFFEDEEF6)
+val LightSurfaceHigh = Color(0xFFE3E5F1)
+val LightPrimary = Color(0xFF5B4BE0)
+val LightOnPrimary = Color(0xFFFFFFFF)
+val LightPrimaryContainer = Color(0xFFE4E1FF)
+val LightOnPrimaryContainer = Color(0xFF1B1240)
+val LightSecondary = Color(0xFF1F6FEB)
+val LightOnSecondary = Color(0xFFFFFFFF)
+val LightTertiary = Color(0xFFB0288C)
+val LightOnTertiary = Color(0xFFFFFFFF)
+val LightError = Color(0xFFC62828)
+val LightOnError = Color(0xFFFFFFFF)
+val LightOnBackground = Color(0xFF14161F)
+val LightOnSurfaceVariant = Color(0xFF565C6E)
+val LightOutline = Color(0xFFD3D6E3)

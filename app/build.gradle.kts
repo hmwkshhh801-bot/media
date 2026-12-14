@@ -6,14 +6,14 @@ plugins {
 }
 
 android {
-    namespace = "com.reda.media"
+    namespace = "com.example.wasaeti"
     compileSdk = 37
     // Compose 1.13 needs API 37.1; the platform is installed by AGP on CI.
     compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.reda.media"
-        minSdk = 29
+        applicationId = "com.example.wasaeti"
+        minSdk = 26
         targetSdk = 37
         versionCode = 5
         versionName = "0.3.0"

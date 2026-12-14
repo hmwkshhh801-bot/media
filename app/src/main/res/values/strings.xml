@@ -311,4 +311,10 @@
     <string name="vault_backup_restored">تمت استعادة الملفات الناقصة من النسخة</string>
     <string name="vault_backup_nothing">النسخة دي مفيهاش حاجة جديدة</string>
     <string name="vault_backup_failed">تعذّر إتمام العملية. اتأكد إن الملف موجود وإن فيه مساحة كفاية.</string>
+    <string name="photos_filter_all">الكل</string>
+    <string name="photos_filter_albums">الألبومات</string>
+    <string name="photos_filter_favourites">المفضلة</string>
+    <string name="photos_today">اليوم</string>
+    <string name="photos_yesterday">الأمس</string>
+    <string name="empty_favorites_title">لا توجد صور في المفضلة بعد</string>
 </resources>
