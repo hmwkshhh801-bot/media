@@ -396,4 +396,5 @@
     <string name="music_create">إنشاء</string>
     <string name="lock_password_ok">كلمة المرور صحيحة ✓</string>
     <string name="lock_pattern_ok">النمط صحيح ✓</string>
+    <string name="vault_index_recovered">تم إصلاح فهرس الخزنة، وملفاتك رجعت زي ما هي.</string>
 </resources>

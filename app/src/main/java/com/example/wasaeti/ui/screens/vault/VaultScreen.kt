@@ -113,6 +113,7 @@ fun VaultScreen(
     val securityQuestion by viewModel.securityQuestion.collectAsStateWithLifecycle()
     val recoveryStale by viewModel.recoveryStale.collectAsStateWithLifecycle()
     val indexDamaged by viewModel.indexDamaged.collectAsStateWithLifecycle()
+    val indexRecovered by viewModel.indexRecovered.collectAsStateWithLifecycle()
     val lockBlockUntil by viewModel.lockBlockUntil.collectAsStateWithLifecycle()
     val unlocking by viewModel.unlocking.collectAsStateWithLifecycle()
     val lockedSummary by viewModel.lockedSummary.collectAsStateWithLifecycle()
@@ -418,7 +419,27 @@ fun VaultScreen(
                     }
                 }
 
-                if (items.isEmpty()) {
+                if (indexRecovered) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .clickable { viewModel.dismissRecoveredNotice() },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.vault_index_recovered),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
+
+                // A vault whose index could not be read is not an empty vault: saying so
+                // told him his files were gone when every one of them was still on disk.
+                if (items.isEmpty() && !indexDamaged && !indexRecovered) {
                     EmptyVault(onAdd = { launchPicker(picker, onCover = { systemFlow = true }) })
                 } else {
                     VaultGrid(

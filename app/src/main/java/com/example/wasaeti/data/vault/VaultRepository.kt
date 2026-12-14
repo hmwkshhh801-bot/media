@@ -62,6 +62,14 @@ class VaultRepository @Inject constructor(
     private val indexDamagedState = MutableStateFlow(false)
     val indexDamaged: StateFlow<Boolean> = indexDamagedState.asStateFlow()
 
+    /** True when the index was rebuilt from its backup on the last open. */
+    private val indexRecoveredState = MutableStateFlow(false)
+    val indexRecovered: StateFlow<Boolean> = indexRecoveredState.asStateFlow()
+
+    fun clearRecoveredNotice() {
+        indexRecoveredState.value = false
+    }
+
     /** How many files still use the old Keystore key, and how many of them are migrated. */
     private val migrationState = MutableStateFlow(MigrationProgress())
     val migration: StateFlow<MigrationProgress> = migrationState.asStateFlow()
@@ -77,6 +85,13 @@ class VaultRepository @Inject constructor(
 
     suspend fun load() = withContext(Dispatchers.IO) {
         mutex.withLock {
+            // Nothing in the vault can be decrypted without the key. That is "locked", not
+            // "damaged": reading the index here used to fail, and the screen then said the
+            // index was broken over an empty vault while every file was still on disk.
+            if (VaultCrypto.currentVaultKey() == null) {
+                indexDamagedState.value = false
+                return@withLock
+            }
             // The index is decrypted once and reused, instead of being decrypted again
             // for the repair pass on every unlock.
             val stored = decodeIndex(indexFile)
@@ -87,8 +102,14 @@ class VaultRepository @Inject constructor(
                     itemsState.value = emptyList()
                     return@withLock
                 }
-                indexDamagedState.value = true
-                itemsState.value = repairInterruptedItems(backup)
+                // The backup is sound, so the vault is repaired from it: the index is
+                // written again from the backup, and the screen is told the repair
+                // succeeded instead of being left with a red banner.
+                val repairedFromBackup = repairInterruptedItems(backup)
+                itemsState.value = repairedFromBackup
+                val rewritten = runCatching { writeIndex(repairedFromBackup) }.isSuccess
+                indexDamagedState.value = !rewritten
+                indexRecoveredState.value = rewritten
                 return@withLock
             }
             indexDamagedState.value = false
@@ -439,6 +460,8 @@ class VaultRepository @Inject constructor(
      * order, and the original is left alone until the copy is verified.
      */
     suspend fun import(uris: List<Uri>): List<VaultItem> = withContext(Dispatchers.IO) {
+        // Nothing new is added while the index is unreadable: the repair comes first.
+        if (indexDamagedState.value) return@withContext emptyList()
         val awaitingConsent = mutableListOf<VaultItem>()
         for (uri in uris) {
             val item = importOne(uri)
@@ -789,6 +812,9 @@ class VaultRepository @Inject constructor(
     val lastUnlockMs: Flow<Long?> = preferences.map { it[VaultKeys.LAST_UNLOCK_MS] }
 
     suspend fun deleteFromVault(id: String) = withContext(Dispatchers.IO) {
+        // While the index is unreadable nothing is deleted: a delete on top of damage
+        // could take a file the index can no longer account for.
+        if (indexDamagedState.value) return@withContext
         fileFor(id).delete()
         thumbFor(id).delete()
         mutex.withLock {
@@ -947,6 +973,8 @@ class VaultRepository @Inject constructor(
     }
 
     private fun readIndex(): List<VaultItem> {
+        // Locked is not damaged.
+        if (VaultCrypto.currentVaultKey() == null) return itemsState.value
         decodeIndex(indexFile)?.let {
             indexDamagedState.value = false
             return it
@@ -1022,18 +1050,22 @@ class VaultRepository @Inject constructor(
         val items = mutableListOf<VaultItem>()
         for (index in 0 until array.length()) {
             val entry = array.optJSONObject(index) ?: continue
+            // One malformed entry must never cost the whole index: getString threw on a
+            // missing field, and that exception took every other file with it.
+            val id = entry.optString("id")
+            if (id.isEmpty()) continue
             items.add(
                 VaultItem(
-                    id = entry.getString("id"),
-                    displayName = entry.getString("name"),
-                    mimeType = entry.getString("mime"),
-                    kind = runCatching { VaultKind.valueOf(entry.getString("kind")) }
+                    id = id,
+                    displayName = entry.optString("name"),
+                    mimeType = entry.optString("mime"),
+                    kind = runCatching { VaultKind.valueOf(entry.optString("kind")) }
                         .getOrDefault(VaultKind.PHOTO),
                     plainSizeBytes = entry.optLong("size"),
                     addedAtMs = entry.optLong("added"),
                     sha256 = entry.optString("sha"),
-                    state = runCatching { VaultState.valueOf(entry.getString("state")) }
-                        .getOrDefault(VaultState.FAILED),
+                    state = runCatching { VaultState.valueOf(entry.optString("state")) }
+                        .getOrDefault(VaultState.DONE),
                     originalUri = entry.optString("original").takeIf { it.isNotEmpty() },
                     hasThumbnail = entry.optBoolean("thumb"),
                 ),

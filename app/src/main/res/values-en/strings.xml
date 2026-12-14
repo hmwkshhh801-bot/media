@@ -392,4 +392,5 @@
     <string name="music_create">Create</string>
     <string name="lock_password_ok">That password is right ✓</string>
     <string name="lock_pattern_ok">That pattern is right ✓</string>
+    <string name="vault_index_recovered">The vault index was repaired and your files are back.</string>
 </resources>

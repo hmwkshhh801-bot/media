@@ -110,6 +110,9 @@ class VaultViewModel @Inject constructor(
         )
 
     val indexDamaged: StateFlow<Boolean> = repository.indexDamaged
+    val indexRecovered: StateFlow<Boolean> = repository.indexRecovered
+
+    fun dismissRecoveredNotice() = repository.clearRecoveredNotice()
     val transfer: StateFlow<TransferProgress?> = repository.transfer
     val migration: StateFlow<MigrationProgress> = repository.migration
 
