@@ -899,11 +899,53 @@ class VaultRepository @Inject constructor(
         // was why a video could be chosen and then simply never appear in the vault.
         val reported = resolver.getType(uri)
         val mime = if (reported.isNullOrBlank() || reported == "application/octet-stream") {
-            mimeFromName(name) ?: reported ?: return null
+            // The name first, then the file's own first bytes. Only when neither can say
+            // what it is does the file keep the generic type - it is never dropped, which
+            // is how a chosen video used to vanish without a word.
+            mimeFromName(name) ?: sniffMime(uri) ?: reported ?: "application/octet-stream"
         } else {
             reported
         }
         return SourceMetadata(name = name, mimeType = mime, size = size)
+    }
+
+    /**
+     * What the file's first bytes say it is. Some providers hand over a file with no type
+     * and no extension at all, and a video picked from one of those was refused outright.
+     */
+    private fun sniffMime(uri: Uri): String? {
+        val head = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val buffer = ByteArray(16)
+                val read = stream.read(buffer)
+                if (read <= 0) null else buffer.copyOf(read)
+            }
+        }.getOrNull() ?: return null
+        fun at(index: Int): Int = if (index < head.size) head[index].toInt() and 0xFF else -1
+        // ISO base media: ....ftyp
+        if (head.size >= 12 && at(4) == 0x66 && at(5) == 0x74 && at(6) == 0x79 && at(7) == 0x70) {
+            val brand = String(head, 8, 4, Charsets.US_ASCII)
+            return when {
+                brand.startsWith("qt") -> "video/quicktime"
+                brand.startsWith("M4A") -> "audio/mp4"
+                brand.startsWith("3gp") -> "video/3gpp"
+                brand.startsWith("M4V") -> "video/mp4"
+                else -> "video/mp4"
+            }
+        }
+        return when {
+            at(0) == 0xFF && at(1) == 0xD8 -> "image/jpeg"
+            at(0) == 0x89 && at(1) == 0x50 && at(2) == 0x4E && at(3) == 0x47 -> "image/png"
+            at(0) == 0x47 && at(1) == 0x49 && at(2) == 0x46 -> "image/gif"
+            at(0) == 0x52 && at(1) == 0x49 && at(2) == 0x46 && at(3) == 0x46 &&
+                at(8) == 0x57 && at(9) == 0x45 -> "audio/wav"
+            at(0) == 0x49 && at(1) == 0x44 && at(2) == 0x33 -> "audio/mpeg"
+            at(0) == 0x4F && at(1) == 0x67 && at(2) == 0x67 && at(3) == 0x53 -> "audio/ogg"
+            at(0) == 0x66 && at(1) == 0x4C && at(2) == 0x61 && at(3) == 0x43 -> "audio/flac"
+            at(0) == 0x1A && at(1) == 0x45 && at(2) == 0xDF && at(3) == 0xA3 -> "video/x-matroska"
+            at(0) == 0xFF && (at(1) and 0xE0) == 0xE0 -> "audio/mpeg"
+            else -> null
+        }
     }
 
     /** The type a file's own extension promises, when the provider does not say. */

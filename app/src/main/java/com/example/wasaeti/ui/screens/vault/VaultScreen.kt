@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -630,7 +631,9 @@ private fun launchPicker(
     onCover: () -> Unit,
 ) {
     onCover()
-    launcher.launch(arrayOf("image/*", "video/*", "audio/*"))
+    // The generic type is included on purpose: some providers hand a video over with no
+    // type at all, and without this the picker hides those files completely.
+    launcher.launch(arrayOf("image/*", "video/*", "audio/*", "application/octet-stream"))
 }
 
 @Composable
