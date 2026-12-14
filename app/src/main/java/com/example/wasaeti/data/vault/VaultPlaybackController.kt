@@ -34,6 +34,18 @@ class VaultPlaybackController @Inject constructor(
     private var player: ExoPlayer? = null
     private var playingFile: File? = null
 
+    init {
+        // A previous run of the app can leave a decrypted copy behind if Android killed it
+        // mid-playback. They are working files only, so every one of them goes at startup.
+        scope.launch {
+            runCatching {
+                context.cacheDir.listFiles()
+                    ?.filter { it.name.startsWith("vault-play-") }
+                    ?.forEach { stale -> runCatching { stale.delete() } }
+            }
+        }
+    }
+
     /** Where each vault file stopped in this session, so it resumes instead of restarting. */
     private val positions = mutableMapOf<String, Long>()
 
