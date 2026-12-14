@@ -569,7 +569,11 @@ fun MusicPlayerScreen(
                                     .fillMaxWidth()
                                     .clickable {
                                         val id = controller?.currentMediaItem?.mediaId?.toLongOrNull()
-                                        if (id != null) playlistStore.addSong(playlist.id, id)
+                                        if (id != null) {
+                                            // Adding to a playlist writes to storage, so it
+                                            // runs off the touch path.
+                                            scope.launch { playlistStore.addSong(playlist.id, id) }
+                                        }
                                         showPlaylists = false
                                     }
                                     .padding(vertical = 10.dp),
