@@ -365,8 +365,6 @@ fun VideoPlayerSurface(
                     PlayerPrefs.setBackgroundPlayback(context, backgroundOn)
                 },
                 onFavourite = { showMenu = false },
-                onShare = { showMenu = false },
-                onDelete = { showMenu = false },
                 onSubtitles = { cycleTextTracks(player); showMenu = false },
                 onQueue = { showMenu = false },
                 onFloat = { showMenu = false; onMinimize?.invoke() },
