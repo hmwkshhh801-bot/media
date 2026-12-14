@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Size
 import androidx.datastore.core.DataStore
@@ -175,9 +176,7 @@ class VaultRepository @Inject constructor(
     suspend fun deleteOriginalsDirectly(items: List<VaultItem>) = withContext(Dispatchers.IO) {
         items.forEach { item ->
             val uri = item.originalUri?.let { Uri.parse(it) } ?: return@forEach
-            val deleted = runCatching {
-                context.contentResolver.delete(uri, null, null) > 0
-            }.getOrDefault(false)
+            val deleted = deleteOriginal(uri)
             update(
                 item.copy(
                     state = if (deleted) VaultState.DONE else VaultState.ORIGINAL_KEPT,
@@ -238,6 +237,20 @@ class VaultRepository @Inject constructor(
             writeIndex(sorted)
         }
     }
+
+    /**
+     * Removes the original when Android allows it. A MediaStore row is deleted through
+     * the resolver; a document URI from the system picker is deleted through
+     * DocumentsContract, which is the only way to remove a document the app does not own.
+     * Whatever fails here leaves the item at "safe copy, original kept".
+     */
+    private fun deleteOriginal(uri: Uri): Boolean = runCatching {
+        if (DocumentsContract.isDocumentUri(context, uri)) {
+            DocumentsContract.deleteDocument(context.contentResolver, uri)
+        } else {
+            context.contentResolver.delete(uri, null, null) > 0
+        }
+    }.getOrDefault(false)
 
     private fun readMetadata(uri: Uri): SourceMetadata? {
         val resolver = context.contentResolver

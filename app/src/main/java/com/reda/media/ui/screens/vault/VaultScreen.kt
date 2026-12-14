@@ -137,10 +137,17 @@ fun VaultScreen(
             if (uris.isEmpty()) {
                 viewModel.resolveConsent(false)
             } else {
-                val request = MediaStore.createDeleteRequest(context.contentResolver, uris)
-                consentLauncher.launch(
-                    IntentSenderRequest.Builder(request.intentSender).build(),
-                )
+                val request = runCatching {
+                    MediaStore.createDeleteRequest(context.contentResolver, uris)
+                }.getOrNull()
+                if (request == null) {
+                    // The picker returned a document the media store cannot delete for us.
+                    viewModel.deleteOriginalsDirectly()
+                } else {
+                    consentLauncher.launch(
+                        IntentSenderRequest.Builder(request.intentSender).build(),
+                    )
+                }
             }
         } else {
             viewModel.deleteOriginalsDirectly()
