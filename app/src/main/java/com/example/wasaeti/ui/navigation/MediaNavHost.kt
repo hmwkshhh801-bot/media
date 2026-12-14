@@ -13,6 +13,7 @@ import com.example.wasaeti.ui.screens.gallery.PhotoViewerScreen
 import com.example.wasaeti.ui.screens.gallery.PhotosScreen
 import com.example.wasaeti.ui.screens.music.MusicScreen
 import com.example.wasaeti.ui.screens.settings.AppearanceScreen
+import com.example.wasaeti.ui.screens.settings.IconPickerScreen
 import com.example.wasaeti.ui.screens.settings.SettingsScreen
 import com.example.wasaeti.ui.screens.vault.VaultPhotoScreen
 import com.example.wasaeti.ui.screens.vault.VaultPlayerScreen
@@ -100,12 +101,20 @@ fun MediaNavHost(
         }
         composable(route = Routes.SETTINGS) {
             // The app bar in MediaApp owns the back arrow for this route.
-            SettingsScreen(onOpenAppearance = {
-                navController.navigate(Routes.APPEARANCE) { launchSingleTop = true }
-            })
+            SettingsScreen(
+                onOpenAppearance = {
+                    navController.navigate(Routes.APPEARANCE) { launchSingleTop = true }
+                },
+                onOpenIconPicker = {
+                    navController.navigate(Routes.ICON_PICKER) { launchSingleTop = true }
+                },
+            )
         }
         composable(route = Routes.APPEARANCE) {
             AppearanceScreen()
+        }
+        composable(route = Routes.ICON_PICKER) {
+            IconPickerScreen()
         }
         composable(
             route = Routes.PLAYER,
@@ -154,6 +163,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val MUSIC_PLAYER = "musicplayer"
     const val APPEARANCE = "appearance"
+    const val ICON_PICKER = "appicon"
 
     const val ARG_VIDEO_ID = "videoId"
     const val ARG_ID = "id"

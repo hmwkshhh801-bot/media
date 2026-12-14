@@ -75,6 +75,11 @@ fun MediaApp(
                             title = stringResource(R.string.settings_title),
                             onBack = { navController.popBackStack() },
                         )
+                    } else if (currentRoute == Routes.ICON_PICKER) {
+                        MediaTopBar(
+                            title = stringResource(R.string.settings_icon_row),
+                            onBack = { navController.popBackStack() },
+                        )
                     } else if (currentRoute == Routes.APPEARANCE) {
                         MediaTopBar(
                             title = stringResource(R.string.settings_appearance_change),
