@@ -223,4 +223,6 @@
     <string name="vault_index_damaged">The vault index could not be read and neither could its backup. The files themselves are still on the phone and need a repair before anything new is added.</string>
     <string name="recovery_stale">That answer is right, but the question was saved before the encryption update, so it cannot open the vault. Set the security question again from settings while you still remember the pattern.</string>
     <string name="player_error">This video could not be played. The file may be damaged or in an unsupported format.</string>
+    <string name="vault_delete_title">Delete from the vault?</string>
+    <string name="vault_delete_body">The encrypted copy is deleted permanently and there is no bin. The original on the phone is not affected.</string>
 </resources>

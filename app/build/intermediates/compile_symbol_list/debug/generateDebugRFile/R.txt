@@ -183,6 +183,8 @@ int string tone_teal 0x0
 int string tone_warm 0x0
 int string vault_add 0x0
 int string vault_delete 0x0
+int string vault_delete_body 0x0
+int string vault_delete_title 0x0
 int string vault_importing 0x0
 int string vault_index_damaged 0x0
 int string vault_items_count 0x0

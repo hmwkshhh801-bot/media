@@ -11,7 +11,10 @@ import javax.crypto.spec.PBEKeySpec
  */
 object VaultLock {
 
-    private const val ITERATIONS = 120_000
+    private const val ITERATIONS = 300_000
+
+    /** Hashes made by earlier versions still verify, so nobody is locked out. */
+    private const val LEGACY_ITERATIONS = 120_000
     private const val KEY_LENGTH_BITS = 256
 
     fun newSalt(): String {
@@ -20,11 +23,13 @@ object VaultLock {
         return salt.joinToString("") { "%02x".format(it) }
     }
 
-    fun hash(pin: String, salt: String): String {
+    fun hash(pin: String, salt: String): String = hashWith(pin, salt, ITERATIONS)
+
+    private fun hashWith(pin: String, salt: String, iterations: Int): String {
         val spec = PBEKeySpec(
             pin.toCharArray(),
             salt.chunked(2).map { it.toInt(16).toByte() }.toByteArray(),
-            ITERATIONS,
+            iterations,
             KEY_LENGTH_BITS,
         )
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
@@ -34,7 +39,12 @@ object VaultLock {
 
     /** Constant time comparison, so a wrong PIN cannot be narrowed down by timing. */
     fun matches(pin: String, salt: String, expectedHash: String): Boolean {
-        val actual = hash(pin, salt)
-        return MessageDigest.isEqual(actual.toByteArray(), expectedHash.toByteArray())
+        if (MessageDigest.isEqual(hashWith(pin, salt, ITERATIONS).toByteArray(), expectedHash.toByteArray())) {
+            return true
+        }
+        return MessageDigest.isEqual(
+            hashWith(pin, salt, LEGACY_ITERATIONS).toByteArray(),
+            expectedHash.toByteArray(),
+        )
     }
 }

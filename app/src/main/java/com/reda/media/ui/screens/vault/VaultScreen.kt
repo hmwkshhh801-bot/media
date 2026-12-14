@@ -111,6 +111,7 @@ fun VaultScreen(
     }
 
     var actionItem by remember { mutableStateOf<VaultItem?>(null) }
+    var confirmDelete by remember { mutableStateOf<VaultItem?>(null) }
     var restoreTarget by remember { mutableStateOf<VaultItem?>(null) }
     var showPinSettings by remember { mutableStateOf(false) }
     var restoreResult by remember { mutableStateOf<Boolean?>(null) }
@@ -372,7 +373,7 @@ fun VaultScreen(
                 TextButton(
                     onClick = {
                         actionItem = null
-                        viewModel.delete(item.id)
+                        confirmDelete = item
                     },
                 ) { Text(text = stringResource(R.string.vault_delete)) }
             },
@@ -386,6 +387,32 @@ fun VaultScreen(
                 viewModel.changePin(current, newSecret, confirmation, mode, done)
             },
             onDismiss = { showPinSettings = false },
+        )
+    }
+
+    confirmDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text(text = stringResource(R.string.vault_delete_title)) },
+            text = { Text(text = stringResource(R.string.vault_delete_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDelete = null
+                        viewModel.delete(item.id)
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.vault_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = null }) {
+                    Text(text = stringResource(R.string.delete_cancel))
+                }
+            },
         )
     }
 

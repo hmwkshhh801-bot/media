@@ -182,7 +182,7 @@ object VaultCrypto {
                     key,
                     GCMParameterSpec(TAG_BITS, nonceFor(baseNonce, chunks.toLong(), randomPrefix)),
                 )
-                cipher.updateAAD(chunkAad(chunks.toLong()))
+                cipher.updateAAD(chunkAad(version, baseNonce, chunks.toLong()))
                 val encrypted = cipher.doFinal(buffer, 0, read)
                 out.write(encrypted)
                 digest.update(encrypted)
@@ -239,7 +239,7 @@ object VaultCrypto {
             keyFor(header.version),
             GCMParameterSpec(TAG_BITS, nonceFor(header.baseNonce, chunkIndex.toLong(), header.randomPrefixBytes)),
         )
-        cipher.updateAAD(chunkAad(chunkIndex.toLong()))
+        cipher.updateAAD(chunkAad(header.version, header.baseNonce, chunkIndex.toLong()))
         return cipher.doFinal(encrypted)
     }
 
@@ -306,7 +306,23 @@ object VaultCrypto {
         return nonce
     }
 
-    private fun chunkAad(index: Long): ByteArray = java.nio.ByteBuffer.allocate(8).putLong(index).array()
+    /**
+     * Version 2 files authenticate the header too, so a tampered size or nonce is caught
+     * as a failure rather than silently truncating. Version 1 files keep their old AAD so
+     * they still open.
+     */
+    private fun chunkAad(version: Byte, baseNonce: ByteArray, index: Long): ByteArray {
+        if (version < VERSION_VAULT) {
+            return java.nio.ByteBuffer.allocate(8).putLong(index).array()
+        }
+        val buffer = java.nio.ByteBuffer.allocate(4 + 1 + 4 + 12 + 8)
+        buffer.put(MAGIC)
+        buffer.put(version)
+        buffer.putInt(CHUNK_SIZE)
+        buffer.put(baseNonce)
+        buffer.putLong(index)
+        return buffer.array()
+    }
 }
 
 data class VaultHeader(

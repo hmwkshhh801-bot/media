@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.reda.media.data.media.MediaChangeNotifier
 import com.reda.media.domain.models.Album
 import com.reda.media.domain.models.PhotoItem
 import com.reda.media.domain.models.PhotoSort
@@ -29,7 +30,11 @@ class PhotosViewModel @Inject constructor(
     private val observePhotos: ObservePhotosUseCase,
     private val observeAlbums: ObserveAlbumsUseCase,
     observeFavourites: ObservePhotoFavouritesUseCase,
+    mediaChanges: MediaChangeNotifier,
 ) : ViewModel() {
+
+    /** Ticks whenever the phone's library changes, so the grid can refresh itself. */
+    val mediaChanges: StateFlow<Long> = mediaChanges.changes
 
     private val sortState = MutableStateFlow(PhotoSort.DATE)
     private val albumState = MutableStateFlow<String?>(null)

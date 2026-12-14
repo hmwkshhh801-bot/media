@@ -208,7 +208,7 @@ fun VideoPlayerScreen(
                 positionMs = exoPlayer.currentPosition
                 durationMs = exoPlayer.duration.coerceAtLeast(0L)
             }
-            delay(200)
+            delay(500)
         }
     }
 

@@ -10,6 +10,7 @@ import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
+import com.reda.media.data.media.MediaChangeNotifier;
 import com.reda.media.data.media.MediaStoreDataSource;
 import com.reda.media.data.repositories.MediaRepositoryImpl;
 import com.reda.media.data.repositories.SettingsRepositoryImpl;
@@ -670,7 +671,7 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
           return (T) new PhotoViewerViewModel(viewModelCImpl.savedStateHandle, viewModelCImpl.loadPhotoUseCase(), viewModelCImpl.orderedPhotoIdsUseCase(), viewModelCImpl.togglePhotoFavouriteUseCase(), viewModelCImpl.observePhotoFavouritesUseCase(), viewModelCImpl.deleteMediaUseCase());
 
           case 3: // com.reda.media.ui.screens.gallery.PhotosViewModel
-          return (T) new PhotosViewModel(viewModelCImpl.observePhotosUseCase(), viewModelCImpl.observeAlbumsUseCase(), viewModelCImpl.observePhotoFavouritesUseCase());
+          return (T) new PhotosViewModel(viewModelCImpl.observePhotosUseCase(), viewModelCImpl.observeAlbumsUseCase(), viewModelCImpl.observePhotoFavouritesUseCase(), componentImpl.mediaChangeNotifierProvider.get());
 
           case 4: // com.reda.media.ui.screens.settings.SettingsViewModel
           return (T) new SettingsViewModel(viewModelCImpl.observeAppearanceUseCase(), viewModelCImpl.setThemeModeUseCase(), viewModelCImpl.setPaletteUseCase(), viewModelCImpl.setAccentUseCase(), viewModelCImpl.setBackgroundUseCase(), viewModelCImpl.resetAppearanceUseCase(), componentImpl.vaultRepositoryProvider.get());
@@ -688,7 +689,7 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
           return (T) new VideoPlayerViewModel(viewModelCImpl.savedStateHandle, viewModelCImpl.loadVideoUseCase(), viewModelCImpl.orderedVideoIdsUseCase(), viewModelCImpl.observePlaybackPositionUseCase(), viewModelCImpl.savePlaybackPositionUseCase(), viewModelCImpl.toggleVideoFavouriteUseCase(), viewModelCImpl.observeVideoFavouritesUseCase(), viewModelCImpl.deleteMediaUseCase());
 
           case 9: // com.reda.media.ui.screens.video.VideosViewModel
-          return (T) new VideosViewModel(viewModelCImpl.observeVideosUseCase(), viewModelCImpl.observeVideoFavouritesUseCase());
+          return (T) new VideosViewModel(viewModelCImpl.observeVideosUseCase(), viewModelCImpl.observeVideoFavouritesUseCase(), componentImpl.mediaChangeNotifierProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -778,6 +779,8 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
 
     Provider<MediaRepositoryImpl> mediaRepositoryImplProvider;
 
+    Provider<MediaChangeNotifier> mediaChangeNotifierProvider;
+
     Provider<VaultRepository> vaultRepositoryProvider;
 
     Provider<File> provideVaultDirectoryProvider;
@@ -798,10 +801,11 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
       this.settingsRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<SettingsRepositoryImpl>(componentImpl, 0));
       this.provideMediaStoreDataSourceProvider = DoubleCheck.provider(new SwitchingProvider<MediaStoreDataSource>(componentImpl, 3));
       this.mediaRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<MediaRepositoryImpl>(componentImpl, 2));
-      this.vaultRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<VaultRepository>(componentImpl, 4));
-      this.provideVaultDirectoryProvider = DoubleCheck.provider(new SwitchingProvider<File>(componentImpl, 7));
-      this.provideVaultDataSourceFactoryProvider = DoubleCheck.provider(new SwitchingProvider<VaultDataSource.Factory>(componentImpl, 6));
-      this.vaultPlaybackControllerProvider = DoubleCheck.provider(new SwitchingProvider<VaultPlaybackController>(componentImpl, 5));
+      this.mediaChangeNotifierProvider = DoubleCheck.provider(new SwitchingProvider<MediaChangeNotifier>(componentImpl, 4));
+      this.vaultRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<VaultRepository>(componentImpl, 5));
+      this.provideVaultDirectoryProvider = DoubleCheck.provider(new SwitchingProvider<File>(componentImpl, 8));
+      this.provideVaultDataSourceFactoryProvider = DoubleCheck.provider(new SwitchingProvider<VaultDataSource.Factory>(componentImpl, 7));
+      this.vaultPlaybackControllerProvider = DoubleCheck.provider(new SwitchingProvider<VaultPlaybackController>(componentImpl, 6));
     }
 
     @Override
@@ -849,16 +853,19 @@ public final class DaggerMediaApplication_HiltComponents_SingletonC {
           case 3: // com.reda.media.data.media.MediaStoreDataSource
           return (T) AppModule_ProvideMediaStoreDataSourceFactory.provideMediaStoreDataSource(ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule));
 
-          case 4: // com.reda.media.data.vault.VaultRepository
+          case 4: // com.reda.media.data.media.MediaChangeNotifier
+          return (T) new MediaChangeNotifier(ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule));
+
+          case 5: // com.reda.media.data.vault.VaultRepository
           return (T) new VaultRepository(ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule), componentImpl.provideSettingsDataStoreProvider.get());
 
-          case 5: // com.reda.media.data.vault.VaultPlaybackController
+          case 6: // com.reda.media.data.vault.VaultPlaybackController
           return (T) new VaultPlaybackController(ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule), componentImpl.provideVaultDataSourceFactoryProvider.get());
 
-          case 6: // com.reda.media.data.vault.VaultDataSource.Factory
+          case 7: // com.reda.media.data.vault.VaultDataSource.Factory
           return (T) VaultModule_ProvideVaultDataSourceFactoryFactory.provideVaultDataSourceFactory(ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule), componentImpl.provideVaultDirectoryProvider.get());
 
-          case 7: // java.io.File
+          case 8: // java.io.File
           return (T) VaultModule_ProvideVaultDirectoryFactory.provideVaultDirectory(ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule));
 
           default: throw new AssertionError(id);

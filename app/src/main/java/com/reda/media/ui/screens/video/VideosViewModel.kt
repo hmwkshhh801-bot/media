@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.reda.media.data.media.MediaChangeNotifier
 import com.reda.media.domain.models.VideoItem
 import com.reda.media.domain.models.VideoSort
 import com.reda.media.domain.usecases.ObserveVideoFavouritesUseCase
@@ -27,7 +28,11 @@ import kotlinx.coroutines.flow.stateIn
 class VideosViewModel @Inject constructor(
     private val observeVideos: ObserveVideosUseCase,
     observeFavourites: ObserveVideoFavouritesUseCase,
+    mediaChanges: MediaChangeNotifier,
 ) : ViewModel() {
+
+    /** Ticks whenever the phone's library changes, so the grid can refresh itself. */
+    val mediaChanges: StateFlow<Long> = mediaChanges.changes
 
     private val sortState = MutableStateFlow(VideoSort.DATE)
     val sortOrder: StateFlow<VideoSort> = sortState.asStateFlow()

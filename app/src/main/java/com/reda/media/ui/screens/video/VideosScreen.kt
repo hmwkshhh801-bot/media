@@ -243,6 +243,10 @@ private fun VideoGrid(
     onOpenVideo: (Long) -> Unit,
 ) {
     val videos = viewModel.videos.collectAsLazyPagingItems()
+    val mediaChanges by viewModel.mediaChanges.collectAsStateWithLifecycle()
+    LaunchedEffect(mediaChanges) {
+        if (mediaChanges > 0L) videos.refresh()
+    }
 
     if (videos.itemCount == 0 && videos.loadState.refresh is androidx.paging.LoadState.NotLoading) {
         EmptyVideos()

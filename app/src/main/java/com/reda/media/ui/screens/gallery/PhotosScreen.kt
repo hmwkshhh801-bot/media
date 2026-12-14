@@ -171,6 +171,13 @@ private fun PhotoGrid(
     onOpenPhoto: (bucketId: String?, photoId: Long) -> Unit,
 ) {
     val photos = viewModel.photos.collectAsLazyPagingItems()
+    val mediaChanges by viewModel.mediaChanges.collectAsStateWithLifecycle()
+    LaunchedEffect(mediaChanges) {
+        if (mediaChanges > 0L) {
+            photos.refresh()
+            viewModel.refreshAlbums()
+        }
+    }
     val album by viewModel.selectedAlbum.collectAsStateWithLifecycle()
 
     if (photos.itemCount == 0 && photos.loadState.refresh is LoadState.NotLoading) {

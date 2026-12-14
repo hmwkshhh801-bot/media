@@ -185,6 +185,8 @@ string tone_teal
 string tone_warm
 string vault_add
 string vault_delete
+string vault_delete_body
+string vault_delete_title
 string vault_importing
 string vault_index_damaged
 string vault_items_count

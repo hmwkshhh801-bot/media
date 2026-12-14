@@ -106,7 +106,12 @@ fun PhotoViewerScreen(
 
         LaunchedEffect(currentId) { viewModel.loadDetails(currentId) }
 
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            // Only the visible photo is decoded; neighbours are loaded on the swipe.
+            beyondViewportPageCount = 0,
+        ) { page ->
             val pageId = ids.getOrNull(page)
             if (pageId != null) {
                 val uri = android.content.ContentUris.withAppendedId(

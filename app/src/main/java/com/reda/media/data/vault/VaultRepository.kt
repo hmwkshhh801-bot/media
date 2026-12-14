@@ -71,7 +71,33 @@ class VaultRepository @Inject constructor(
     fun thumbFor(id: String): File = File(vaultDir, "t_$id.vlt")
 
     suspend fun load() = withContext(Dispatchers.IO) {
-        mutex.withLock { itemsState.value = readIndex() }
+        mutex.withLock {
+            cleanUpInterruptedWork()
+            itemsState.value = readIndex()
+        }
+    }
+
+    /**
+     * A transfer that was cut off leaves a temporary file and an item stuck in a working
+     * state. Both are cleared here so the vault never shows a file that is not coming.
+     */
+    private fun cleanUpInterruptedWork() {
+        vaultDir.listFiles { file -> file.name.endsWith(".tmp") || file.name.endsWith(".mig") }
+            ?.forEach { it.delete() }
+        val stored = decodeIndex(indexFile) ?: decodeIndex(backupFile()) ?: return
+        val repaired = stored.map { item ->
+            if (item.state.isBusy) {
+                val exists = fileFor(item.id).exists()
+                if (exists) {
+                    item.copy(state = VaultState.DONE)
+                } else {
+                    item.copy(state = VaultState.FAILED)
+                }
+            } else {
+                item
+            }
+        }
+        if (repaired != stored) writeIndex(repaired)
     }
 
     // ------------------------------------------------------------- vault key
@@ -322,6 +348,9 @@ class VaultRepository @Inject constructor(
 
         val thumbnail = createThumbnail(uri)
 
+        item = item.copy(state = VaultState.ENCRYPTING)
+        update(item)
+
         val encrypted = try {
             val input = context.contentResolver.openInputStream(uri)
                 ?: throw IOException("Cannot open the source file")
@@ -331,9 +360,6 @@ class VaultRepository @Inject constructor(
             update(item.copy(state = VaultState.FAILED))
             return item.copy(state = VaultState.FAILED)
         }
-
-        item = item.copy(state = VaultState.ENCRYPTING)
-        update(item)
 
         // Verify by reading the file back: same size the writer reported, and a checksum
         // of the file on disk that matches the checksum of what was written.
@@ -347,6 +373,20 @@ class VaultRepository @Inject constructor(
             temp.delete()
             update(item.copy(state = VaultState.FAILED))
             return item.copy(state = VaultState.FAILED)
+        }
+
+        // The same file is not stored twice: the checksum is the identity.
+        val existing = itemsState.value.firstOrNull {
+            it.sha256 == encrypted.sha256 && it.id != item.id && it.state != VaultState.FAILED
+        }
+        if (existing != null) {
+            temp.delete()
+            mutex.withLock {
+                val remaining = itemsState.value.filterNot { it.id == item.id }
+                itemsState.value = remaining
+                writeIndex(remaining)
+            }
+            return existing
         }
 
         if (!temp.renameTo(target)) {
@@ -395,17 +435,23 @@ class VaultRepository @Inject constructor(
     suspend fun restore(id: String, target: Uri): Boolean = withContext(Dispatchers.IO) {
         val source = fileFor(id)
         if (!source.exists()) return@withContext false
-        runCatching {
+        val expected = itemsState.value.firstOrNull { it.id == id }?.sha256.orEmpty()
+        val written = runCatching {
             val header = VaultCrypto.headerOf(source)
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
             val stream = context.contentResolver.openOutputStream(target)
                 ?: return@withContext false
             stream.use { out ->
                 for (index in 0 until header.chunks) {
-                    out.write(VaultCrypto.decryptChunk(source, index))
+                    val chunk = VaultCrypto.decryptChunkUsing(header, source, index)
+                    digest.update(chunk)
+                    out.write(chunk)
                 }
             }
-            true
-        }.getOrDefault(false)
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }.getOrNull() ?: return@withContext false
+        // The restored file must match the checksum recorded when it was encrypted.
+        expected.isEmpty() || written == expected
     }
 
     suspend fun deleteFromVault(id: String) = withContext(Dispatchers.IO) {
