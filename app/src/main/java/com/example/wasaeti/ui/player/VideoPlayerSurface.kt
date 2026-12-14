@@ -74,10 +74,6 @@ fun VideoPlayerSurface(
     onMinimize: (() -> Unit)? = null,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
-    // Only the vault player passes these: they put the same two actions the vault's photo
-    // viewer has - put the file back on the phone, or delete it - on the video as well.
-    onRestore: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null,
     onReady: (Player) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -147,10 +143,9 @@ fun VideoPlayerSurface(
         active.addListener(listener)
         onReady(active)
         if (startPositionMs > 0L) active.seekTo(startPositionMs)
-        if (autoRotate && autoRotateOn) {
-            (context as? Activity)?.requestedOrientation =
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
+        // The video's own shape decides how it is shown; the phone's rotation setting
+        // decides which way up. Forcing landscape here is what stretched portrait videos.
+        (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         onDispose {
             onSavePosition(active.currentPosition)
             active.removeListener(listener)
@@ -304,41 +299,6 @@ fun VideoPlayerSurface(
                     dragPosition = null
                 },
             )
-        }
-
-        if ((onRestore != null || onDelete != null) && controlsVisible && !locked) {
-            val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 104.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-                    .background(Color.Black.copy(alpha = 0.62f))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (onRestore != null) {
-                    VaultBarAction(
-                        icon = Icons.Filled.LockOpen,
-                        label = stringResource(R.string.vault_restore),
-                        onClick = {
-                            haptics.tick()
-                            onRestore()
-                        },
-                    )
-                }
-                if (onDelete != null) {
-                    VaultBarAction(
-                        icon = Icons.Filled.Delete,
-                        label = stringResource(R.string.vault_delete),
-                        onClick = {
-                            haptics.tick()
-                            onDelete()
-                        },
-                    )
-                }
-            }
         }
 
         if (showAspect) {
@@ -527,34 +487,5 @@ internal fun applyFullscreen(context: Context, view: android.view.View, fullscre
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     } else {
         controller.show(WindowInsetsCompat.Type.systemBars())
-    }
-}
-
-/** One action in the vault player's bar: icon over label, with a full touch target. */
-@Composable
-private fun VaultBarAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit,
-) {
-    androidx.compose.foundation.layout.Column(
-        modifier = Modifier
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        androidx.compose.material3.Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(24.dp),
-        )
-        androidx.compose.material3.Text(
-            text = label,
-            color = Color.White,
-            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(top = 4.dp),
-        )
     }
 }

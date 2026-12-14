@@ -210,8 +210,6 @@ fun MoreSheet(
     background: Boolean,
     onBackground: () -> Unit,
     onFavourite: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: () -> Unit,
     onSubtitles: () -> Unit,
     onQueue: () -> Unit,
     onFloat: () -> Unit,
@@ -241,16 +239,6 @@ fun MoreSheet(
                 icon = PlayerMenuIcons.float,
                 label = stringResource(R.string.player_float),
                 onClick = onFloat,
-            )
-            MenuRow(
-                icon = PlayerMenuIcons.share,
-                label = stringResource(R.string.photos_share),
-                onClick = onShare,
-            )
-            MenuRow(
-                icon = PlayerMenuIcons.delete,
-                label = stringResource(R.string.photos_delete),
-                onClick = onDelete,
             )
         }
     }

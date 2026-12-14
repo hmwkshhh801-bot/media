@@ -182,11 +182,10 @@ fun VideoPlayerScreen(
         mutableStateOf(com.example.wasaeti.ui.player.PlayerPrefs.backgroundPlayback(context))
     }
 
-    // A video opens the phone into landscape unless he turned that off.
+    // The phone keeps its own rotation setting: a portrait video stays portrait, a
+    // landscape one turns with the device, and nothing is forced either way.
     LaunchedEffect(Unit) {
-        if (autoRotate) {
-            (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
+        (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
     // The floating window needs the draw-over-other-apps permission; the player asks for
@@ -620,14 +619,6 @@ fun VideoPlayerScreen(
                     viewModel.toggleFavourite()
                     showMenu = false
                 },
-                onShare = {
-                    showMenu = false
-                    video?.let { shareVideo(context, it) }
-                },
-                onDelete = {
-                    showMenu = false
-                    confirmDelete = true
-                },
                 onSubtitles = {
                     cycleSubtitles(mediaController)
                     showMenu = false
@@ -822,8 +813,6 @@ private fun PlayerOverlay(
     onFullscreen: () -> Unit,
     onSettings: () -> Unit,
     onFavourite: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: () -> Unit,
     onSeekStart: (Float) -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
@@ -899,20 +888,6 @@ private fun PlayerOverlay(
                 Icon(
                     imageVector = if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription = stringResource(R.string.cd_favourite),
-                    tint = Color.White,
-                )
-            }
-            IconButton(onClick = onShare) {
-                Icon(
-                    imageVector = Icons.Filled.Share,
-                    contentDescription = stringResource(R.string.cd_share),
-                    tint = Color.White,
-                )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.cd_delete),
                     tint = Color.White,
                 )
             }

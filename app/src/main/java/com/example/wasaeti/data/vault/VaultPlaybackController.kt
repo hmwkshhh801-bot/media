@@ -61,6 +61,10 @@ class VaultPlaybackController @Inject constructor(
         }
     }
 
+    /** The player itself, so a screen can attach its surface the moment it exists. */
+    private val playerState = MutableStateFlow<ExoPlayer?>(null)
+    val playerFlow: kotlinx.coroutines.flow.StateFlow<ExoPlayer?> = playerState.asStateFlow()
+
     fun play(item: VaultItem) {
         requireMainThread()
         if (stateInternal.value.itemId == item.id && player != null) return
@@ -109,6 +113,10 @@ class VaultPlaybackController @Inject constructor(
                 created.prepare()
                 created.playWhenReady = true
                 player = created
+                // The screen watches this: the player is only created after the encrypted
+                // copy is ready, and until it was published the surface had nothing to
+                // draw - sound with a black picture.
+                playerState.value = created
             }
         }
     }
@@ -132,6 +140,7 @@ class VaultPlaybackController @Inject constructor(
 
     private fun release() {
         requireMainThread()
+        playerState.value = null
         player?.release()
         player = null
         // The decrypted copy is a working file only; it never outlives the playback.

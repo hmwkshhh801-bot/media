@@ -66,6 +66,9 @@ class VaultPlayerViewModel @Inject constructor(
 
     fun player() = controller.exoPlayer()
 
+    /** The player as state, so the surface attaches as soon as it is ready. */
+    val playerFlow = controller.playerFlow
+
     fun startPosition(): Long = controller.savedPosition(id)
 
     fun rememberPosition() = controller.rememberPosition()
