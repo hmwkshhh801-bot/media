@@ -1,0 +1,362 @@
+package com.reda.media.ui.screens.vault
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.reda.media.R
+
+/** First run: pick a pattern or a number password and set it. */
+@Composable
+fun LockSetup(
+    mode: LockMode,
+    error: Boolean,
+    onModeChange: (LockMode) -> Unit,
+    onCreate: (String, String, LockMode) -> Boolean,
+) {
+    var firstPattern by remember { mutableStateOf<String?>(null) }
+    var confirmPattern by remember { mutableStateOf<String?>(null) }
+    var mismatch by remember { mutableStateOf(false) }
+    var pin by remember { mutableStateOf("") }
+    var pinConfirmation by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(34.dp),
+        )
+        Text(
+            text = stringResource(R.string.vault_pin_create_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Text(
+            text = stringResource(R.string.vault_pin_warning),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp, bottom = 18.dp),
+        )
+
+        LockModeSwitch(mode = mode, onChange = {
+            mismatch = false
+            firstPattern = null
+            confirmPattern = null
+            onModeChange(it)
+        })
+
+        if (mode == LockMode.PATTERN) {
+            Text(
+                text = stringResource(
+                    if (firstPattern == null) R.string.lock_draw_new else R.string.lock_draw_again,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 20.dp),
+            )
+            PatternLock(
+                onComplete = { pattern ->
+                    val first = firstPattern
+                    if (first == null) {
+                        firstPattern = pattern
+                        mismatch = false
+                    } else {
+                        confirmPattern = pattern
+                        if (first == pattern) {
+                            onCreate(first, pattern, LockMode.PATTERN)
+                        } else {
+                            mismatch = true
+                            firstPattern = null
+                            confirmPattern = null
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth(0.86f)
+                    .padding(top = 10.dp),
+            )
+        } else {
+            SecretField(
+                value = pin,
+                label = stringResource(R.string.vault_pin),
+                onChange = { pin = it },
+                modifier = Modifier.padding(top = 20.dp),
+            )
+            SecretField(
+                value = pinConfirmation,
+                label = stringResource(R.string.vault_pin_confirm),
+                onChange = { pinConfirmation = it },
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            Button(
+                onClick = { onCreate(pin, pinConfirmation, LockMode.PIN) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+            ) {
+                Text(text = stringResource(R.string.vault_pin_save))
+            }
+        }
+
+        if (error) {
+            Text(
+                text = stringResource(
+                    if (mode == LockMode.PATTERN) R.string.lock_pattern_short else R.string.vault_pin_error,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+        if (mismatch) {
+            Text(
+                text = stringResource(R.string.lock_pattern_mismatch),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+    }
+}
+
+/** The lock screen: draw the pattern or type the number password. */
+@Composable
+fun LockEntry(
+    mode: LockMode,
+    error: Boolean,
+    canRecover: Boolean,
+    onUnlock: (String) -> Unit,
+    onForgot: () -> Unit,
+) {
+    var pin by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(34.dp),
+        )
+        Text(
+            text = stringResource(R.string.vault_pin_enter_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
+        )
+
+        if (mode == LockMode.PATTERN) {
+            Text(
+                text = stringResource(R.string.lock_draw_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PatternLock(
+                onComplete = { pattern -> onUnlock(pattern) },
+                modifier = Modifier
+                    .fillMaxWidth(0.86f)
+                    .padding(top = 8.dp),
+            )
+        } else {
+            PinDots(length = pin.length, modifier = Modifier.padding(bottom = 14.dp))
+            NumberPad(
+                onDigit = { digit ->
+                    if (pin.length < 6) pin += digit
+                    if (pin.length >= 4) onUnlock(pin)
+                },
+                onDelete = { pin = pin.dropLast(1) },
+                modifier = Modifier.fillMaxWidth(0.8f),
+            )
+            TextButton(
+                onClick = { if (pin.isNotEmpty()) onUnlock(pin) },
+                modifier = Modifier.padding(top = 6.dp),
+            ) {
+                Text(text = stringResource(R.string.vault_pin_unlock))
+            }
+        }
+
+        if (error) {
+            Text(
+                text = stringResource(R.string.vault_pin_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+        if (canRecover) {
+            TextButton(onClick = onForgot, modifier = Modifier.padding(top = 6.dp)) {
+                Text(text = stringResource(R.string.forgot_lock))
+            }
+        }
+    }
+}
+
+/** Change the unlock secret, and switch between a pattern and a number password. */
+@Composable
+fun ChangeLockDialog(
+    currentMode: LockMode,
+    onChange: (String, String, String, LockMode, (Boolean) -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var current by remember { mutableStateOf("") }
+    var newMode by remember { mutableStateOf(currentMode) }
+    var newSecret by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    var patternStage by remember { mutableStateOf(0) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.vault_pin_change)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecretField(
+                    value = current,
+                    label = stringResource(R.string.vault_pin_current),
+                    onChange = { current = it },
+                )
+                LockModeSwitch(mode = newMode, onChange = {
+                    newMode = it
+                    newSecret = ""
+                    confirmation = ""
+                    patternStage = 0
+                })
+                if (newMode == LockMode.PATTERN) {
+                    Text(
+                        text = stringResource(
+                            if (patternStage == 0) R.string.lock_draw_new else R.string.lock_draw_again,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    PatternLock(
+                        onComplete = { pattern ->
+                            if (patternStage == 0) {
+                                newSecret = pattern
+                                patternStage = 1
+                            } else {
+                                confirmation = pattern
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    SecretField(
+                        value = newSecret,
+                        label = stringResource(R.string.vault_pin_new),
+                        onChange = { newSecret = it },
+                    )
+                    SecretField(
+                        value = confirmation,
+                        label = stringResource(R.string.vault_pin_confirm),
+                        onChange = { confirmation = it },
+                    )
+                }
+                if (error) {
+                    Text(
+                        text = stringResource(R.string.vault_pin_error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onChange(current, newSecret, confirmation, newMode) { ok ->
+                        if (ok) onDismiss() else error = true
+                    }
+                },
+            ) { Text(text = stringResource(R.string.vault_pin_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.delete_cancel)) }
+        },
+    )
+}
+
+/** A number password field with an eye that shows or hides the digits. */
+@Composable
+fun SecretField(
+    value: String,
+    label: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var revealed by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = { input ->
+            if (input.length <= 6) onChange(input.filter { it.isDigit() })
+        },
+        label = { Text(text = label) },
+        singleLine = true,
+        visualTransformation = if (revealed) {
+            VisualTransformation.None
+        } else {
+            PasswordVisualTransformation()
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        trailingIcon = {
+            IconButton(onClick = { revealed = !revealed }) {
+                Icon(
+                    imageVector = if (revealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    contentDescription = stringResource(
+                        if (revealed) R.string.lock_hide else R.string.lock_reveal,
+                    ),
+                )
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    )
+}

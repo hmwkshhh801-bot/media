@@ -55,6 +55,8 @@ class VaultRepository @Inject constructor(
 
     val pinSalt: Flow<String?> = preferences.map { it[VaultKeys.PIN_SALT] }
     val pinHash: Flow<String?> = preferences.map { it[VaultKeys.PIN_HASH] }
+    val lockMode: Flow<String?> = preferences.map { it[VaultKeys.LOCK_MODE] }
+    val securityQuestion: Flow<String?> = preferences.map { it[VaultKeys.QUESTION] }
 
     fun fileFor(id: String): File = File(vaultDir, "$id.vlt")
 
@@ -64,12 +66,64 @@ class VaultRepository @Inject constructor(
         mutex.withLock { itemsState.value = readIndex() }
     }
 
-    suspend fun setPin(pin: String) {
+    suspend fun setPin(secret: String, mode: String) {
         val salt = VaultLock.newSalt()
-        val hash = VaultLock.hash(pin, salt)
+        val hash = VaultLock.hash(secret, salt)
         dataStore.edit { preferences ->
             preferences[VaultKeys.PIN_SALT] = salt
             preferences[VaultKeys.PIN_HASH] = hash
+            preferences[VaultKeys.LOCK_MODE] = mode
+        }
+    }
+
+    /** Stores the question and a salted hash of the normalised answer. */
+    suspend fun setSecurityQuestion(questionId: String, answer: String) {
+        val salt = VaultLock.newSalt()
+        val hash = VaultLock.hash(VaultRecovery.normalize(answer), salt)
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.QUESTION] = questionId
+            preferences[VaultKeys.ANSWER_SALT] = salt
+            preferences[VaultKeys.ANSWER_HASH] = hash
+            preferences[VaultKeys.RECOVERY_FAILS] = 0
+            preferences[VaultKeys.RECOVERY_BLOCK] = 0L
+        }
+    }
+
+    suspend fun hasSecurityQuestion(): Boolean = securityQuestion.first() != null
+
+    suspend fun checkAnswer(answer: String): Boolean {
+        val salt = preferences.first()[VaultKeys.ANSWER_SALT] ?: return false
+        val hash = preferences.first()[VaultKeys.ANSWER_HASH] ?: return false
+        val normalised = VaultRecovery.normalize(answer)
+        if (normalised.isEmpty()) return false
+        return withContext(Dispatchers.Default) {
+            VaultLock.matches(normalised, salt, hash)
+        }
+    }
+
+    suspend fun recoveryStatus(): RecoveryStatus {
+        val stored = preferences.first()
+        return RecoveryStatus(
+            failures = stored[VaultKeys.RECOVERY_FAILS] ?: 0,
+            blockUntilMs = stored[VaultKeys.RECOVERY_BLOCK] ?: 0L,
+        )
+    }
+
+    suspend fun recordRecoveryFailure(): RecoveryStatus {
+        val stored = preferences.first()
+        val failures = (stored[VaultKeys.RECOVERY_FAILS] ?: 0) + 1
+        val blockUntil = System.currentTimeMillis() + VaultRecovery.cooldownMsFor(failures)
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.RECOVERY_FAILS] = failures
+            preferences[VaultKeys.RECOVERY_BLOCK] = blockUntil
+        }
+        return RecoveryStatus(failures = failures, blockUntilMs = blockUntil)
+    }
+
+    suspend fun clearRecoveryFailures() {
+        dataStore.edit { preferences ->
+            preferences[VaultKeys.RECOVERY_FAILS] = 0
+            preferences[VaultKeys.RECOVERY_BLOCK] = 0L
         }
     }
 
@@ -358,4 +412,10 @@ class VaultRepository @Inject constructor(
 private object VaultKeys {
     val PIN_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_pin_salt")
     val PIN_HASH = androidx.datastore.preferences.core.stringPreferencesKey("vault_pin_hash")
+    val LOCK_MODE = androidx.datastore.preferences.core.stringPreferencesKey("vault_lock_mode")
+    val QUESTION = androidx.datastore.preferences.core.stringPreferencesKey("vault_question")
+    val ANSWER_SALT = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_salt")
+    val ANSWER_HASH = androidx.datastore.preferences.core.stringPreferencesKey("vault_answer_hash")
+    val RECOVERY_FAILS = androidx.datastore.preferences.core.intPreferencesKey("vault_recovery_fails")
+    val RECOVERY_BLOCK = androidx.datastore.preferences.core.longPreferencesKey("vault_recovery_block")
 }

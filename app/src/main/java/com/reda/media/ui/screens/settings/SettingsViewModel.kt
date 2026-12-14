@@ -12,10 +12,14 @@ import com.reda.media.domain.usecases.ResetAppearanceUseCase
 import com.reda.media.domain.usecases.SetAccentUseCase
 import com.reda.media.domain.usecases.SetBackgroundUseCase
 import com.reda.media.domain.usecases.SetPaletteUseCase
+import com.reda.media.data.vault.VaultRecovery
+import com.reda.media.ui.screens.vault.LockMode
+import com.reda.media.data.vault.VaultRepository
 import com.reda.media.domain.usecases.SetThemeModeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,7 +36,35 @@ class SettingsViewModel @Inject constructor(
     private val setAccent: SetAccentUseCase,
     private val setBackground: SetBackgroundUseCase,
     private val resetAppearance: ResetAppearanceUseCase,
+    private val vaultRepository: VaultRepository,
 ) : ViewModel() {
+
+    val securityQuestion: StateFlow<String?> = vaultRepository.securityQuestion
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
+    val lockMode: StateFlow<LockMode> = vaultRepository.lockMode
+        .map { stored -> if (stored == "PIN") LockMode.PIN else LockMode.PATTERN }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = LockMode.PATTERN,
+        )
+
+    /** Checks the current lock before the question can be changed. */
+    fun verifyLock(secret: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(vaultRepository.checkPin(secret)) }
+    }
+
+    fun saveSecurityQuestion(questionId: String, answer: String): Boolean {
+        if (!VaultRecovery.isValidQuestion(questionId)) return false
+        if (VaultRecovery.normalize(answer).isEmpty()) return false
+        viewModelScope.launch { vaultRepository.setSecurityQuestion(questionId, answer) }
+        return true
+    }
 
     val appearance: StateFlow<AppAppearance> = observeAppearance()
         .stateIn(

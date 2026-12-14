@@ -1,0 +1,8 @@
+com.reda.media.app-pngs-0 /downloads/proj/Media/app/build/generated/res/pngs/debug
+com.reda.media.app-updated_navigation_xml-1 /downloads/proj/Media/app/build/generated/updated_navigation_xml/debug
+com.reda.media.app-packageDebugResources-2 /downloads/proj/Media/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.reda.media.app-packageDebugResources-3 /downloads/proj/Media/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.reda.media.app-debug-4 /downloads/proj/Media/app/build/intermediates/merged_res/debug/mergeDebugResources
+com.reda.media.app-debug-5 /downloads/proj/Media/app/src/debug/res
+com.reda.media.app-main-6 /downloads/proj/Media/app/src/main/res
+gradleHome-0 /home/sandbox/.gradle

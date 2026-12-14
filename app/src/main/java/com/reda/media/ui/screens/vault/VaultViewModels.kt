@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.reda.media.data.vault.VaultDataSource
+import com.reda.media.data.vault.VaultPlaybackController
 import com.reda.media.data.vault.VaultItem
 import com.reda.media.data.vault.VaultRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,11 +31,22 @@ class VaultPhotoViewModel @Inject constructor(
 class VaultPlayerViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     repository: VaultRepository,
-    val dataSourceFactory: VaultDataSource.Factory,
+    private val controller: VaultPlaybackController,
 ) : ViewModel() {
 
     val id: String = savedStateHandle.get<String>(ARG_ID).orEmpty()
     val item: VaultItem? = repository.itemById(id)
+    val state = controller.state
+
+    fun start() {
+        item?.let { controller.play(it) }
+    }
+
+    fun player() = controller.exoPlayer()
+
+    fun minimize() = controller.setMinimized(true)
+
+    fun close() = controller.close()
 
     companion object {
         const val ARG_ID = "id"

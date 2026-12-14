@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.view.WindowManager
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,21 +18,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
@@ -44,7 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,13 +65,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reda.media.R
 import com.reda.media.data.vault.VaultItem
@@ -77,7 +77,7 @@ import com.reda.media.data.vault.VaultKind
 import com.reda.media.data.vault.VaultState
 
 /**
- * The vault: a PIN gate, then the files that live inside it. Adding files copies and
+ * The vault: a lock gate, then the files that live inside it. Adding files copies and
  * encrypts them, verifies the copy, and only then asks Android to remove the original.
  */
 @Composable
@@ -89,16 +89,29 @@ fun VaultScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val activity = context as? ComponentActivity
     val lockState by viewModel.lockState.collectAsStateWithLifecycle()
     val items by viewModel.items.collectAsStateWithLifecycle()
     val pinError by viewModel.pinError.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     val pendingConsent by viewModel.pendingConsent.collectAsStateWithLifecycle()
+    val lockMode by viewModel.lockMode.collectAsStateWithLifecycle()
+    val playback by viewModel.playback.collectAsStateWithLifecycle()
+    val needsSecuritySetup by viewModel.needsSecuritySetup.collectAsStateWithLifecycle()
+    val recoveryStep by viewModel.recoveryStep.collectAsStateWithLifecycle()
+    val recoveryError by viewModel.recoveryError.collectAsStateWithLifecycle()
+    val recoveryBlockUntil by viewModel.recoveryBlockUntil.collectAsStateWithLifecycle()
+    val securityQuestion by viewModel.securityQuestion.collectAsStateWithLifecycle()
 
     var actionItem by remember { mutableStateOf<VaultItem?>(null) }
     var restoreTarget by remember { mutableStateOf<VaultItem?>(null) }
     var showPinSettings by remember { mutableStateOf(false) }
     var restoreResult by remember { mutableStateOf<Boolean?>(null) }
+
+    // True while the phone is showing a system file picker or delete confirmation. Those
+    // cover this screen, which is not the same as the user leaving the app.
+    var systemFlow by remember { mutableStateOf(false) }
+    var coveredAt by remember { mutableStateOf(0L) }
 
     // Nothing from the vault should appear in the recents preview or a screenshot.
     DisposableEffect(Unit) {
@@ -107,17 +120,42 @@ fun VaultScreen(
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.lock() }
+    // Lock when the whole app goes to the background. The screen's own lifecycle goes to
+    // STOPPED whenever another screen covers it, so it cannot be used here.
+    DisposableEffect(activity) {
+        if (activity == null) {
+            onDispose { }
+        } else {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) {
+                    if (systemFlow) {
+                        coveredAt = System.currentTimeMillis()
+                    } else {
+                        viewModel.lock()
+                    }
+                }
+            }
+            activity.lifecycle.addObserver(observer)
+            onDispose { activity.lifecycle.removeObserver(observer) }
+        }
+    }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
+        systemFlow = false
+        val away = coveredAt > 0L && System.currentTimeMillis() - coveredAt > 60_000L
+        coveredAt = 0L
         if (uris.isNotEmpty()) viewModel.import(uris)
+        if (away) viewModel.lock()
     }
 
     val consentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
-    ) { result -> viewModel.resolveConsent(result.resultCode == Activity.RESULT_OK) }
+    ) { result ->
+        systemFlow = false
+        viewModel.resolveConsent(result.resultCode == Activity.RESULT_OK)
+    }
 
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("*/*"),
@@ -144,6 +182,7 @@ fun VaultScreen(
                     // The picker returned a document the media store cannot delete for us.
                     viewModel.deleteOriginalsDirectly()
                 } else {
+                    systemFlow = true
                     consentLauncher.launch(
                         IntentSenderRequest.Builder(request.intentSender).build(),
                     )
@@ -160,29 +199,44 @@ fun VaultScreen(
                 modifier = Modifier.align(Alignment.Center),
             )
 
-            VaultLockState.NEEDS_PIN -> PinSetup(
+            VaultLockState.NEEDS_PIN -> LockSetup(
+                mode = lockMode,
                 error = pinError,
-                onCreate = { pin, confirmation -> viewModel.createPin(pin, confirmation) },
+                onModeChange = { viewModel.chooseLockMode(it) },
+                onCreate = { secret, confirmation, mode ->
+                    viewModel.createPin(secret, confirmation, mode)
+                },
             )
 
-            VaultLockState.LOCKED -> PinEntry(
+            VaultLockState.LOCKED -> LockEntry(
+                mode = lockMode,
                 error = pinError,
-                onUnlock = { pin -> viewModel.unlock(pin) },
+                canRecover = securityQuestion != null,
+                onUnlock = { secret -> viewModel.unlock(secret) },
+                onForgot = { viewModel.startRecovery() },
             )
 
             VaultLockState.UNLOCKED -> Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.vault_items_count, items.size),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.vault_items_count, items.size),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (importing) {
+                            Text(
+                                text = stringResource(R.string.vault_importing),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                     IconButton(onClick = { showPinSettings = true }) {
                         Icon(
                             imageVector = Icons.Filled.Settings,
@@ -196,7 +250,7 @@ fun VaultScreen(
                 }
 
                 if (items.isEmpty()) {
-                    EmptyVault()
+                    EmptyVault(onAdd = { launchPicker(picker, onCover = { systemFlow = true }) })
                 } else {
                     VaultGrid(
                         items = items,
@@ -215,7 +269,7 @@ fun VaultScreen(
 
         if (lockState == VaultLockState.UNLOCKED) {
             FloatingActionButton(
-                onClick = { picker.launch(arrayOf("image/*", "video/*", "audio/*")) },
+                onClick = { launchPicker(picker, onCover = { systemFlow = true }) },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(20.dp),
@@ -225,6 +279,56 @@ fun VaultScreen(
                     contentDescription = stringResource(R.string.vault_add),
                 )
             }
+        }
+
+        // The security question appears once, straight after the first lock is created.
+        if (lockState == VaultLockState.UNLOCKED && needsSecuritySetup) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                SecurityQuestionScreen(
+                    initialQuestion = securityQuestion,
+                    onSave = { question, answer -> viewModel.saveSecurityQuestion(question, answer) },
+                    onSkip = { viewModel.skipSecuritySetup() },
+                    onDone = { viewModel.finishSecuritySetup() },
+                )
+            }
+        }
+
+        if (lockState == VaultLockState.LOCKED && recoveryStep == VaultViewModel.RecoveryStep.ANSWER) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                RecoveryAnswerScreen(
+                    questionId = securityQuestion,
+                    error = recoveryError,
+                    blockUntilMs = recoveryBlockUntil,
+                    onSubmit = { answer -> viewModel.submitAnswer(answer) },
+                    onCancel = { viewModel.cancelRecovery() },
+                )
+            }
+        }
+
+        if (lockState == VaultLockState.LOCKED && recoveryStep == VaultViewModel.RecoveryStep.RESET) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                LockSetup(
+                    mode = lockMode,
+                    error = pinError,
+                    onModeChange = { viewModel.chooseLockMode(it) },
+                    onCreate = { secret, confirmation, mode ->
+                        viewModel.finishReset(secret, confirmation, mode)
+                    },
+                )
+            }
+        }
+
+        if (lockState == VaultLockState.UNLOCKED && playback.active && playback.minimized) {
+            MiniPlayer(
+                title = playback.title,
+                isPlaying = playback.isPlaying,
+                onToggle = { viewModel.togglePlayback() },
+                onExpand = { playback.itemId?.let(onOpenPlayer) },
+                onClose = { viewModel.closePlayback() },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 16.dp, vertical = 88.dp),
+            )
         }
     }
 
@@ -254,9 +358,10 @@ fun VaultScreen(
     }
 
     if (showPinSettings) {
-        ChangePinDialog(
-            onChange = { current, newPin, confirmation, done ->
-                viewModel.changePin(current, newPin, confirmation, done)
+        ChangeLockDialog(
+            currentMode = lockMode,
+            onChange = { current, newSecret, confirmation, mode, done ->
+                viewModel.changePin(current, newSecret, confirmation, mode, done)
             },
             onDismiss = { showPinSettings = false },
         )
@@ -282,8 +387,61 @@ fun VaultScreen(
     }
 }
 
+private fun launchPicker(
+    launcher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
+    onCover: () -> Unit,
+) {
+    onCover()
+    launcher.launch(arrayOf("image/*", "video/*", "audio/*"))
+}
+
 @Composable
-private fun EmptyVault() {
+private fun MiniPlayer(
+    title: String,
+    isPlaying: Boolean,
+    onToggle: () -> Unit,
+    onExpand: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        onClick = onExpand,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onToggle) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(
+                        if (isPlaying) R.string.player_pause else R.string.cd_play,
+                    ),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.close),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyVault(onAdd: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -291,17 +449,25 @@ private fun EmptyVault() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = Icons.Filled.Lock,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(40.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(84.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(36.dp),
+            )
+        }
         Text(
             text = stringResource(R.string.empty_vault_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 10.dp),
+            modifier = Modifier.padding(top = 14.dp),
         )
         Text(
             text = stringResource(R.string.empty_vault_message),
@@ -310,6 +476,20 @@ private fun EmptyVault() {
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 6.dp),
         )
+        Button(
+            onClick = onAdd,
+            modifier = Modifier.padding(top = 18.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.vault_add),
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
     }
 }
 
@@ -321,11 +501,11 @@ private fun VaultGrid(
     onLongPress: (VaultItem) -> Unit,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 110.dp),
+        columns = GridCells.Fixed(3),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 110.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(count = items.size, key = { index -> items[index].id }) { index ->
             VaultCell(
@@ -355,8 +535,8 @@ private fun VaultCell(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(120.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .combinedClickable(
                 onClick = { onOpen(item) },
@@ -382,8 +562,30 @@ private fun VaultCell(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(30.dp),
+                    .size(28.dp),
             )
+        }
+
+        if (item.kind != VaultKind.PHOTO) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
+            ) {
+                Icon(
+                    imageVector = if (item.kind == VaultKind.VIDEO) {
+                        Icons.Filled.VideoLibrary
+                    } else {
+                        Icons.Filled.MusicNote
+                    },
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
         }
 
         if (item.state != VaultState.DONE) {
@@ -417,151 +619,3 @@ private fun stateLabel(state: VaultState): String = stringResource(
         VaultState.FAILED -> R.string.vault_state_failed
     },
 )
-
-@Composable
-private fun PinSetup(error: Boolean, onCreate: (String, String) -> Boolean) {
-    var pin by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
-    PinCard(
-        title = stringResource(R.string.vault_pin_create_title),
-        body = stringResource(R.string.vault_pin_warning),
-        error = error,
-    ) {
-        PinField(value = pin, label = stringResource(R.string.vault_pin), onChange = { pin = it })
-        PinField(
-            value = confirmation,
-            label = stringResource(R.string.vault_pin_confirm),
-            onChange = { confirmation = it },
-        )
-        Button(
-            onClick = { onCreate(pin, confirmation) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(text = stringResource(R.string.vault_pin_save))
-        }
-    }
-}
-
-@Composable
-private fun PinEntry(error: Boolean, onUnlock: (String) -> Unit) {
-    var pin by remember { mutableStateOf("") }
-    PinCard(
-        title = stringResource(R.string.vault_pin_enter_title),
-        body = stringResource(R.string.vault_pin_warning),
-        error = error,
-    ) {
-        PinField(value = pin, label = stringResource(R.string.vault_pin), onChange = { pin = it })
-        Button(onClick = { onUnlock(pin) }, modifier = Modifier.fillMaxWidth()) {
-            Text(text = stringResource(R.string.vault_pin_unlock))
-        }
-    }
-}
-
-@Composable
-private fun PinCard(
-    title: String,
-    body: String,
-    error: Boolean,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = MaterialTheme.shapes.large,
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Lock,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp),
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                content()
-                if (error) {
-                    Text(
-                        text = stringResource(R.string.vault_pin_error),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PinField(value: String, label: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { input -> if (input.length <= 6) onChange(input.filter { it.isDigit() }) },
-        label = { Text(text = label) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun ChangePinDialog(
-    onChange: (String, String, String, (Boolean) -> Unit) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var current by remember { mutableStateOf("") }
-    var newPin by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.vault_pin_change)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PinField(current, stringResource(R.string.vault_pin_current)) { current = it }
-                PinField(newPin, stringResource(R.string.vault_pin_new)) { newPin = it }
-                PinField(confirmation, stringResource(R.string.vault_pin_confirm)) {
-                    confirmation = it
-                }
-                if (error) {
-                    Text(
-                        text = stringResource(R.string.vault_pin_error),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onChange(current, newPin, confirmation) { ok ->
-                        if (ok) onDismiss() else error = true
-                    }
-                },
-            ) { Text(text = stringResource(R.string.vault_pin_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.delete_cancel)) }
-        },
-    )
-}

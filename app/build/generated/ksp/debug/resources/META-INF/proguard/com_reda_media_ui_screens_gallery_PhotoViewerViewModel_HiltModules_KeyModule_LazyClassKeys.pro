@@ -1,0 +1,1 @@
+-keep,allowobfuscation,allowshrinking class com.reda.media.ui.screens.gallery.PhotoViewerViewModel
