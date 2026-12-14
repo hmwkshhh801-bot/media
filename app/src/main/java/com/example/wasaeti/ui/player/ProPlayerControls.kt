@@ -501,7 +501,13 @@ private fun CircleIcon(icon: ImageVector, description: String, onClick: () -> Un
 
 @Composable
 private fun StepButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
+    IconButton(
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
+    ) {
         Icon(
             imageVector = icon,
             contentDescription = description,
@@ -518,7 +524,14 @@ private fun SkipButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick, enabled = enabled) {
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
+    IconButton(
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
+        enabled = enabled,
+    ) {
         Icon(
             imageVector = icon,
             contentDescription = description,
@@ -800,10 +813,14 @@ fun MenuRow(
     onClick: () -> Unit,
     selected: Boolean = false,
 ) {
+    val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable {
+                haptics.tick()
+                onClick()
+            }
             .padding(vertical = 10.dp, horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

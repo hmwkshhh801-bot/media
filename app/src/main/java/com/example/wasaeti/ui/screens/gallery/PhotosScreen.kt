@@ -274,6 +274,7 @@ private fun PhotoActionBar(
     actions: List<PhotoAction>,
     onClear: () -> Unit,
 ) {
+    val barHaptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         tonalElevation = 3.dp,
@@ -293,7 +294,12 @@ private fun PhotoActionBar(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
-                androidx.compose.material3.IconButton(onClick = onClear) {
+                androidx.compose.material3.IconButton(
+                    onClick = {
+                        barHaptics.tick()
+                        onClear()
+                    },
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.photos_clear_selection),
@@ -311,7 +317,12 @@ private fun PhotoActionBar(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .clip(RoundedCornerShape(14.dp))
-                            .combinedClickable(onClick = action.onClick)
+                            .combinedClickable(
+                                onClick = {
+                                    barHaptics.tick()
+                                    action.onClick()
+                                },
+                            )
                             .padding(horizontal = 18.dp, vertical = 8.dp),
                     ) {
                         Icon(
