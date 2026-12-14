@@ -108,14 +108,6 @@ fun VideoPlayerSurface(
     DisposableEffect(Unit) {
         onDispose { previewLoader?.release() }
     }
-
-    // Brightness belongs to the screen while the player is open and to the phone after it:
-    // the window value is set here and put back to the system default on the way out.
-    var brightness by remember { mutableFloatStateOf(readBrightnessValue(context)) }
-    var volume by remember { mutableFloatStateOf(readVolumeValue(context)) }
-    DisposableEffect(Unit) {
-        onDispose { restoreBrightness(context) }
-    }
     var error by remember { mutableStateOf(false) }
     var aspect by remember { mutableStateOf(PlayerAspect.FIT_H) }
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
@@ -126,7 +118,11 @@ fun VideoPlayerSurface(
     var sleepMinutes by remember { mutableStateOf<Int?>(null) }
     var sleepLeft by remember { mutableIntStateOf(0) }
     var brightness by remember { mutableFloatStateOf(readBrightnessValue(context)) }
-    var volume by remember { mutableFloatStateOf(1f) }
+    var volume by remember { mutableFloatStateOf(readVolumeValue(context)) }
+    // Brightness belongs to the screen while the player is open and to the phone after it.
+    DisposableEffect(Unit) {
+        onDispose { restoreBrightness(context) }
+    }
     var showAspect by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
     var showEnhancer by remember { mutableStateOf(false) }
