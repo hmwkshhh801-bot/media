@@ -465,8 +465,28 @@ private fun VideoList(
 ) {
     val videos = viewModel.videos.collectAsLazyPagingItems()
     val mediaChanges by viewModel.mediaChanges.collectAsStateWithLifecycle()
+    // The first value is just the counter's starting point. Refreshing on it threw away the
+    // page that was already loading and started the whole scan again, which is what made the
+    // page look stuck when it was opened.
+    var seenMediaChange by remember { mutableStateOf(mediaChanges) }
     LaunchedEffect(mediaChanges) {
-        if (mediaChanges > 0L) videos.refresh()
+        if (mediaChanges != seenMediaChange) {
+            seenMediaChange = mediaChanges
+            videos.refresh()
+        }
+    }
+
+    if (videos.itemCount == 0 && videos.loadState.refresh is androidx.paging.LoadState.Loading) {
+        // Something on screen while the first scan runs, instead of an empty page.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.CircularProgressIndicator()
+        }
+        return
     }
 
     if (videos.itemCount == 0 && videos.loadState.refresh is androidx.paging.LoadState.NotLoading) {

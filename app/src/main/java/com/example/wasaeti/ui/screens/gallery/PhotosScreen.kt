@@ -373,13 +373,29 @@ private fun PhotoGrid(
 ) {
     val photos = viewModel.photos.collectAsLazyPagingItems()
     val mediaChanges by viewModel.mediaChanges.collectAsStateWithLifecycle()
+    // Only a real change refreshes. Refreshing on the counter's first value restarted the
+    // scan that was already running, so the page sat empty for the whole second scan.
+    var seenMediaChange by remember { mutableStateOf(mediaChanges) }
     LaunchedEffect(mediaChanges) {
-        if (mediaChanges > 0L) {
+        if (mediaChanges != seenMediaChange) {
+            seenMediaChange = mediaChanges
             photos.refresh()
             viewModel.refreshAlbums()
         }
     }
     val album by viewModel.selectedAlbum.collectAsStateWithLifecycle()
+
+    if (photos.itemCount == 0 && photos.loadState.refresh is LoadState.Loading) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(vertical = 48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.CircularProgressIndicator()
+        }
+        return
+    }
 
     if (photos.itemCount == 0 && photos.loadState.refresh is LoadState.NotLoading) {
         Column(
