@@ -381,7 +381,7 @@ fun VideoPlayerScreen(
         }
     }
 
-    LaunchedEffect(fullscreen) { applySystemBars(context, view, fullscreen) }
+    LaunchedEffect(fullscreen) { applySystemBars(context, view, !fullscreen) }
 
     // Upright, the design keeps the picture in a 16:9 box at the top and puts the tools
     // under it; sideways, the picture keeps the whole screen.
