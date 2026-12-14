@@ -3,9 +3,26 @@ package com.example.wasaeti.ui.screens.vault
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -71,6 +88,21 @@ fun VaultPhotoScreen(
     val startIndex = remember(ids) { ids.indexOf(viewModel.id).coerceAtLeast(0) }
     val pagerState = rememberPagerState(initialPage = startIndex) { ids.size }
 
+    // A tap on the photo shows its actions; a second tap puts them away. Swiping between
+    // photos keeps working either way.
+    var showActions by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var restoreTarget by remember { mutableStateOf<String?>(null) }
+    val currentId = ids.getOrNull(pagerState.currentPage) ?: viewModel.id
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("*/*"),
+    ) { target ->
+        val id = restoreTarget
+        restoreTarget = null
+        if (target != null && id != null) viewModel.restore(id, target) { }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -86,6 +118,65 @@ fun VaultPhotoScreen(
                 id = pageId,
                 maxDimensionPx = maxDimensionPx,
                 loadBytes = { id -> viewModel.photoBytes(id) },
+                onTap = { showActions = !showActions },
+            )
+        }
+
+        if (showActions) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = androidx.compose.foundation.layout.WindowInsets
+                            .navigationBars
+                            .asPaddingValues()
+                            .calculateBottomPadding() + 20.dp,
+                    )
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                VaultViewerAction(
+                    icon = Icons.Filled.LockOpen,
+                    label = stringResource(R.string.vault_restore),
+                    onClick = {
+                        showActions = false
+                        restoreTarget = currentId
+                        restoreLauncher.launch("vault-$currentId")
+                    },
+                )
+                VaultViewerAction(
+                    icon = Icons.Filled.Delete,
+                    label = stringResource(R.string.vault_delete),
+                    onClick = {
+                        showActions = false
+                        confirmDelete = true
+                    },
+                )
+            }
+        }
+
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text(text = stringResource(R.string.vault_delete_title)) },
+                text = { Text(text = stringResource(R.string.vault_delete_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = false
+                        viewModel.delete(currentId) { onBack() }
+                    }) { Text(text = stringResource(R.string.vault_delete)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDelete = false }) {
+                        Text(text = stringResource(R.string.close))
+                    }
+                },
             )
         }
 
@@ -120,6 +211,7 @@ private fun VaultPhotoPage(
     id: String,
     maxDimensionPx: Int,
     loadBytes: suspend (String) -> ByteArray?,
+    onTap: () -> Unit = {},
 ) {
     var bitmap by remember(id) { mutableStateOf<Bitmap?>(null) }
     var failed by remember(id) { mutableStateOf(false) }
@@ -142,6 +234,9 @@ private fun VaultPhotoPage(
             .fillMaxSize()
             // A zoomed photo must stay inside its own page.
             .clipToBounds()
+            .pointerInput(id) {
+                detectTapGestures { onTap() }
+            }
             .pointerInput(id) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     scale = (scale * zoom).coerceIn(1f, 5f)
@@ -192,4 +287,29 @@ private fun decodeScaled(bytes: ByteArray, maxDimensionPx: Int): Bitmap? {
     while (largest / sample > maxDimensionPx * 2 && sample < 16) sample *= 2
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+}
+
+/** One action in the vault viewer's bar, with a full 48dp touch target. */
+@Composable
+private fun VaultViewerAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = Color.White)
+    }
 }

@@ -3,6 +3,7 @@ package com.example.wasaeti.ui.screens.vault
 import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.wasaeti.data.vault.VaultDataSource
 import com.example.wasaeti.data.vault.VaultPlaybackController
 import com.example.wasaeti.data.vault.VaultItem
@@ -11,6 +12,7 @@ import com.example.wasaeti.data.vault.VaultState
 import com.example.wasaeti.data.vault.VaultRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /** The photo viewer for one vault item. */
 @HiltViewModel
@@ -27,6 +29,19 @@ class VaultPhotoViewModel @Inject constructor(
         .map { it.id }
 
     suspend fun photoBytes(id: String): ByteArray? = repository.photoBytes(id)
+
+    /** Puts a file back on the phone, decrypted, wherever he chooses. */
+    fun restore(id: String, target: android.net.Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(repository.restore(id, target)) }
+    }
+
+    /** Deletes a file from the vault for good, after the confirmation. */
+    fun delete(id: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            repository.deleteFromVault(id)
+            onDone()
+        }
+    }
 
     companion object {
         const val ARG_ID = "id"
