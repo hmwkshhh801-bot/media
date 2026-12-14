@@ -920,6 +920,8 @@ object PlayerMenuIcons {
     val sleep: ImageVector = Icons.Filled.Bedtime
     val enhancer: ImageVector = Icons.Filled.AutoAwesome
     val pip: ImageVector = Icons.Filled.PictureInPictureAlt
+    val repeat: ImageVector = Icons.Filled.Repeat
+    val screenshot: ImageVector = Icons.Filled.PhotoCamera
     val fullscreen: ImageVector = Icons.Filled.Fullscreen
     val menu: ImageVector = Icons.Filled.MoreVert
     val spacerHeight = 10.dp
