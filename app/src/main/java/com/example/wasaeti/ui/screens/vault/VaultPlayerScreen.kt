@@ -2,8 +2,13 @@ package com.example.wasaeti.ui.screens.vault
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import com.example.wasaeti.ui.components.rememberGuardedBack
 import androidx.compose.runtime.DisposableEffect
@@ -16,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
+import com.example.wasaeti.R
 import com.example.wasaeti.ui.player.VideoPlayerSurface
 
 /**
@@ -69,5 +75,17 @@ fun VaultPlayerScreen(
             },
             modifier = Modifier.fillMaxSize(),
         )
+
+        // A working copy that could not be made is said out loud. A black screen with no
+        // message is how "it does not work" turns into a bug report with nothing in it.
+        if (state.failed) {
+            Text(
+                text = stringResource(R.string.player_error),
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp),
+            )
+        }
     }
 }
