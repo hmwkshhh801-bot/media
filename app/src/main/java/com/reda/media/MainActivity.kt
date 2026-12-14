@@ -41,6 +41,12 @@ class MainActivity : ComponentActivity() {
     /** Set when the floating window sends the person back to the full player. */
     private var pendingPlayerId by mutableStateOf(0L)
 
+    override fun onResume() {
+        super.onResume()
+        // Back in the app: the small floating window has no place on top of it.
+        com.reda.media.playback.FloatingPlayer.hide(this)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

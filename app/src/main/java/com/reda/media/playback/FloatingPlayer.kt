@@ -58,6 +58,9 @@ object FloatingPlayer {
 
         val root = FrameLayout(app)
         root.setBackgroundColor(Color.BLACK)
+        // Nothing is drawn until the player really has the video, so the window can never
+        // appear as an empty black box over the app.
+        root.visibility = View.INVISIBLE
 
         val view = PlayerView(app).apply {
             useController = false
@@ -237,6 +240,16 @@ object FloatingPlayer {
                 controller = built
                 view.player = built
                 built?.addListener(object : androidx.media3.common.Player.Listener {
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == androidx.media3.common.Player.STATE_READY) {
+                            root.visibility = View.VISIBLE
+                        }
+                    }
+
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        hide(app)
+                    }
+
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         playButton.setImageResource(
                             if (isPlaying) {
