@@ -313,4 +313,14 @@
     <string name="photos_today">Today</string>
     <string name="photos_yesterday">Yesterday</string>
     <string name="empty_favorites_title">No favourites yet</string>
+    <string name="videos_filter_all">All</string>
+    <string name="videos_filter_recent">Recent</string>
+    <string name="videos_filter_folders">Folders</string>
+    <string name="videos_continue">Continue watching</string>
+    <string name="videos_all_videos">All videos</string>
+    <string name="videos_folder_all">All folders</string>
+    <string name="videos_menu_play">Play</string>
+    <string name="videos_menu_favourite_add">Add to favourites</string>
+    <string name="videos_menu_favourite_remove">Remove from favourites</string>
+    <string name="videos_resume_at">Resume at %1$s</string>
 </resources>

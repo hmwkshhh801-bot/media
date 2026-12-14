@@ -6,6 +6,12 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +35,11 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +63,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.wasaeti.R
 import com.example.wasaeti.data.media.MediaPermissions
 import com.example.wasaeti.domain.models.MediaPermissionStatus
+import com.example.wasaeti.domain.models.Album
 import com.example.wasaeti.domain.models.VideoItem
 import com.example.wasaeti.domain.models.HomeSummary
 import com.example.wasaeti.domain.models.VideoSort
@@ -91,6 +103,14 @@ fun VideosScreen(
 
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val selectedFolder by viewModel.selectedFolder.collectAsStateWithLifecycle()
+    val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
+
+    LaunchedEffect(status) {
+        if (status.canRead) viewModel.refreshFolders()
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         CountsStrip(summary = summary)
@@ -116,6 +136,28 @@ fun VideosScreen(
             )
         }
 
+        VideosFilterRow(selected = filter, onSelect = viewModel::selectFilter)
+
+        if (filter == VideoFilter.FOLDERS) {
+            FolderRow(
+                folders = folders,
+                selected = selectedFolder,
+                onSelect = viewModel::selectFolder,
+            )
+        }
+
+        CountsStrip(summary = summary)
+
+        if (filter == VideoFilter.ALL) {
+            continueWatching?.let { card ->
+                ContinueWatchingCard(
+                    video = card.video,
+                    positionMs = card.positionMs,
+                    onPlay = { onOpenVideo(card.video.id) },
+                )
+            }
+        }
+
         SortRow(
             options = VideoSort.entries,
             selected = sortOrder,
@@ -132,9 +174,10 @@ fun VideosScreen(
             onSelect = viewModel::setSort,
         )
 
-        VideoGrid(
+        VideoList(
             viewModel = viewModel,
             favourites = favourites,
+            filter = filter,
             onOpenVideo = onOpenVideo,
         )
     }
@@ -236,10 +279,188 @@ private fun <T> SortRow(
     }
 }
 
+/** The three chips the design puts above the videos: الكل, حديثة, المجلدات. */
 @Composable
-private fun VideoGrid(
+private fun VideosFilterRow(selected: VideoFilter, onSelect: (VideoFilter) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        VideosChip(R.string.videos_filter_all, selected == VideoFilter.ALL) {
+            onSelect(VideoFilter.ALL)
+        }
+        VideosChip(R.string.videos_filter_recent, selected == VideoFilter.RECENT) {
+            onSelect(VideoFilter.RECENT)
+        }
+        VideosChip(R.string.videos_filter_folders, selected == VideoFilter.FOLDERS) {
+            onSelect(VideoFilter.FOLDERS)
+        }
+    }
+}
+
+@Composable
+private fun VideosChip(label: Int, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+/** One chip per folder, plus كل المجلدات, shown only while the المجلدات chip is on. */
+@Composable
+private fun FolderRow(
+    folders: List<Album>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            VideosChip(R.string.videos_folder_all, selected == null) { onSelect(null) }
+        }
+        items(count = folders.size, key = { index -> folders[index].bucketId }) { index ->
+            val folder = folders[index]
+            VideosChipLabel(
+                label = folder.name,
+                selected = selected == folder.bucketId,
+                onClick = { onSelect(folder.bucketId) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun VideosChipLabel(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+/** The one big card the design puts first: the video the user stopped in the middle of. */
+@Composable
+private fun ContinueWatchingCard(
+    video: VideoItem,
+    positionMs: Long,
+    onPlay: () -> Unit,
+) {
+    val fraction = if (video.durationMs > 0L) {
+        (positionMs.toFloat() / video.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(
+            text = stringResource(R.string.videos_continue),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(onClick = onPlay),
+        ) {
+            ThumbnailImage(
+                uri = video.uri,
+                contentDescription = video.name,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f)),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(60.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onPlay),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(R.string.cd_play),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+            Text(
+                text = "${video.name} · ${formatDuration(positionMs)} / " +
+                    formatDuration(video.durationMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp),
+            )
+            LinearProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(3.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+        }
+    }
+}
+
+/** The list itself: a 120x68 thumbnail, the name, "المدة · الحجم" and a three-dot menu. */
+@Composable
+private fun VideoList(
     viewModel: VideosViewModel,
     favourites: Set<Long>,
+    filter: VideoFilter,
     onOpenVideo: (Long) -> Unit,
 ) {
     val videos = viewModel.videos.collectAsLazyPagingItems()
@@ -253,76 +474,63 @@ private fun VideoGrid(
         return
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        items(
-            count = videos.itemCount,
-            key = { index -> videos.peek(index)?.id ?: index.toLong() },
-        ) { index ->
-            val video = videos[index]
-            if (video != null) {
-                VideoCell(
-                    video = video,
-                    isFavourite = favourites.contains(video.id),
-                    onClick = { onOpenVideo(video.id) },
-                )
+    Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(R.string.videos_all_videos),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(
+                count = videos.itemCount,
+                key = { index -> videos.peek(index)?.id ?: index.toLong() },
+            ) { index ->
+                val video = videos[index]
+                if (video != null) {
+                    VideoRow(
+                        video = video,
+                        isFavourite = favourites.contains(video.id),
+                        onOpen = { onOpenVideo(video.id) },
+                        onToggleFavourite = { viewModel.toggleFavourite(video.id) },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun VideoCell(
+private fun VideoRow(
     video: VideoItem,
     isFavourite: Boolean,
-    onClick: () -> Unit,
+    onOpen: () -> Unit,
+    onToggleFavourite: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = Modifier
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onClick)
-            .padding(bottom = 8.dp),
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onOpen)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 10f),
+                .width(120.dp)
+                .height(68.dp)
+                .clip(RoundedCornerShape(8.dp)),
         ) {
             ThumbnailImage(
                 uri = video.uri,
                 contentDescription = video.name,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    text = formatDuration(video.durationMs),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-            Icon(
-                imageVector = Icons.Filled.PlayArrow,
-                contentDescription = stringResource(R.string.cd_play),
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(32.dp),
+                modifier = Modifier.fillMaxSize(),
             )
             if (isFavourite) {
                 Icon(
@@ -331,25 +539,67 @@ private fun VideoCell(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .size(18.dp),
+                        .padding(4.dp)
+                        .size(14.dp),
                 )
             }
         }
-        Text(
-            text = video.name,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp),
-        )
-        Text(
-            text = formatSize(video.sizeBytes),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 2.dp),
-        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp),
+        ) {
+            Text(
+                text = video.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${formatDuration(video.durationMs)} · ${formatSize(video.sizeBytes)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Box {
+            IconButton(
+                onClick = { menuOpen = true },
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.videos_menu_play),
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.videos_menu_play)) },
+                    onClick = {
+                        menuOpen = false
+                        onOpen()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(
+                                if (isFavourite) {
+                                    R.string.videos_menu_favourite_remove
+                                } else {
+                                    R.string.videos_menu_favourite_add
+                                },
+                            ),
+                        )
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onToggleFavourite()
+                    },
+                )
+            }
+        }
     }
 }
 

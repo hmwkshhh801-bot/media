@@ -23,7 +23,17 @@ interface MediaRepository {
     /** Re-reads the row counts. Safe to call whenever a screen becomes visible again. */
     suspend fun refreshCounts()
 
-    fun videos(sort: VideoSort): Flow<PagingData<VideoItem>>
+    fun videos(
+        sort: VideoSort,
+        bucketId: String? = null,
+        sinceSeconds: Long? = null,
+    ): Flow<PagingData<VideoItem>>
+
+    /** Video folders, for the المجلدات chip. */
+    suspend fun videoBuckets(): List<Album>
+
+    /** The last video the user played, so the videos tab can offer to continue it. */
+    val lastWatchedVideoId: Flow<Long?>
 
     fun photos(sort: PhotoSort, bucketId: String?): Flow<PagingData<PhotoItem>>
 

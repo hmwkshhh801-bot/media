@@ -28,8 +28,51 @@ class MediaStoreDataSource(private val context: Context) {
 
     private val resolver: ContentResolver get() = context.contentResolver
 
-    fun videoPagingSource(sort: VideoSort): PagingSource<Int, VideoItem> =
-        VideoPagingSource(resolver, sort)
+    fun videoPagingSource(
+        sort: VideoSort,
+        bucketId: String? = null,
+        sinceSeconds: Long? = null,
+    ): PagingSource<Int, VideoItem> = VideoPagingSource(resolver, sort, bucketId, sinceSeconds)
+
+    /** Video folders, with the newest video as the cover. Same one-pass trick as photos. */
+    suspend fun videoBuckets(): List<Album> = withContext(Dispatchers.IO) {
+        val projection = arrayOf(
+            MediaStore.Video.Media.BUCKET_ID,
+            MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
+            MediaStore.Video.Media._ID,
+        )
+        val buckets = LinkedHashMap<String, Album>()
+        runCatching {
+            resolver.query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                null,
+                null,
+                "${MediaStore.Video.Media.DATE_ADDED} DESC",
+            )?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+                val bucketIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_ID)
+                val nameIndex =
+                    cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+                while (cursor.moveToNext()) {
+                    val bucketId = cursor.getString(bucketIndex) ?: continue
+                    val name = cursor.getString(nameIndex) ?: ""
+                    val id = cursor.getLong(idIndex)
+                    val existing = buckets[bucketId]
+                    buckets[bucketId] = Album(
+                        bucketId = bucketId,
+                        name = name,
+                        photoCount = (existing?.photoCount ?: 0) + 1,
+                        coverUri = existing?.coverUri ?: ContentUris.withAppendedId(
+                            MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                            id,
+                        ),
+                    )
+                }
+            }
+        }
+        buckets.values.toList()
+    }
 
     fun photoPagingSource(sort: PhotoSort, bucketId: String?): PagingSource<Int, PhotoItem> =
         PhotoPagingSource(resolver, sort, bucketId)
@@ -257,6 +300,8 @@ class MediaStoreDataSource(private val context: Context) {
     private class VideoPagingSource(
         private val resolver: ContentResolver,
         private val sort: VideoSort,
+        private val bucketId: String? = null,
+        private val sinceSeconds: Long? = null,
     ) : PagingSource<Int, VideoItem>() {
 
         override suspend fun load(params: LoadParams<Int>): LoadResult<Int, VideoItem> =
@@ -265,12 +310,24 @@ class MediaStoreDataSource(private val context: Context) {
                 val limit = params.loadSize
                 try {
                     val items = ArrayList<VideoItem>(limit)
+                    val clauses = ArrayList<String>(2)
+                    val args = ArrayList<String>(2)
+                    bucketId?.let {
+                        clauses.add("${MediaStore.Video.Media.BUCKET_ID} = ?")
+                        args.add(it)
+                    }
+                    sinceSeconds?.let {
+                        clauses.add("${MediaStore.Video.Media.DATE_ADDED} >= ?")
+                        args.add(it.toString())
+                    }
                     resolver.queryPage(
                         collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
                         projection = VIDEO_PROJECTION,
                         sortColumn = sort.column,
                         limit = limit,
                         offset = offset,
+                        selection = clauses.takeIf { it.isNotEmpty() }?.joinToString(" AND "),
+                        selectionArgs = args.takeIf { it.isNotEmpty() }?.toTypedArray(),
                     )?.use { cursor ->
                         val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
                         val nameIndex =

@@ -61,14 +61,18 @@ class MediaRepositoryImpl @Inject constructor(
         counts.value = mediaStore.counts()
     }
 
-    override fun videos(sort: VideoSort): Flow<PagingData<VideoItem>> = Pager(
+    override fun videos(
+        sort: VideoSort,
+        bucketId: String?,
+        sinceSeconds: Long?,
+    ): Flow<PagingData<VideoItem>> = Pager(
         config = PagingConfig(
             pageSize = PAGE_SIZE,
             initialLoadSize = PAGE_SIZE + PAGE_SIZE / 2,
             prefetchDistance = PAGE_SIZE / 2,
             enablePlaceholders = false,
         ),
-        pagingSourceFactory = { mediaStore.videoPagingSource(sort) },
+        pagingSourceFactory = { mediaStore.videoPagingSource(sort, bucketId, sinceSeconds) },
     ).flow
 
     override fun photos(sort: PhotoSort, bucketId: String?): Flow<PagingData<PhotoItem>> = Pager(
@@ -132,7 +136,15 @@ class MediaRepositoryImpl @Inject constructor(
             val current = preferences[SettingsKeys.PLAYBACK_POSITIONS].orEmpty()
             preferences[SettingsKeys.PLAYBACK_POSITIONS] =
                 current.filterNot { it.startsWith(prefix) }.toSet() + "$prefix$positionMs"
+            // Remembered so the videos tab can offer to continue the last thing watched.
+            if (positionMs > 0L) preferences[SettingsKeys.LAST_WATCHED_VIDEO] = videoId
         }
+    }
+
+    override suspend fun videoBuckets(): List<Album> = mediaStore.videoBuckets()
+
+    override val lastWatchedVideoId: Flow<Long?> = preferences.map { preferences ->
+        preferences[SettingsKeys.LAST_WATCHED_VIDEO]
     }
 
     override fun deleteRequest(uris: List<Uri>): PendingIntent? = mediaStore.deleteRequest(uris)

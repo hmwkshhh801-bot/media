@@ -317,4 +317,14 @@
     <string name="photos_today">اليوم</string>
     <string name="photos_yesterday">الأمس</string>
     <string name="empty_favorites_title">لا توجد صور في المفضلة بعد</string>
+    <string name="videos_filter_all">الكل</string>
+    <string name="videos_filter_recent">حديثة</string>
+    <string name="videos_filter_folders">المجلدات</string>
+    <string name="videos_continue">متابعة المشاهدة</string>
+    <string name="videos_all_videos">كل الفيديوهات</string>
+    <string name="videos_folder_all">كل المجلدات</string>
+    <string name="videos_menu_play">تشغيل</string>
+    <string name="videos_menu_favourite_add">إضافة إلى المفضلة</string>
+    <string name="videos_menu_favourite_remove">إزالة من المفضلة</string>
+    <string name="videos_resume_at">استكمال من %1$s</string>
 </resources>

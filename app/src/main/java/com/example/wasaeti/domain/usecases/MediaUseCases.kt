@@ -15,7 +15,11 @@ import kotlinx.coroutines.flow.Flow
 /** One use case per action the screens can take, so no view model touches the repository directly. */
 
 class ObserveVideosUseCase @Inject constructor(private val repository: MediaRepository) {
-    operator fun invoke(sort: VideoSort): Flow<PagingData<VideoItem>> = repository.videos(sort)
+    operator fun invoke(
+        sort: VideoSort,
+        bucketId: String? = null,
+        sinceSeconds: Long? = null,
+    ): Flow<PagingData<VideoItem>> = repository.videos(sort, bucketId, sinceSeconds)
 }
 
 class ObservePhotosUseCase @Inject constructor(private val repository: MediaRepository) {
@@ -25,6 +29,14 @@ class ObservePhotosUseCase @Inject constructor(private val repository: MediaRepo
 
 class ObserveAlbumsUseCase @Inject constructor(private val repository: MediaRepository) {
     suspend operator fun invoke(): List<Album> = repository.albums()
+}
+
+class ObserveVideoFoldersUseCase @Inject constructor(private val repository: MediaRepository) {
+    suspend operator fun invoke(): List<Album> = repository.videoBuckets()
+}
+
+class ObserveLastWatchedVideoUseCase @Inject constructor(private val repository: MediaRepository) {
+    operator fun invoke(): Flow<Long?> = repository.lastWatchedVideoId
 }
 
 class LoadVideoUseCase @Inject constructor(private val repository: MediaRepository) {

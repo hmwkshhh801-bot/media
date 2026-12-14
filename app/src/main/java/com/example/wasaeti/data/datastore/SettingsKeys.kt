@@ -1,5 +1,6 @@
 package com.example.wasaeti.data.datastore
 
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 
@@ -18,4 +19,7 @@ object SettingsKeys {
 
     /** Saved playback positions, one "id:milliseconds" entry per video. */
     val PLAYBACK_POSITIONS = stringSetPreferencesKey("playback_positions")
+
+    /** The video that was played last, for the continue-watching card. */
+    val LAST_WATCHED_VIDEO = longPreferencesKey("last_watched_video")
 }
