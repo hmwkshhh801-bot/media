@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
@@ -36,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -339,6 +341,17 @@ fun ChangeLockDialog(
     var confirmation by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     var patternStage by remember { mutableStateOf(0) }
+    // Saving costs a real derivation, so the dialog says it is working, and it only shows
+    // the green confirmation once the change has actually been made.
+    var working by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
+
+    LaunchedEffect(saved) {
+        if (saved) {
+            kotlinx.coroutines.delay(900)
+            onDismiss()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -387,6 +400,41 @@ fun ChangeLockDialog(
                         onChange = { confirmation = it },
                     )
                 }
+                if (working || saved) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (working) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                            Text(
+                                text = stringResource(R.string.lock_saving),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = Color(0xFF1B8A3A),
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (newMode == LockMode.PATTERN) {
+                                        R.string.lock_saved_pattern
+                                    } else {
+                                        R.string.lock_saved_password
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF1B8A3A),
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
+                    }
+                }
                 if (error) {
                     Text(
                         // The message follows the lock being set: a pattern is never told
@@ -406,9 +454,14 @@ fun ChangeLockDialog(
         },
         confirmButton = {
             TextButton(
+                enabled = !working && !saved,
                 onClick = {
+                    if (working || saved) return@TextButton
+                    working = true
+                    error = false
                     onChange(current, newSecret, confirmation, newMode) { ok ->
-                        if (ok) onDismiss() else error = true
+                        working = false
+                        if (ok) saved = true else error = true
                     }
                 },
             ) { Text(text = stringResource(R.string.vault_pin_save)) }

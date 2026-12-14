@@ -388,4 +388,7 @@
     <string name="lock_checking_pattern">جارٍ التحقق من النمط...</string>
     <string name="lock_password_bad">كلمة المرور غير صحيحة ✕</string>
     <string name="lock_pattern_bad">النمط غير صحيح ✕</string>
+    <string name="lock_saving">جارٍ التحقق...</string>
+    <string name="lock_saved_password">تم تغيير كلمة المرور بنجاح ✓</string>
+    <string name="lock_saved_pattern">تم تغيير النمط بنجاح ✓</string>
 </resources>
