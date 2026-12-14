@@ -498,14 +498,14 @@ private fun effectsForPreset(preset: String): List<androidx.media3.common.Effect
     else -> emptyList()
 }
 
-private fun readBrightnessValue(context: Context): Float {
+internal fun readBrightnessValue(context: Context): Float {
     val activity = context as? Activity ?: return 0.5f
     val value = activity.window?.attributes?.screenBrightness ?: -1f
     return if (value < 0f) 0.5f else value.coerceIn(0.01f, 1f)
 }
 
 /** Back to the phone's own setting, so leaving the player does not leave it dimmed. */
-private fun restoreBrightness(context: Context) {
+internal fun restoreBrightness(context: Context) {
     val activity = context as? Activity ?: return
     runCatching {
         val attributes = activity.window.attributes
@@ -514,7 +514,7 @@ private fun restoreBrightness(context: Context) {
     }
 }
 
-private fun readVolumeValue(context: Context): Float {
+internal fun readVolumeValue(context: Context): Float {
     val manager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
         ?: return 0.5f
     val max = manager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
@@ -522,7 +522,7 @@ private fun readVolumeValue(context: Context): Float {
         .coerceIn(0f, 1f)
 }
 
-private fun writeVolumeValue(context: Context, value: Float) {
+internal fun writeVolumeValue(context: Context, value: Float) {
     val manager = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
         ?: return
     val max = manager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
@@ -535,7 +535,7 @@ private fun writeVolumeValue(context: Context, value: Float) {
     }
 }
 
-private fun writeBrightnessValue(context: Context, value: Float) {
+internal fun writeBrightnessValue(context: Context, value: Float) {
     val activity = context as? Activity ?: return
     runCatching {
         val attributes = activity.window.attributes

@@ -224,6 +224,18 @@ fun VideoPlayerScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var playbackEnded by remember { mutableStateOf(false) }
 
+    // The two sliders over the picture, reading the phone's real values on the way in.
+    var screenBrightness by remember {
+        mutableFloatStateOf(com.example.wasaeti.ui.player.readBrightnessValue(context))
+    }
+    var mediaVolume by remember {
+        mutableFloatStateOf(com.example.wasaeti.ui.player.readVolumeValue(context))
+    }
+    DisposableEffect(Unit) {
+        // The phone's own brightness comes back when the player closes.
+        onDispose { com.example.wasaeti.ui.player.restoreBrightness(context) }
+    }
+
     val previewLoader = remember(video?.uri) { video?.let { SeekPreviewLoader(context, it.uri) } }
     DisposableEffect(previewLoader) { onDispose { previewLoader?.release() } }
 
@@ -457,6 +469,16 @@ fun VideoPlayerScreen(
             exit = fadeOut(),
         ) {
             ProPlayerControls(
+                brightness = screenBrightness,
+                volume = mediaVolume,
+                onBrightness = { value ->
+                    screenBrightness = value
+                    com.example.wasaeti.ui.player.writeBrightnessValue(context, value)
+                },
+                onVolume = { value ->
+                    mediaVolume = value
+                    com.example.wasaeti.ui.player.writeVolumeValue(context, value)
+                },
                 title = video?.name.orEmpty(),
                 resolutionLabel = qualityLabel(video, playedHeight),
                 isPlaying = isPlaying,
