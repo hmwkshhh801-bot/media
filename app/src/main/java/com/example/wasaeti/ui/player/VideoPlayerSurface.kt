@@ -107,6 +107,12 @@ fun VideoPlayerSurface(
     var autoRotateOn by remember { mutableStateOf(PlayerPrefs.autoRotate(context)) }
     var backgroundOn by remember { mutableStateOf(PlayerPrefs.backgroundPlayback(context)) }
 
+    // The background switch has to mean something: with it off, leaving the app pauses the
+    // picture instead of letting it play on behind the home screen.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (!PlayerPrefs.backgroundPlayback(context)) player?.pause()
+    }
+
     DisposableEffect(player) {
         val active = player ?: return@DisposableEffect onDispose { }
         val listener = object : Player.Listener {
