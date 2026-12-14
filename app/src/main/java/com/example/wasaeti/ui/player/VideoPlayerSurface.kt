@@ -174,6 +174,8 @@ fun VideoPlayerSurface(
         onDispose {
             onSavePosition(active.currentPosition)
             active.removeListener(listener)
+            // The phone goes back to its own orientation setting on the way out.
+            (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 

@@ -253,6 +253,17 @@ fun VideoPlayerScreen(
 
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                 if (videoSize.height > 0) playedHeight = videoSize.height
+                // The video's own shape decides the orientation: a portrait file opens
+                // portrait and a landscape one opens landscape, whatever way the phone is
+                // being held. The phone's setting comes back when the player closes.
+                val activity = context as? Activity
+                if (activity != null && videoSize.width > 0 && videoSize.height > 0) {
+                    activity.requestedOrientation = if (videoSize.width > videoSize.height) {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    }
+                }
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -279,6 +290,9 @@ fun VideoPlayerScreen(
         }
         player.addListener(listener)
         onDispose {
+            // Leaving the video hands the orientation back to the phone.
+            (context as? Activity)?.requestedOrientation =
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             viewModel.savePlaybackPosition(player.currentPosition)
             player.removeListener(listener)
             // Leaving closes the video: the picture and the sound stop with it, unless he
