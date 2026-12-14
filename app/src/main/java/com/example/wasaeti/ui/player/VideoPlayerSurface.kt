@@ -30,6 +30,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -317,7 +320,7 @@ fun VideoPlayerSurface(
             ) {
                 if (onRestore != null) {
                     VaultBarAction(
-                        icon = androidx.compose.material.icons.Icons.Filled.LockOpen,
+                        icon = Icons.Filled.LockOpen,
                         label = stringResource(R.string.vault_restore),
                         onClick = {
                             haptics.tick()
@@ -327,7 +330,7 @@ fun VideoPlayerSurface(
                 }
                 if (onDelete != null) {
                     VaultBarAction(
-                        icon = androidx.compose.material.icons.Icons.Filled.Delete,
+                        icon = Icons.Filled.Delete,
                         label = stringResource(R.string.vault_delete),
                         onClick = {
                             haptics.tick()
