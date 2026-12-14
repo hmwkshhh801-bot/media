@@ -12,6 +12,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.debounce
 
 /**
  * Tells the grids when the phone's media library changed, so a photo or a video added or
@@ -49,7 +50,9 @@ class MediaChangeNotifier @Inject constructor(
         awaitClose {
             runCatching { context.contentResolver.unregisterContentObserver(observer) }
         }
-    }
+    // Copying or deleting many files fires this once per file. Waiting for the burst to
+    // settle means one refresh instead of dozens, which is what made the grid shake.
+    }.debounce(500)
 
     private var counter = 0L
 }

@@ -271,7 +271,11 @@ fun VideoPlayerScreen(
         ) {
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
+                    // Inflated from a layout that asks for a texture surface: a plain
+                    // SurfaceView is its own window and can show over other screens
+                    // while a route changes.
+                    (android.view.LayoutInflater.from(ctx)
+                        .inflate(R.layout.view_player, null, false) as PlayerView).apply {
                         player = mediaController
                         useController = false
                         keepScreenOn = true
@@ -279,6 +283,7 @@ fun VideoPlayerScreen(
                         resizeMode = aspect.resizeMode
                     }
                 },
+                onRelease = { view -> view.player = null },
                 update = { playerView ->
                     playerView.player = mediaController
                     playerView.resizeMode = aspect.resizeMode

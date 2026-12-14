@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -84,6 +85,9 @@ fun PatternLock(
             .fillMaxWidth()
             .widthIn(max = 320.dp)
             .aspectRatio(1f)
+            // Without this the line that follows the finger paints outside the grid and
+            // over whatever is around it.
+            .clipToBounds()
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -152,7 +156,10 @@ fun PatternLock(
             drawLine(
                 color = accent.copy(alpha = 0.55f),
                 start = points[last],
-                end = current,
+                end = Offset(
+                    current.x.coerceIn(0f, size.width),
+                    current.y.coerceIn(0f, size.height),
+                ),
                 strokeWidth = stroke,
                 cap = StrokeCap.Round,
             )
