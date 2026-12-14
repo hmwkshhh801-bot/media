@@ -140,6 +140,8 @@
     <string name="settings_about">معلومات التطبيق</string>
     <string name="settings_appearance">المظهر</string>
     <string name="settings_appearance_hint">اختر الوضع الذي يناسبك.</string>
+    <string name="settings_change_lock">تغيير قفل الخزنة</string>
+    <string name="settings_change_lock_hint">نمط أو أرقام، بعد إدخال القفل الحالي</string>
     <string name="settings_offline_badge">بدون إنترنت</string>
     <string name="settings_privacy_body">ملفاتك تبقى على جهازك. لا حساب ولا رفع، ولا يخرج شيء من هاتفك.</string>
     <string name="settings_privacy_title">الخصوصية</string>

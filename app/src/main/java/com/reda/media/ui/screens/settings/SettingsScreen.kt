@@ -53,6 +53,7 @@ import com.reda.media.domain.models.AppAppearance
 import com.reda.media.domain.models.BackgroundTone
 import com.reda.media.domain.models.ThemeMode
 import com.reda.media.domain.models.ThemePalette
+import com.reda.media.ui.screens.vault.VaultLockChangeDialog
 import com.reda.media.ui.screens.vault.VaultSecuritySettingsDialog
 import com.reda.media.ui.screens.vault.securityQuestionText
 import com.reda.media.ui.theme.LocalMediaColors
@@ -74,6 +75,7 @@ fun SettingsScreen(
     val securityQuestion by viewModel.securityQuestion.collectAsStateWithLifecycle()
     val lockMode by viewModel.lockMode.collectAsStateWithLifecycle()
     var showSecurityQuestion by remember { mutableStateOf(false) }
+    var showLockChange by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -178,6 +180,33 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clickable { showLockChange = true }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_change_lock),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_change_lock_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .clickable { showSecurityQuestion = true }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -203,6 +232,16 @@ fun SettingsScreen(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (showLockChange) {
+                    VaultLockChangeDialog(
+                        mode = lockMode,
+                        onVerify = { secret, result -> viewModel.verifyLock(secret, result) },
+                        onChange = { current, newSecret, confirmation, newMode, done ->
+                            viewModel.changeLock(current, newSecret, confirmation, newMode, done)
+                        },
+                        onDismiss = { showLockChange = false },
                     )
                 }
                 if (showSecurityQuestion) {

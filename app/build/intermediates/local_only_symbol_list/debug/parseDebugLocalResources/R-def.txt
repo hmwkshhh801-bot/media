@@ -143,6 +143,8 @@ string security_verify_title
 string settings_about
 string settings_appearance
 string settings_appearance_hint
+string settings_change_lock
+string settings_change_lock_hint
 string settings_offline_badge
 string settings_privacy_body
 string settings_privacy_title

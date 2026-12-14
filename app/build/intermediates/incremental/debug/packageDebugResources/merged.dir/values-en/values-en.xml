@@ -138,6 +138,8 @@
     <string name="settings_about">App information</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_hint">Pick the mode that suits you.</string>
+    <string name="settings_change_lock">Change the vault lock</string>
+    <string name="settings_change_lock_hint">Pattern or numbers, after entering the current lock</string>
     <string name="settings_offline_badge">Works offline</string>
     <string name="settings_privacy_body">Your files stay on your phone. No account, no uploads, nothing leaves your device.</string>
     <string name="settings_privacy_title">Privacy</string>

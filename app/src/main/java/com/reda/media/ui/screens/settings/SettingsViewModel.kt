@@ -59,6 +59,30 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { onResult(vaultRepository.checkPin(secret)) }
     }
 
+    /** Changes the vault lock from settings, after checking the current one. */
+    fun changeLock(
+        current: String,
+        newSecret: String,
+        confirmation: String,
+        mode: LockMode,
+        onDone: (Boolean) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val valid = if (mode == LockMode.PIN) {
+                Regex("^\\d{4,6}$").matches(newSecret)
+            } else {
+                Regex("^\\d(-\\d){3,8}$").matches(newSecret)
+            }
+            val ok = vaultRepository.checkPin(current) && valid && newSecret == confirmation
+            if (ok && vaultRepository.unlockVaultKey(current)) {
+                vaultRepository.setPin(newSecret, if (mode == LockMode.PIN) "PIN" else "PATTERN")
+                vaultRepository.wrapUnderSecret(newSecret)
+                vaultRepository.lockVaultKey()
+            }
+            onDone(ok)
+        }
+    }
+
     fun saveSecurityQuestion(questionId: String, answer: String): Boolean {
         if (!VaultRecovery.isValidQuestion(questionId)) return false
         if (VaultRecovery.normalize(answer).isEmpty()) return false

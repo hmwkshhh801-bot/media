@@ -227,4 +227,6 @@
     <string name="vault_delete_body">The encrypted copy is deleted permanently and there is no bin. The original on the phone is not affected.</string>
     <string name="music_search">Search songs</string>
     <string name="vault_importing_file">Moving %1$s — %2$d%%</string>
+    <string name="settings_change_lock">Change the vault lock</string>
+    <string name="settings_change_lock_hint">Pattern or numbers, after entering the current lock</string>
 </resources>

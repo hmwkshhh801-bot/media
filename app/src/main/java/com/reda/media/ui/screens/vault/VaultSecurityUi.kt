@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -509,6 +511,111 @@ fun RecoveryAnswerScreen(
         }
         TextButton(onClick = onCancel) {
             Text(text = stringResource(R.string.delete_cancel))
+        }
+    }
+}
+
+/**
+ * Changing the vault lock from settings: the current lock is checked first, then the new
+ * one is drawn or typed twice.
+ */
+@Composable
+fun VaultLockChangeDialog(
+    mode: LockMode,
+    onVerify: (String, (Boolean) -> Unit) -> Unit,
+    onChange: (String, String, String, LockMode, (Boolean) -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var verified by remember { mutableStateOf(false) }
+    var verifyError by remember { mutableStateOf(false) }
+    var pin by remember { mutableStateOf("") }
+    var current by remember { mutableStateOf("") }
+    var changeError by remember { mutableStateOf(false) }
+
+    if (!verified) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(text = stringResource(R.string.security_verify_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.security_verify_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (mode == LockMode.PIN) {
+                        SecretField(
+                            value = pin,
+                            label = stringResource(R.string.vault_pin),
+                            onChange = { pin = it },
+                        )
+                    } else {
+                        PatternLock(
+                            onComplete = { pattern ->
+                                current = pattern
+                                onVerify(pattern) { ok ->
+                                    verified = ok
+                                    verifyError = !ok
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (verifyError) {
+                        Text(
+                            text = stringResource(R.string.vault_pin_error),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                if (mode == LockMode.PIN) {
+                    TextButton(onClick = {
+                        current = pin
+                        onVerify(pin) { ok ->
+                            verified = ok
+                            verifyError = !ok
+                        }
+                    }) { Text(text = stringResource(R.string.recovery_continue)) }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(text = stringResource(R.string.delete_cancel))
+                }
+            },
+        )
+        return
+    }
+
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(verticalArrangement = Arrangement.SpaceBetween) {
+                LockSetup(
+                    mode = mode,
+                    error = changeError,
+                    onModeChange = { },
+                    onCreate = { secret, confirmation, newMode ->
+                        onChange(current, secret, confirmation, newMode) { ok ->
+                            changeError = !ok
+                            if (ok) onDismiss()
+                        }
+                        true
+                    },
+                )
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.padding(16.dp),
+                ) { Text(text = stringResource(R.string.delete_cancel)) }
+            }
         }
     }
 }
