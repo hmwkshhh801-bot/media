@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
@@ -26,6 +27,7 @@ import com.reda.media.ui.screens.video.VideosScreen
 @Composable
 fun MediaNavHost(
     navController: NavHostController,
+    vaultQueue: MutableList<Uri> = mutableListOf(),
     modifier: Modifier = Modifier,
 ) {
     NavHost(
@@ -49,6 +51,14 @@ fun MediaNavHost(
                 onOpenPhoto = { bucketId, photoId ->
                     navController.navigate(Routes.viewer(bucketId, photoId))
                 },
+                onSendToVault = { uris ->
+                    vaultQueue.addAll(uris)
+                    navController.navigate(MediaDestination.VAULT.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
             )
         }
         composable(route = MediaDestination.MUSIC.route) { MusicScreen() }
@@ -56,6 +66,7 @@ fun MediaNavHost(
             VaultScreen(
                 onOpenPhoto = { id -> navController.navigate(Routes.vaultPhoto(id)) },
                 onOpenPlayer = { id -> navController.navigate(Routes.vaultPlayer(id)) },
+                pendingUris = vaultQueue,
             )
         }
         composable(

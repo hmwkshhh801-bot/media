@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,6 +41,8 @@ fun MediaApp() {
     val currentRoute = backStackEntry?.destination?.route
     val currentDestination = MediaDestination.entries.firstOrNull { it.route == currentRoute }
     val fullScreen = Routes.isFullScreen(currentRoute)
+    // Photos chosen for the vault wait here until the vault is unlocked on its own tab.
+    val vaultQueue = remember { androidx.compose.runtime.mutableStateListOf<android.net.Uri>() }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -106,7 +109,11 @@ fun MediaApp() {
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
             }
-            MediaNavHost(navController = navController, modifier = contentModifier)
+            MediaNavHost(
+                navController = navController,
+                vaultQueue = vaultQueue,
+                modifier = contentModifier,
+            )
         }
     }
 }

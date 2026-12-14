@@ -258,4 +258,10 @@
     <string name="music_sleep_left">باقي %1$d دقيقة</string>
     <string name="music_queue">قائمة التشغيل</string>
     <string name="crash_continue">متابعة إلى التطبيق</string>
+    <string name="photos_move">نقل</string>
+    <string name="photos_delete">حذف</string>
+    <string name="photos_share">مشاركة</string>
+    <string name="photos_show">إظهار</string>
+    <string name="photos_selected">تم تحديد %1$d</string>
+    <string name="photos_clear_selection">إلغاء التحديد</string>
 </resources>

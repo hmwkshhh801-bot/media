@@ -85,6 +85,7 @@ fun VaultScreen(
     onOpenPhoto: (String) -> Unit,
     onOpenPlayer: (String) -> Unit,
     modifier: Modifier = Modifier,
+    pendingUris: MutableList<Uri> = mutableListOf(),
     viewModel: VaultViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -110,6 +111,15 @@ fun VaultScreen(
 
     LaunchedEffect(lockState) {
         if (lockState == VaultLockState.LOCKED) viewModel.refreshLockCooldown()
+    }
+
+    // Photos handed over from the photo tab are taken in as soon as the vault is open.
+    LaunchedEffect(lockState, pendingUris.size) {
+        if (lockState == VaultLockState.UNLOCKED && pendingUris.isNotEmpty()) {
+            val batch = pendingUris.toList()
+            pendingUris.clear()
+            viewModel.import(batch)
+        }
     }
 
     var actionItem by remember { mutableStateOf<VaultItem?>(null) }

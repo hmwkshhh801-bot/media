@@ -254,4 +254,10 @@
     <string name="music_sleep_left">%1$d min left</string>
     <string name="music_queue">Playing queue</string>
     <string name="crash_continue">Continue to the app</string>
+    <string name="photos_move">Move</string>
+    <string name="photos_delete">Delete</string>
+    <string name="photos_share">Share</string>
+    <string name="photos_show">Restore</string>
+    <string name="photos_selected">%1$d selected</string>
+    <string name="photos_clear_selection">Clear selection</string>
 </resources>
