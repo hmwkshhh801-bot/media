@@ -111,6 +111,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.ui.PlayerView
 import com.example.wasaeti.R
 import com.example.wasaeti.ui.player.PlayerGestureLayer
+import com.example.wasaeti.ui.player.rememberVideoZoom
+import com.example.wasaeti.ui.player.videoZoom
 import com.example.wasaeti.ui.player.PlayerAspect
 import com.example.wasaeti.ui.player.ProPlayerControls
 import com.example.wasaeti.ui.player.ScrubPreview
@@ -163,6 +165,10 @@ fun VideoPlayerScreen(
     var isPlaying by remember { mutableStateOf(false) }
     var positionMs by remember { mutableStateOf(0L) }
     var durationMs by remember { mutableStateOf(0L) }
+    // Pinch to zoom, the same one the vault player uses: two fingers grow the picture and
+    // one finger then moves it instead of scrubbing.
+    val zoom = rememberVideoZoom()
+    LaunchedEffect(video) { zoom.reset() }
     var speed by remember { mutableStateOf(1f) }
     var volume by remember { mutableStateOf(1f) }
     var locked by remember { mutableStateOf(false) }
@@ -459,17 +465,21 @@ fun VideoPlayerScreen(
                     playerView.player = mediaController
                     playerView.resizeMode = aspect.resizeMode
                 },
-                modifier = frameModifier(aspect, video),
+                modifier = frameModifier(aspect, video).videoZoom(zoom),
             )
         }
 
         Box(modifier = if (portrait) videoArea.align(Alignment.TopCenter) else videoArea) {
         PlayerGestureLayer(
             enabled = !locked,
-            seekStepMs = 10_000L,
             currentPositionMs = positionMs,
             durationMs = durationMs,
+            isPlaying = isPlaying,
+            zoomed = zoom.zoomed,
             onTap = { if (!locked) controlsVisible = !controlsVisible },
+            onTogglePlay = {
+                mediaController?.let { if (it.isPlaying) it.pause() else it.play() }
+            },
             onSeekPreview = { dragPosition = it.toFloat() },
             onSeekCommit = { target ->
                 dragPosition = null
@@ -477,6 +487,8 @@ fun VideoPlayerScreen(
                 positionMs = target
             },
             onSeekCancel = { dragPosition = null },
+            onPan = { dx, dy -> zoom.panBy(dx, dy) },
+            onZoom = { factor, dx, dy -> zoom.zoomBy(factor, dx, dy) },
         )
         }
 
