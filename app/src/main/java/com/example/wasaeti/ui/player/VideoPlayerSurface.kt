@@ -118,6 +118,10 @@ fun VideoPlayerSurface(
     var resolution by remember { mutableStateOf("") }
     var sleepMinutes by remember { mutableStateOf<Int?>(null) }
     var sleepLeft by remember { mutableIntStateOf(0) }
+    // Pinch to zoom: the picture grows under two fingers, and while it is grown a single
+    // finger moves it instead of scrubbing.
+    val zoom = rememberVideoZoom()
+    LaunchedEffect(player) { zoom.reset() }
     var brightness by remember { mutableFloatStateOf(readBrightnessValue(context)) }
     var volume by remember { mutableFloatStateOf(readVolumeValue(context)) }
     // Brightness belongs to the screen while the player is open and to the phone after it.
@@ -252,17 +256,19 @@ fun VideoPlayerSurface(
                     },
                     update = { view -> view.player = player; view.resizeMode = resizeMode },
                     onRelease = { view -> view.player = null },
-                    modifier = surfaceModifier(aspect),
+                    modifier = surfaceModifier(aspect).videoZoom(zoom),
                 )
             }
         }
 
         PlayerGestureLayer(
             enabled = !locked,
-            seekStepMs = seekStepMs,
             currentPositionMs = positionMs,
             durationMs = durationMs,
+            isPlaying = isPlaying,
+            zoomed = zoom.zoomed,
             onTap = { if (!locked) controlsVisible = !controlsVisible },
+            onTogglePlay = { player?.let { if (it.isPlaying) it.pause() else it.play() } },
             onSeekPreview = { dragPosition = it.toFloat() },
             onSeekCommit = { target ->
                 dragPosition = null
@@ -270,6 +276,8 @@ fun VideoPlayerSurface(
                 positionMs = target
             },
             onSeekCancel = { dragPosition = null },
+            onPan = { dx, dy -> zoom.panBy(dx, dy) },
+            onZoom = { factor, dx, dy -> zoom.zoomBy(factor, dx, dy) },
         )
 
         AnimatedVisibility(

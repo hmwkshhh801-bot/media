@@ -446,6 +446,13 @@ class VaultViewModel @Inject constructor(
         backupResultInternal.value = VaultBackupResult.NONE
     }
 
+    /**
+     * The thumbnail if it is already decrypted in this session, without decrypting anything.
+     * The grid asks for this first, so scrolling back to a photo shows its picture at once
+     * instead of the placeholder and a decrypt it had already done.
+     */
+    fun cachedThumbnail(id: String): Bitmap? = thumbnails[id]
+
     suspend fun thumbnail(id: String): Bitmap? {
         thumbnails[id]?.let { return it }
         val loaded = repository.thumbnail(id) ?: return null
