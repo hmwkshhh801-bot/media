@@ -102,7 +102,6 @@ fun PhotosScreen(
     val selectedAlbum by viewModel.selectedAlbum.collectAsStateWithLifecycle()
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
-    val favouritePhotos by viewModel.favouritePhotos.collectAsStateWithLifecycle()
 
     var selection by remember { mutableStateOf<Set<Long>>(emptySet()) }
     val knownUris = remember { mutableStateMapOf<Long, Uri>() }
@@ -214,7 +213,7 @@ fun PhotosScreen(
 
         if (filter == PhotoFilter.FAVOURITES) {
             FavouriteGrid(
-                photos = favouritePhotos,
+                viewModel = viewModel,
                 selected = selection,
                 onToggle = toggle,
                 onOpenPhoto = onOpenPhoto,
@@ -445,12 +444,15 @@ private fun PhotoGrid(
 /** The favourites filter: the saved photos themselves, in the same day groups as the grid. */
 @Composable
 private fun FavouriteGrid(
-    photos: List<PhotoItem>,
+    viewModel: PhotosViewModel,
     selected: Set<Long>,
     onToggle: (Long) -> Unit,
     onOpenPhoto: (bucketId: String?, photoId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Looked up only while this filter is open: the favourites are read one id at a time,
+    // and a big library should not pay for that while he is looking at كل الصور.
+    val photos by viewModel.favouritePhotos.collectAsStateWithLifecycle()
     if (photos.isEmpty()) {
         Column(
             modifier = modifier
