@@ -59,6 +59,17 @@ fun LockSetup(
     onCreate: (String, String, LockMode) -> Boolean,
     confirmLabel: Int = R.string.vault_pin_save,
 ) {
+    // The numeric screen has its own file and its own look; the pattern screen below is
+    // unchanged.
+    if (mode == LockMode.PIN) {
+        CreateVaultPinScreen(
+            mode = mode,
+            onModeChange = onModeChange,
+            onCreate = onCreate,
+        )
+        return
+    }
+
     var firstPattern by remember { mutableStateOf<String?>(null) }
     var confirmPattern by remember { mutableStateOf<String?>(null) }
     var mismatch by remember { mutableStateOf(false) }

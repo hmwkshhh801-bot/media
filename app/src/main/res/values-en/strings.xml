@@ -407,4 +407,5 @@
     <string name="lock_confirm_six">Enter the same passcode again</string>
     <string name="lock_pin_mismatch">The two codes do not match, try again</string>
     <string name="player_sleep">Sleep timer</string>
+    <string name="lock_six_only">The code is exactly 6 digits</string>
 </resources>
