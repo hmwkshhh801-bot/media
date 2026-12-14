@@ -325,11 +325,13 @@ private fun VideoRow(
         }
 
         // The name and the file date, to the left of the thumbnail.
+        // Start is the right-hand side in a right-to-left layout, which is where the
+        // reference puts the name: against the thumbnail.
         Column(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 12.dp),
-            horizontalAlignment = Alignment.End,
+            horizontalAlignment = Alignment.Start,
         ) {
             Text(
                 text = video.name,
@@ -338,7 +340,7 @@ private fun VideoRow(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
+                textAlign = TextAlign.Start,
             )
             Text(
                 text = fileDate(video.dateAddedSeconds),
