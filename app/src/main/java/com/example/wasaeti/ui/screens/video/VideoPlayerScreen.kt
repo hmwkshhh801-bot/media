@@ -621,17 +621,22 @@ fun VideoPlayerScreen(
                 orientation = orientation,
                 onSelectTrack = { choice ->
                     val controller = mediaController
-                    if (controller != null && choice != null) {
+                    if (controller != null) {
                         runCatching {
-                            controller.trackSelectionParameters =
-                                controller.trackSelectionParameters.buildUpon()
-                                    .setOverrideForType(
-                                        androidx.media3.common.TrackSelectionOverride(
-                                            choice.group.mediaTrackGroup,
-                                            choice.trackIndex,
-                                        ),
-                                    )
-                                    .build()
+                            val builder = controller.trackSelectionParameters.buildUpon()
+                            if (choice == null) {
+                                // "Auto" has to mean auto: the override is cleared instead of
+                                // being left on the last quality he picked.
+                                builder.clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_VIDEO)
+                            } else {
+                                builder.setOverrideForType(
+                                    androidx.media3.common.TrackSelectionOverride(
+                                        choice.group.mediaTrackGroup,
+                                        choice.trackIndex,
+                                    ),
+                                )
+                            }
+                            controller.trackSelectionParameters = builder.build()
                         }
                     }
                     showSettings = false

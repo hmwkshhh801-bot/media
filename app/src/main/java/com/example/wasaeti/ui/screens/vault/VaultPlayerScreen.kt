@@ -60,7 +60,13 @@ fun VaultPlayerScreen(
             onBack = guardedBack,
             startPositionMs = remember(viewModel.id) { viewModel.startPosition() },
             onSavePosition = { viewModel.rememberPosition() },
-            onMinimize = viewModel::minimize,
+            onMinimize = {
+                // Minimising means leaving this screen while the sound keeps going: the
+                // row used to flip a flag and leave the full screen sitting there, which
+                // is a control that looks like it did nothing.
+                viewModel.minimize()
+                guardedBack()
+            },
             modifier = Modifier.fillMaxSize(),
         )
     }
