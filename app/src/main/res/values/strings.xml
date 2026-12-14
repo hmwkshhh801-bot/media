@@ -383,4 +383,5 @@
     <string name="icon_files_en">Files</string>
     <string name="videos_count">%1$d فيديو</string>
     <string name="icon_chatgpt_launcher">ChatGPT</string>
+    <string name="vault_pattern_error">النمط غير صحيح.</string>
 </resources>

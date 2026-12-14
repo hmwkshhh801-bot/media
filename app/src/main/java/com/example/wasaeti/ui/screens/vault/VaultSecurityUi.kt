@@ -283,7 +283,15 @@ fun VaultSecuritySettingsDialog(
                     }
                     if (verifyError) {
                         Text(
-                            text = stringResource(R.string.vault_pin_error),
+                            // A drawn pattern never gets the number message: each lock
+                            // says what actually went wrong with it.
+                            text = stringResource(
+                                if (mode == LockMode.PATTERN) {
+                                    R.string.vault_pattern_error
+                                } else {
+                                    R.string.vault_pin_error
+                                },
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -579,7 +587,15 @@ fun VaultLockChangeDialog(
                     }
                     if (verifyError) {
                         Text(
-                            text = stringResource(R.string.vault_pin_error),
+                            // A drawn pattern never gets the number message: each lock
+                            // says what actually went wrong with it.
+                            text = stringResource(
+                                if (mode == LockMode.PATTERN) {
+                                    R.string.vault_pattern_error
+                                } else {
+                                    R.string.vault_pin_error
+                                },
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )

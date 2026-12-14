@@ -353,7 +353,15 @@ fun ChangeLockDialog(
                 }
                 if (error) {
                     Text(
-                        text = stringResource(R.string.vault_pin_error),
+                        // The message follows the lock being set: a pattern is never told
+                        // its digits are wrong.
+                        text = stringResource(
+                            if (newMode == LockMode.PATTERN) {
+                                R.string.vault_pattern_error
+                            } else {
+                                R.string.vault_pin_error
+                            },
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
