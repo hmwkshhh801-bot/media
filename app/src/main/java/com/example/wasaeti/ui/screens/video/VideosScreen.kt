@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -106,9 +111,38 @@ fun VideosScreen(
 
     val favourites by viewModel.favourites.collectAsStateWithLifecycle()
 
+    // Long press selects, and the actions live here in the list - never inside the player.
+    var selection by remember { mutableStateOf<Map<Long, VideoItem>>(emptyMap()) }
+
     val deleteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
     ) { /* MediaStore tells the list about the removal by itself. */ }
+
+    fun deleteSelected(videos: List<VideoItem>) {
+        if (videos.isEmpty()) return
+        runCatching {
+            val request = MediaStore.createDeleteRequest(
+                context.contentResolver,
+                videos.map { it.uri },
+            )
+            deleteLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            selection = emptyMap()
+        }
+    }
+
+    fun shareSelected(videos: List<VideoItem>) {
+        if (videos.isEmpty()) return
+        val share = Intent(Intent.ACTION_SEND_MULTIPLE)
+            .setType("video/*")
+            .putParcelableArrayListExtra(
+                Intent.EXTRA_STREAM,
+                ArrayList(videos.map { it.uri }),
+            )
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching {
+            context.startActivity(Intent.createChooser(share, context.getString(R.string.photos_share)))
+        }
+    }
 
     fun deleteVideo(video: VideoItem) {
         runCatching {
@@ -181,10 +215,21 @@ fun VideosScreen(
         VideoList(
             viewModel = viewModel,
             favourites = favourites,
+            selection = selection,
             onOpenVideo = onOpenVideo,
             onToggleFavourite = viewModel::toggleFavourite,
             onShare = { video -> shareVideo(video) },
             onDelete = { video -> deleteVideo(video) },
+            onSelect = { video ->
+                selection = if (selection.containsKey(video.id)) {
+                    selection - video.id
+                } else {
+                    selection + (video.id to video)
+                }
+            },
+            onClearSelection = { selection = emptyMap() },
+            onShareSelected = { videos -> shareSelected(videos) },
+            onDeleteSelected = { videos -> deleteSelected(videos) },
         )
     }
 }
@@ -194,11 +239,17 @@ fun VideosScreen(
 private fun VideoList(
     viewModel: VideosViewModel,
     favourites: Set<Long>,
+    selection: Map<Long, VideoItem>,
     onOpenVideo: (Long) -> Unit,
     onToggleFavourite: (Long) -> Unit,
     onShare: (VideoItem) -> Unit,
     onDelete: (VideoItem) -> Unit,
+    onSelect: (VideoItem) -> Unit,
+    onClearSelection: () -> Unit,
+    onShareSelected: (List<VideoItem>) -> Unit,
+    onDeleteSelected: (List<VideoItem>) -> Unit,
 ) {
+    val selectedVideos = selection.values.toList()
     val videos = viewModel.videos.collectAsLazyPagingItems()
     val mediaChanges by viewModel.mediaChanges.collectAsStateWithLifecycle()
     // The first value is just the counter's starting point. Refreshing on it threw away the
@@ -248,11 +299,20 @@ private fun VideoList(
         return
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (selection.isNotEmpty()) {
+            VideoSelectionBar(
+                count = selection.size,
+                onShare = { onShareSelected(selectedVideos) },
+                onDelete = { onDeleteSelected(selectedVideos) },
+                onClear = onClearSelection,
+            )
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
         items(
             count = videos.itemCount,
             key = { index -> "video-${videos.peek(index)?.id ?: index}" },
@@ -262,12 +322,17 @@ private fun VideoList(
                 VideoRow(
                     video = video,
                     isFavourite = favourites.contains(video.id),
-                    onOpen = { onOpenVideo(video.id) },
+                    selected = selection.containsKey(video.id),
+                    onOpen = {
+                        if (selection.isEmpty()) onOpenVideo(video.id) else onSelect(video)
+                    },
+                    onLongPress = { onSelect(video) },
                     onToggleFavourite = { onToggleFavourite(video.id) },
                     onShare = { onShare(video) },
                     onDelete = { onDelete(video) },
                 )
             }
+        }
         }
     }
 }
@@ -280,7 +345,9 @@ private fun VideoList(
 private fun VideoRow(
     video: VideoItem,
     isFavourite: Boolean,
+    selected: Boolean,
     onOpen: () -> Unit,
+    onLongPress: () -> Unit,
     onToggleFavourite: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
@@ -293,13 +360,30 @@ private fun VideoRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable {
-                haptics.tick()
-                onOpen()
-            }
+            .background(if (selected) VideoAccent.copy(alpha = 0.10f) else Color.Transparent)
+            .combinedClickable(
+                onClick = {
+                    haptics.tick()
+                    onOpen()
+                },
+                onLongClick = {
+                    haptics.longPress()
+                    onLongPress()
+                },
+            )
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = null,
+                tint = VideoAccent,
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .size(20.dp),
+            )
+        }
         // The thumbnail, on the right, with the length written on it.
         Box(
             modifier = Modifier
@@ -411,4 +495,68 @@ private fun fileDate(seconds: Long): String {
     if (seconds <= 0L) return ""
     val format = SimpleDateFormat("d-M-yyyy", Locale.getDefault())
     return format.format(Date(seconds * 1000L))
+}
+
+/** The bar that appears while videos are selected: share, delete, and a way out. */
+@Composable
+private fun VideoSelectionBar(
+    count: Int,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "$count",
+            color = VideoAccent,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
+        IconButton(
+            onClick = {
+                haptics.tick()
+                onShare()
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Share,
+                contentDescription = stringResource(R.string.photos_share),
+                tint = VideoAccent,
+            )
+        }
+        IconButton(
+            onClick = {
+                haptics.tick()
+                onDelete()
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.photos_delete),
+                tint = VideoAccent,
+            )
+        }
+        IconButton(
+            onClick = {
+                haptics.tick()
+                onClear()
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.photos_clear_selection),
+                tint = VideoDateInk,
+            )
+        }
+    }
 }
