@@ -30,6 +30,7 @@ class MediaCountsViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     observeHomeSummary: ObserveHomeSummaryUseCase,
     private val refreshMediaCounts: RefreshMediaCountsUseCase,
+    private val mediaChanges: com.example.wasaeti.data.media.MediaChangeNotifier,
 ) : ViewModel() {
 
     val summary: StateFlow<HomeSummary> = observeHomeSummary()
@@ -49,12 +50,9 @@ class MediaCountsViewModel @Inject constructor(
 
     init {
         refresh()
-        runCatching {
-            context.contentResolver.registerContentObserver(
-                MediaStore.Files.getContentUri("external"),
-                true,
-                observer,
-            )
+        // The notifier already watches the library; a second observer here doubled the work.
+        viewModelScope.launch {
+            mediaChanges.changes.collect { scheduleRefresh() }
         }
     }
 
@@ -79,8 +77,5 @@ class MediaCountsViewModel @Inject constructor(
         }
     }
 
-    override fun onCleared() {
-        runCatching { context.contentResolver.unregisterContentObserver(observer) }
-        super.onCleared()
-    }
+
 }

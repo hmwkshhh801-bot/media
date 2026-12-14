@@ -9,9 +9,9 @@ import android.provider.MediaStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.debounce
 
 /**
@@ -26,15 +26,22 @@ class MediaChangeNotifier @Inject constructor(
     private val context = context
 
     /**
-     * Nothing is registered until a screen actually listens, so the app's startup does
-     * no work here and cannot fail because of it.
+     * One registration for the whole app. Every listener used to open its own pair of
+     * MediaStore observers, so four of them ran at once and each library change was
+     * announced four times; the flow is shared now and the observer is registered once,
+     * the first time anything listens.
      */
-    val changes: Flow<Long> = callbackFlow {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean, uri: Uri?) {
-                trySend(++counter)
-            }
-        }
+    private val shared = kotlinx.coroutines.flow.MutableSharedFlow<Long>(replay = 1, extraBufferCapacity = 8)
+
+    val changes: Flow<Long> = shared
+        .onStart { ensureRegistered() }
+        .debounce(500)
+
+    private var registered = false
+
+    private fun ensureRegistered() {
+        if (registered) return
+        registered = true
         runCatching {
             context.contentResolver.registerContentObserver(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
@@ -47,12 +54,13 @@ class MediaChangeNotifier @Inject constructor(
                 observer,
             )
         }
-        awaitClose {
-            runCatching { context.contentResolver.unregisterContentObserver(observer) }
+    }
+
+    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean, uri: Uri?) {
+            shared.tryEmit(++counter)
         }
-    // Copying or deleting many files fires this once per file. Waiting for the burst to
-    // settle means one refresh instead of dozens, which is what made the grid shake.
-    }.debounce(500)
+    }
 
     private var counter = 0L
 }
