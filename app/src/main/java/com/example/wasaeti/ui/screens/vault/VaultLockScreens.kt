@@ -573,9 +573,6 @@ fun PinPadField(
     }
 }
 
-/** A number password field with an eye that shows or hides the digits. */
-@Composable
-
 /** One number box in the change dialog: its label, dots for what is typed, and a tap target. */
 @Composable
 fun PinEntryRow(
