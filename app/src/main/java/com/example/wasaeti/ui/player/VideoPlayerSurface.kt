@@ -184,10 +184,14 @@ fun VideoPlayerSurface(
         val active = player ?: return@LaunchedEffect
         while (true) {
             if (active.isPlaying) {
-                positionMs = active.currentPosition
-                durationMs = active.duration.coerceAtLeast(0L)
+                // Only the second that is actually showing is written to state: updating on
+                // every poll recomposed the whole screen several times a second.
+                val next = active.currentPosition
+                if (next / 1000L != positionMs / 1000L) positionMs = next
+                val total = active.duration.coerceAtLeast(0L)
+                if (total != durationMs) durationMs = total
             }
-            delay(500)
+            delay(250)
         }
     }
 

@@ -322,10 +322,14 @@ fun VideoPlayerScreen(
         val player = mediaController ?: return@LaunchedEffect
         while (true) {
             if (player.isPlaying) {
-                positionMs = player.currentPosition
-                durationMs = player.duration.coerceAtLeast(0L)
+                // Only the second that is showing goes into state, so the screen is not
+                // recomposed twice a second while he is just watching.
+                val next = player.currentPosition
+                if (next / 1000L != positionMs / 1000L) positionMs = next
+                val total = player.duration.coerceAtLeast(0L)
+                if (total != durationMs) durationMs = total
             }
-            delay(500)
+            delay(250)
         }
     }
 
