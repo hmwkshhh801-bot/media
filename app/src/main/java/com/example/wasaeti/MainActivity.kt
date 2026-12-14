@@ -94,11 +94,16 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 
             // A launch that died before its first frame is reported straight away instead
             // of making him open the app a second time to find out what happened.
-            var crashText by remember {
-                mutableStateOf(CrashLogger.lastCrash(this@MainActivity))
-            }
-            var showReport by remember {
-                mutableStateOf(CrashLogger.lastLaunchFailed && crashText != null)
+            // Reading the crash file is disk work, so it happens off the composition
+            // instead of on every first frame.
+            var crashText by remember { mutableStateOf<String?>(null) }
+            var showReport by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    CrashLogger.lastCrash(this@MainActivity)
+                }
+                crashText = text
+                showReport = CrashLogger.lastLaunchFailed && text != null
             }
 
             LaunchedEffect(ready, showReport) {
