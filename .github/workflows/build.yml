@@ -2,7 +2,9 @@ name: Build debug APK
 
 on:
   push:
-    branches: [ main ]
+    # main publishes the APK; a wip branch builds too, so work in progress can be
+    # compiled and read without putting a broken tree on main.
+    branches: [ main, 'wip/**' ]
   workflow_dispatch:
 
 permissions:
@@ -79,7 +81,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tail -200 build-output.txt > build-error.txt || true
+          {
+            echo "=== first compiler errors ==="
+            grep -m 40 -E "^e: |^e: file" build-output.txt || true
+            echo
+            echo "=== failure summary ==="
+            grep -A 20 "What went wrong" build-output.txt | head -40 || true
+            echo
+            echo "=== last lines ==="
+            tail -30 build-output.txt || true
+          } > build-error.txt
           gh release delete build-log --yes --cleanup-tag 2>/dev/null || true
           gh release create build-log build-error.txt \
             --title "Last build error" \
