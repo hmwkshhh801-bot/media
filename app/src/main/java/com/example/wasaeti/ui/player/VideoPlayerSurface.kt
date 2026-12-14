@@ -1,6 +1,7 @@
 package com.example.wasaeti.ui.player
 
 import android.app.Activity
+import android.graphics.Bitmap
 import android.content.Context
 import android.content.pm.ActivityInfo
 import androidx.compose.animation.AnimatedVisibility
@@ -87,6 +88,26 @@ fun VideoPlayerSurface(
     var controlsVisible by remember { mutableStateOf(true) }
     var fullscreen by remember { mutableStateOf(true) }
     var dragPosition by remember { mutableStateOf<Float?>(null) }
+    // The frame under the finger. The gallery player had one; the vault player showed a
+    // time with no picture, which is exactly the "detached thumbnail" he described.
+    var previewFrame by remember { mutableStateOf<Bitmap?>(null) }
+    var previewLoader by remember { mutableStateOf<SeekPreviewLoader?>(null) }
+    LaunchedEffect(player) {
+        val uri = player?.currentMediaItem?.localConfiguration?.uri
+        previewLoader?.release()
+        previewLoader = uri?.let { runCatching { SeekPreviewLoader(context, it) }.getOrNull() }
+    }
+    LaunchedEffect(dragPosition) {
+        val target = dragPosition
+        if (target == null) {
+            previewFrame = null
+            return@LaunchedEffect
+        }
+        previewFrame = previewLoader?.frameAt(target.toLong())
+    }
+    DisposableEffect(Unit) {
+        onDispose { previewLoader?.release() }
+    }
     var error by remember { mutableStateOf(false) }
     var aspect by remember { mutableStateOf(PlayerAspect.FIT_H) }
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
@@ -242,7 +263,7 @@ fun VideoPlayerSurface(
                 locked = locked,
                 positionMs = positionMs,
                 durationMs = durationMs,
-                scrubPreview = dragPosition?.let { ScrubPreview(null, it.toLong()) },
+                scrubPreview = dragPosition?.let { ScrubPreview(previewFrame, it.toLong()) },
                 dragging = dragPosition != null,
                 speed = speed,
                 aspect = aspect,

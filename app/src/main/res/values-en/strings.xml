@@ -399,4 +399,5 @@
     <string name="videos_details_length">Length</string>
     <string name="videos_details_size">Size</string>
     <string name="videos_details_size_pixels">Dimensions</string>
+    <string name="videos_rename">Rename</string>
 </resources>

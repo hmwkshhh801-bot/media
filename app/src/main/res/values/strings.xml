@@ -403,4 +403,5 @@
     <string name="videos_details_length">المدة</string>
     <string name="videos_details_size">الحجم</string>
     <string name="videos_details_size_pixels">الأبعاد</string>
+    <string name="videos_rename">تغيير الاسم</string>
 </resources>

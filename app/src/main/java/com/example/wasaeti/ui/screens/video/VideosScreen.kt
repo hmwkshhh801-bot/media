@@ -117,6 +117,35 @@ fun VideosScreen(
     // Long press selects, and the actions live here in the list - never inside the player.
     var selection by remember { mutableStateOf<Map<Long, VideoItem>>(emptyMap()) }
     var detailsVideo by remember { mutableStateOf<VideoItem?>(null) }
+    var renameTarget by remember { mutableStateOf<VideoItem?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var pendingRename by remember { mutableStateOf<Pair<VideoItem, String>?>(null) }
+
+    // Renaming another app's file needs Android's own consent first; the new name is kept
+    // until that comes back, then written.
+    val renameLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        val pending = pendingRename
+        pendingRename = null
+        if (result.resultCode == android.app.Activity.RESULT_OK && pending != null) {
+            runCatching {
+                val values = android.content.ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, pending.second)
+                }
+                context.contentResolver.update(pending.first.uri, values, null, null)
+            }
+        }
+    }
+
+    fun startRename(video: VideoItem, newName: String) {
+        if (newName.isBlank() || newName == video.name) return
+        pendingRename = video to newName
+        runCatching {
+            val request = MediaStore.createWriteRequest(context.contentResolver, listOf(video.uri))
+            renameLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+        }.onFailure { pendingRename = null }
+    }
 
     val deleteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
@@ -250,7 +279,37 @@ fun VideosScreen(
             onShareSelected = { videos -> shareSelected(videos) },
             onDeleteSelected = { videos -> deleteSelected(videos) },
             onDetails = { video -> detailsVideo = video },
+            onRename = { video ->
+                renameTarget = video
+                renameText = video.name
+            },
         )
+
+        renameTarget?.let { video ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { renameTarget = null },
+                title = { Text(text = stringResource(R.string.videos_rename)) },
+                text = {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = renameText,
+                        onValueChange = { renameText = it },
+                        singleLine = true,
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val name = renameText.trim()
+                        renameTarget = null
+                        startRename(video, name)
+                    }) { Text(text = stringResource(R.string.music_create)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { renameTarget = null }) {
+                        Text(text = stringResource(R.string.delete_cancel))
+                    }
+                },
+            )
+        }
 
         detailsVideo?.let { video ->
             androidx.compose.material3.AlertDialog(
@@ -301,6 +360,7 @@ private fun VideoList(
     onShareSelected: (List<VideoItem>) -> Unit,
     onDeleteSelected: (List<VideoItem>) -> Unit,
     onDetails: (VideoItem) -> Unit,
+    onRename: (VideoItem) -> Unit,
 ) {
     val selectedVideos = selection.values.toList()
     val videos = viewModel.videos.collectAsLazyPagingItems()
@@ -384,6 +444,7 @@ private fun VideoList(
                     onShare = { onShare(video) },
                     onDelete = { onDelete(video) },
                     onDetails = { onDetails(video) },
+                    onRename = { onRename(video) },
                 )
             }
         }
@@ -406,6 +467,7 @@ private fun VideoRow(
     onShare: () -> Unit,
     onDelete: () -> Unit,
     onDetails: () -> Unit,
+    onRename: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
@@ -542,6 +604,13 @@ private fun VideoRow(
                     onClick = {
                         menuOpen = false
                         onShare()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.videos_rename)) },
+                    onClick = {
+                        menuOpen = false
+                        onRename()
                     },
                 )
                 DropdownMenuItem(
