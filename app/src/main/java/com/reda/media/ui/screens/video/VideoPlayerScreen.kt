@@ -93,11 +93,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import androidx.core.content.ContextCompat
+import android.content.ComponentName
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.reda.media.R
 import com.reda.media.domain.models.VideoItem
@@ -131,19 +134,29 @@ fun VideoPlayerScreen(
     val missing by viewModel.missing.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
 
-    val exoPlayer = remember {
-        ExoPlayer.Builder(context)
-            .setAudioAttributes(
-                androidx.media3.common.AudioAttributes.Builder()
-                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
-                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
-                    .build(),
-                // Ask for audio focus, so a call or another player pauses this one.
-                true,
-            )
-            .build()
-    }
+    // Playback lives in a media session service, so it keeps going with the app in the
+    // background and shows the standard media notification. The screen talks to it
+    // through a controller.
+    var mediaController by remember { mutableStateOf<MediaController?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(Unit) {
+        val token = SessionToken(
+            context,
+            ComponentName(context, com.reda.media.playback.PlaybackService::class.java),
+        )
+        val future = MediaController.Builder(context, token).buildAsync()
+        future.addListener(
+            {
+                mediaController = runCatching { future.get() }.getOrNull()
+            },
+            ContextCompat.getMainExecutor(context),
+        )
+        onDispose {
+            mediaController?.release()
+            mediaController = null
+        }
+    }
 
     var isPlaying by remember { mutableStateOf(false) }
     var positionMs by remember { mutableStateOf(0L) }
@@ -171,11 +184,12 @@ fun VideoPlayerScreen(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
     ) { result -> if (result.resultCode == Activity.RESULT_OK) onBack() }
 
-    DisposableEffect(exoPlayer) {
+    DisposableEffect(mediaController) {
+        val player = mediaController ?: return@DisposableEffect onDispose { }
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
-                if (!playing) viewModel.savePlaybackPosition(exoPlayer.currentPosition)
+                if (!playing) viewModel.savePlaybackPosition((mediaController?.currentPosition ?: 0L))
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -186,36 +200,38 @@ fun VideoPlayerScreen(
                 errorMessage = context.getString(R.string.player_error)
             }
         }
-        exoPlayer.addListener(listener)
+        player.addListener(listener)
         onDispose {
-            viewModel.savePlaybackPosition(exoPlayer.currentPosition)
-            exoPlayer.removeListener(listener)
-            exoPlayer.release()
+            viewModel.savePlaybackPosition(player.currentPosition)
+            player.removeListener(listener)
         }
     }
 
-    LaunchedEffect(video?.id, startPosition) {
+    LaunchedEffect(video?.id, startPosition, mediaController) {
         val item = video ?: return@LaunchedEffect
-        exoPlayer.setMediaItem(MediaItem.fromUri(item.uri))
-        exoPlayer.prepare()
-        if (startPosition > 0L) exoPlayer.seekTo(startPosition)
-        exoPlayer.playWhenReady = true
+        val player = mediaController ?: return@LaunchedEffect
+        player.setMediaItem(MediaItem.fromUri(item.uri))
+        player.prepare()
+        if (startPosition > 0L) player.seekTo(startPosition)
+        player.playWhenReady = true
     }
 
-    LaunchedEffect(exoPlayer) {
+    LaunchedEffect(mediaController) {
+        val player = mediaController ?: return@LaunchedEffect
         while (true) {
-            if (exoPlayer.isPlaying) {
-                positionMs = exoPlayer.currentPosition
-                durationMs = exoPlayer.duration.coerceAtLeast(0L)
+            if (player.isPlaying) {
+                positionMs = player.currentPosition
+                durationMs = player.duration.coerceAtLeast(0L)
             }
             delay(500)
         }
     }
 
-    LaunchedEffect(exoPlayer) {
+    LaunchedEffect(mediaController) {
+        val player = mediaController ?: return@LaunchedEffect
         while (true) {
             delay(5_000)
-            if (exoPlayer.isPlaying) viewModel.savePlaybackPosition(exoPlayer.currentPosition)
+            if (player.isPlaying) viewModel.savePlaybackPosition(player.currentPosition)
         }
     }
 
@@ -256,14 +272,17 @@ fun VideoPlayerScreen(
             AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
-                        player = exoPlayer
+                        player = mediaController
                         useController = false
                         keepScreenOn = true
                         setShutterBackgroundColor(android.graphics.Color.BLACK)
                         resizeMode = aspect.resizeMode
                     }
                 },
-                update = { playerView -> playerView.resizeMode = aspect.resizeMode },
+                update = { playerView ->
+                    playerView.player = mediaController
+                    playerView.resizeMode = aspect.resizeMode
+                },
                 modifier = frameModifier(aspect, video),
             )
         }
@@ -340,17 +359,20 @@ fun VideoPlayerScreen(
                 hasPrevious = neighbours.previousId != null,
                 hasNext = neighbours.nextId != null,
                 onBack = onBack,
-                onTogglePlay = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play() },
-                onBack10 = { exoPlayer.seekTo((exoPlayer.currentPosition - 10_000).coerceAtLeast(0L)) },
+                onTogglePlay = {
+                    val player = mediaController ?: return@PlayerOverlay
+                    if (player.isPlaying) player.pause() else player.play()
+                },
+                onBack10 = { mediaController?.seekTo(((mediaController?.currentPosition ?: 0L) - 10_000).coerceAtLeast(0L)) },
                 onForward10 = {
                     val limit = if (durationMs > 0) durationMs else Long.MAX_VALUE
-                    exoPlayer.seekTo((exoPlayer.currentPosition + 10_000).coerceAtMost(limit))
+                    mediaController?.seekTo(((mediaController?.currentPosition ?: 0L) + 10_000).coerceAtMost(limit))
                 },
                 onPrevious = { neighbours.previousId?.let(onOpenVideo) },
                 onNext = { neighbours.nextId?.let(onOpenVideo) },
                 onSpeed = {
                     speed = nextSpeed(speed)
-                    exoPlayer.setPlaybackSpeed(speed)
+                    mediaController?.setPlaybackSpeed(speed)
                 },
                 onToggleLock = {
                     locked = !locked
@@ -371,7 +393,7 @@ fun VideoPlayerScreen(
                 onSeekStart = { dragPosition = it },
                 onSeek = { dragPosition = it },
                 onSeekFinished = {
-                    dragPosition?.let { target -> exoPlayer.seekTo(target.toLong()) }
+                    dragPosition?.let { target -> mediaController?.seekTo(target.toLong()) }
                     dragPosition = null
                 },
             )
@@ -395,7 +417,7 @@ fun VideoPlayerScreen(
                 volume = volume,
                 onChange = {
                     volume = it
-                    exoPlayer.volume = it
+                    mediaController?.volume = it
                 },
                 onDismiss = { showVolume = false },
                 modifier = Modifier.align(Alignment.Center),
@@ -411,20 +433,20 @@ fun VideoPlayerScreen(
                 fullscreen = fullscreen,
                 orientation = orientation,
                 onSelectTrack = { choice ->
-                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
-                        .buildUpon()
-                        .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
-                        .apply {
-                            if (choice != null) {
-                                setOverrideForType(
-                                    TrackSelectionOverride(
-                                        choice.group.mediaTrackGroup,
-                                        choice.trackIndex,
-                                    ),
-                                )
-                            }
+                    mediaController?.let { player ->
+                        val parameters = player.trackSelectionParameters
+                            .buildUpon()
+                            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+                        if (choice != null) {
+                            parameters.setOverrideForType(
+                                TrackSelectionOverride(
+                                    choice.group.mediaTrackGroup,
+                                    choice.trackIndex,
+                                ),
+                            )
                         }
-                        .build()
+                        player.trackSelectionParameters = parameters.build()
+                    }
                     showSettings = false
                 },
                 onAspect = {
@@ -433,7 +455,7 @@ fun VideoPlayerScreen(
                 },
                 onSpeed = {
                     speed = nextSpeed(speed)
-                    exoPlayer.setPlaybackSpeed(speed)
+                    mediaController?.setPlaybackSpeed(speed)
                 },
                 onToggleLock = {
                     locked = !locked
