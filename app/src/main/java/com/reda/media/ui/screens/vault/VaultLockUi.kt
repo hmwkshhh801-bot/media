@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,6 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -57,84 +63,162 @@ fun LockModeSwitch(mode: LockMode, onChange: (LockMode) -> Unit) {
 }
 
 /**
- * A three by three pattern lock. Dragging over a dot adds it to the pattern; the dots
- * light up and a line follows the finger. Releasing reports the pattern as "0-4-8".
+ * A three by three pattern lock. The dots are hit by distance, not by the gesture
+ * detector's slop, so a dot responds the moment a finger is on it; the line follows the
+ * finger; a dot passed over on the way to another one is added automatically; and the
+ * finger can leave the grid and come back without breaking the pattern.
  */
 @Composable
 fun PatternLock(
     onComplete: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selected by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var pointer by remember { mutableStateOf(Offset.Zero) }
+    val haptics = LocalHapticFeedback.current
     val accent = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.onSurfaceVariant
-    val density = LocalDensity.current
+    val selected = remember { mutableStateListOf<Int>() }
+    val pointer = remember { mutableStateOf<Offset?>(null) }
 
-    Box(
+    Canvas(
         modifier = modifier
             .fillMaxWidth()
+            .widthIn(max = 320.dp)
             .aspectRatio(1f)
             .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { offset ->
-                        selected = emptyList()
-                        pointer = offset
-                        cellAt(offset, size.width.toFloat(), size.height.toFloat())?.let {
-                            selected = listOf(it)
+                awaitPointerEventScope {
+                    while (true) {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val side = minOf(size.width, size.height).toFloat()
+                        selected.clear()
+                        pointer.value = down.position
+                        dotAt(down.position, side)?.let { dot ->
+                            selected.add(dot)
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
-                    },
-                    onDrag = { change, _ ->
-                        pointer = change.position
-                        val cell = cellAt(change.position, size.width.toFloat(), size.height.toFloat())
-                        if (cell != null && !selected.contains(cell)) {
-                            selected = selected + cell
+                        val pointerId = down.id
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                            pointer.value = change.position
+                            val hit = dotAt(change.position, side)
+                            if (hit != null && !selected.contains(hit)) {
+                                addWithSkipped(selected, hit)
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            if (!change.pressed) {
+                                change.consume()
+                                break
+                            }
                         }
-                    },
-                    onDragEnd = {
-                        if (selected.size >= MIN_PATTERN) onComplete(selected.joinToString("-"))
-                        selected = emptyList()
-                    },
-                    onDragCancel = { selected = emptyList() },
-                )
+                        pointer.value = null
+                        if (selected.size >= MIN_PATTERN) {
+                            onComplete(selected.joinToString("-"))
+                        }
+                        selected.clear()
+                    }
+                }
             },
     ) {
-        Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-            val step = size.width / 3f
-            val radius = step * 0.12f
-            val points = (0 until 9).map { index ->
-                Offset(
-                    x = step * (index % 3) + step / 2f,
-                    y = step * (index / 3) + step / 2f,
-                )
-            }
-            selected.zipWithNext().forEach { (from, to) ->
-                drawLine(
-                    color = accent,
-                    start = points[from],
-                    end = points[to],
-                    strokeWidth = with(density) { 6.dp.toPx() },
-                    cap = StrokeCap.Round,
-                )
-            }
-            points.forEachIndexed { index, point ->
-                val isSelected = selected.contains(index)
+        val step = size.minDimension / 3f
+        val radius = step * 0.085f
+        val points = (0 until 9).map { index ->
+            Offset(
+                x = step * (index % 3) + step / 2f,
+                y = step * (index / 3) + step / 2f,
+            )
+        }
+        val stroke = step * 0.055f
+
+        // A soft glow under the line, then the line itself.
+        selected.zipWithNext().forEach { (from, to) ->
+            drawLine(
+                color = accent.copy(alpha = 0.22f),
+                start = points[from],
+                end = points[to],
+                strokeWidth = stroke * 2.4f,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = accent,
+                start = points[from],
+                end = points[to],
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+        val last = selected.lastOrNull()
+        val current = pointer.value
+        if (last != null && current != null) {
+            drawLine(
+                color = accent.copy(alpha = 0.55f),
+                start = points[last],
+                end = current,
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        points.forEachIndexed { index, point ->
+            val isSelected = selected.contains(index)
+            if (isSelected) {
                 drawCircle(
-                    color = if (isSelected) accent else idle.copy(alpha = 0.35f),
-                    radius = if (isSelected) radius * 1.5f else radius,
+                    color = accent.copy(alpha = 0.20f),
+                    radius = radius * 2.6f,
                     center = point,
                 )
+                drawCircle(color = accent, radius = radius * 1.35f, center = point)
+                drawCircle(color = Color.White.copy(alpha = 0.85f), radius = radius * 0.45f, center = point)
+            } else {
+                drawCircle(
+                    color = idle.copy(alpha = 0.30f),
+                    radius = radius,
+                    center = point,
+                    style = Stroke(width = stroke * 0.8f),
+                )
+                drawCircle(color = idle.copy(alpha = 0.18f), radius = radius * 0.55f, center = point)
             }
         }
     }
 }
 
-private fun cellAt(position: Offset, width: Float, height: Float): Int? {
-    if (width <= 0f || height <= 0f) return null
-    val column = (position.x / (width / 3f)).toInt()
-    val row = (position.y / (height / 3f)).toInt()
+/** The dot under a finger, if any, measured from the dot's centre. */
+internal fun dotAt(position: Offset, side: Float): Int? {
+    if (side <= 0f) return null
+    val step = side / 3f
+    val column = (position.x / step).toInt()
+    val row = (position.y / step).toInt()
     if (column !in 0..2 || row !in 0..2) return null
-    return row * 3 + column
+    val centre = Offset(step * column + step / 2f, step * row + step / 2f)
+    val distance = (position - centre).getDistance()
+    return if (distance <= step * 0.42f) row * 3 + column else null
+}
+
+/**
+ * Adds [index], and first the dot it jumps over when it is directly between the last dot
+ * and this one, so a line never skips a dot it crossed.
+ */
+internal fun addWithSkipped(selected: MutableList<Int>, index: Int) {
+    val last = selected.lastOrNull()
+    if (last != null) {
+        skippedDot(last, index)?.let { middle ->
+            if (!selected.contains(middle)) selected.add(middle)
+        }
+    }
+    selected.add(index)
+}
+
+internal fun skippedDot(from: Int, to: Int): Int? {
+    val rowFrom = from / 3
+    val columnFrom = from % 3
+    val rowTo = to / 3
+    val columnTo = to % 3
+    val rowDelta = rowTo - rowFrom
+    val columnDelta = columnTo - columnFrom
+    val straight = (rowDelta == 0 && kotlin.math.abs(columnDelta) == 2) ||
+        (columnDelta == 0 && kotlin.math.abs(rowDelta) == 2) ||
+        (kotlin.math.abs(rowDelta) == 2 && kotlin.math.abs(columnDelta) == 2)
+    if (!straight) return null
+    return ((rowFrom + rowTo) / 2) * 3 + ((columnFrom + columnTo) / 2)
 }
 
 private const val MIN_PATTERN = 4
