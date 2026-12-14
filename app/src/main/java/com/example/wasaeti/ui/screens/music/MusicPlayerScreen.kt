@@ -88,11 +88,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The gold the player is built around. */
-private val Gold = Color(0xFFE9B949)
-private val GoldDeep = Color(0xFF8A5B12)
-private val PlayerBlack = Color(0xFF0B0B0D)
-private val RowBlack = Color(0xFF141416)
+/**
+ * The player follows the app's purple, not the withdrawn black-and-gold design: the same
+ * background, card and accent colours every other section uses. The names are kept so the
+ * screen below reads unchanged.
+ */
+private val Gold = Color(0xFFC4B5FD)
+private val GoldDeep = Color(0xFF7C3AED)
+private val PlayerBlack = Color(0xFF120A1F)
+private val RowBlack = Color(0xFF1E1330)
+private val LightPurple = Color(0xFFC4B5FD)
 
 /**
  * The full music player, opened by tapping a song. It drives the same media session as the
@@ -207,7 +212,7 @@ fun MusicPlayerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(PlayerBlack, Color(0xFF1A1408)))),
+            .background(Brush.verticalGradient(listOf(PlayerBlack, Color(0xFF1E1330)))),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
