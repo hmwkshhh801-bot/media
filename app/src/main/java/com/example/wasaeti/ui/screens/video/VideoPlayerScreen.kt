@@ -235,6 +235,15 @@ fun VideoPlayerScreen(
         // The phone's own brightness comes back when the player closes.
         onDispose { com.example.wasaeti.ui.player.restoreBrightness(context) }
     }
+    // Written once the drag settles, not on every frame.
+    LaunchedEffect(screenBrightness) {
+        kotlinx.coroutines.delay(120)
+        com.example.wasaeti.ui.player.writeBrightnessValue(context, screenBrightness)
+    }
+    LaunchedEffect(mediaVolume) {
+        kotlinx.coroutines.delay(120)
+        com.example.wasaeti.ui.player.writeVolumeValue(context, mediaVolume)
+    }
 
     val previewLoader = remember(video?.uri) { video?.let { SeekPreviewLoader(context, it.uri) } }
     DisposableEffect(previewLoader) { onDispose { previewLoader?.release() } }
@@ -515,14 +524,8 @@ fun VideoPlayerScreen(
             ProPlayerControls(
                 brightness = screenBrightness,
                 volume = mediaVolume,
-                onBrightness = { value ->
-                    screenBrightness = value
-                    com.example.wasaeti.ui.player.writeBrightnessValue(context, value)
-                },
-                onVolume = { value ->
-                    mediaVolume = value
-                    com.example.wasaeti.ui.player.writeVolumeValue(context, value)
-                },
+                onBrightness = { value -> screenBrightness = value },
+                onVolume = { value -> mediaVolume = value },
                 title = video?.name.orEmpty(),
                 resolutionLabel = qualityLabel(video, playedHeight),
                 isPlaying = isPlaying,

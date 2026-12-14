@@ -124,6 +124,17 @@ fun VideoPlayerSurface(
     DisposableEffect(Unit) {
         onDispose { restoreBrightness(context) }
     }
+
+    // The sliders move continuously; the system is told once the finger settles instead of
+    // on every frame, which was a binder call per frame on the main thread.
+    LaunchedEffect(brightness) {
+        delay(120)
+        writeBrightnessValue(context, brightness)
+    }
+    LaunchedEffect(volume) {
+        delay(120)
+        writeVolumeValue(context, volume)
+    }
     var showAspect by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
     var showEnhancer by remember { mutableStateOf(false) }
@@ -276,14 +287,8 @@ fun VideoPlayerSurface(
                 durationMs = durationMs,
                 brightness = brightness,
                 volume = volume,
-                onBrightness = { value ->
-                    brightness = value
-                    writeBrightnessValue(context, value)
-                },
-                onVolume = { value ->
-                    volume = value
-                    writeVolumeValue(context, value)
-                },
+                onBrightness = { value -> brightness = value },
+                onVolume = { value -> volume = value },
                 scrubPreview = dragPosition?.let { ScrubPreview(previewFrame, it.toLong()) },
                 dragging = dragPosition != null,
                 speed = speed,
