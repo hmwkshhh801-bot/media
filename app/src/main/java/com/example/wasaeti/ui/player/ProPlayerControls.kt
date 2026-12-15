@@ -960,7 +960,7 @@ object PlayerMenuIcons {
     val repeat: ImageVector = Icons.Filled.Repeat
     val screenshot: ImageVector = Icons.Filled.PhotoCamera
     val rotateScreen: ImageVector = Icons.Filled.ScreenRotation
-    val background: ImageVector = Icons.Filled.PlayCircle
+    val background: ImageVector = Icons.Filled.PlayArrow
     val fullscreen: ImageVector = Icons.Filled.Fullscreen
     val menu: ImageVector = Icons.Filled.MoreVert
     val spacerHeight = 10.dp
