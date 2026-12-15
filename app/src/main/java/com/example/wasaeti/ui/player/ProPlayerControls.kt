@@ -206,9 +206,9 @@ fun ProPlayerControls(
     // A portrait phone has 336dp of width to work with: the transport, the padlock, the
     // speed chip and the expand icon only fit there at the compact size.
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 500
-    val transportGap = if (compact) 4.dp else 12.dp
-    val transportSize = if (compact) 36.dp else 48.dp
-    val playSize = if (compact) 44.dp else 52.dp
+    val transportGap = if (compact) 2.dp else 12.dp
+    val transportSize = if (compact) 34.dp else 48.dp
+    val playSize = if (compact) 40.dp else 52.dp
     val gapPx = with(density) { 10.dp.toPx() }
 
     Box(
@@ -598,7 +598,7 @@ fun ProPlayerControls(
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier
-                                .widthIn(min = if (compact) 40.dp else 52.dp)
+                                .widthIn(min = if (compact) 34.dp else 52.dp)
                                 .padding(horizontal = 8.dp, vertical = 5.dp),
                         )
                     }
