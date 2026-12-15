@@ -631,23 +631,26 @@ class VaultRepository @Inject constructor(
     suspend fun restore(id: String, target: Uri): Boolean = withContext(Dispatchers.IO) {
         val source = fileFor(id)
         if (!source.exists()) return@withContext false
-        val expected = itemsState.value.firstOrNull { it.id == id }?.sha256.orEmpty()
         val written = runCatching {
             val header = VaultCrypto.headerOf(source)
-            val digest = java.security.MessageDigest.getInstance("SHA-256")
             val stream = context.contentResolver.openOutputStream(target)
                 ?: return@withContext false
+            var total = 0L
             stream.use { out ->
                 for (index in 0 until header.chunks) {
+                    // Every chunk carries its own GCM tag, so a damaged chunk throws here
+                    // instead of being written out as a corrupt file.
                     val chunk = VaultCrypto.decryptChunkUsing(header, source, index)
-                    digest.update(chunk)
                     out.write(chunk)
+                    total += chunk.size
                 }
             }
-            digest.digest().joinToString("") { "%02x".format(it) }
+            total
         }.getOrNull() ?: return@withContext false
-        // The restored file must match the checksum recorded when it was encrypted.
-        expected.isEmpty() || written == expected
+        // The item's sha256 is taken over the encrypted file when it is stored, so it can
+        // never match the decrypted bytes. What proves the restore is the plain length in
+        // the header, plus the GCM tag on every chunk above.
+        written == VaultCrypto.headerOf(source).plainSize
     }
 
     /**
@@ -871,26 +874,22 @@ class VaultRepository @Inject constructor(
     suspend fun exportToFile(id: String, target: java.io.File): Boolean = withContext(Dispatchers.IO) {
         val source = fileFor(id)
         if (!source.exists()) return@withContext false
-        val expected = itemsState.value.firstOrNull { it.id == id }?.sha256.orEmpty()
         runCatching {
             val header = VaultCrypto.headerOf(source)
             target.parentFile?.mkdirs()
-            // The checksum is taken while the bytes are decrypted, so checking the copy
-            // costs no second read of the file.
-            val digest = java.security.MessageDigest.getInstance("SHA-256")
             java.io.FileOutputStream(target).use { out ->
                 for (index in 0 until header.chunks) {
-                    val chunk = VaultCrypto.decryptChunkUsing(header, source, index)
-                    digest.update(chunk)
-                    out.write(chunk)
+                    // A chunk whose tag does not verify throws here, so a damaged vault file
+                    // never reaches the player as a plausible but broken video.
+                    out.write(VaultCrypto.decryptChunkUsing(header, source, index))
                 }
             }
-            val written = digest.digest().joinToString("") { "%02x".format(it) }
-            // A short or damaged working copy used to be handed straight to the player,
-            // which then said the format was unsupported: the wrong answer, and one that
-            // hid a broken copy behind a codec message. The copy is only playable when it
-            // is the file that was put in the vault.
-            target.length() == header.plainSize && (expected.isEmpty() || written == expected)
+            // The item's sha256 is the digest of the ENCRYPTED file, recorded when it was
+            // stored. Comparing it with the decrypted bytes is what made every vault video
+            // answer "corrupt or unsupported" in 0.4.4: my check was wrong, not his file.
+            // The plain length from the header, plus the GCM tag on every chunk, is what
+            // proves the copy.
+            target.length() == header.plainSize
         }.getOrDefault(false)
     }
 
