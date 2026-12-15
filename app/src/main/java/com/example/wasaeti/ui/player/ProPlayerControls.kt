@@ -3,6 +3,7 @@ package com.example.wasaeti.ui.player
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Favorite
@@ -269,17 +271,37 @@ fun ProPlayerControls(
                 modifier = Modifier.weight(1f),
             )
             if (resolutionLabel.isNotEmpty()) {
-                ChromeChip(text = resolutionLabel, onClick = onQuality)
+                // A rounded square in the reference, not a pill.
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = chrome.copy(alpha = 0.16f),
+                    onClick = onQuality,
+                ) {
+                    Text(
+                        text = resolutionLabel,
+                        color = chrome,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                    )
+                }
             }
-            // The far end of the row: the playlist menu, exactly where the reference has it.
+            // The far end of the row, in the reference's order: the list glyph, then the
+            // three-dot menu. Neither sits in a circle.
             if (onQueue != null) {
                 IconButton(onClick = onQueue) {
                     Icon(
-                        imageVector = Icons.Filled.Menu,
+                        imageVector = Icons.AutoMirrored.Filled.List,
                         contentDescription = stringResource(R.string.player_queue),
                         tint = chrome,
                     )
                 }
+            }
+            IconButton(onClick = onMenu) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.player_menu),
+                    tint = chrome,
+                )
             }
         }
 
@@ -290,11 +312,12 @@ fun ProPlayerControls(
                 .align(Alignment.CenterStart)
                 .padding(start = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             FlatIcon(
-                icon = Icons.Filled.Settings,
-                description = stringResource(R.string.player_settings),
-                onClick = onQuality,
+                icon = Icons.Filled.Crop,
+                description = stringResource(R.string.player_aspect),
+                onClick = onAspect,
             )
             VerticalLevel(
                 value = volume,
@@ -311,21 +334,35 @@ fun ProPlayerControls(
                 .align(Alignment.CenterEnd)
                 .padding(end = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             FlatIcon(
                 icon = Icons.Filled.ScreenRotation,
                 description = stringResource(R.string.player_rotate),
                 onClick = onRotate,
+                circle = false,
             )
             FlatIcon(
                 icon = Icons.Filled.Lock,
                 description = stringResource(R.string.player_lock),
                 onClick = onLock,
             )
+            // The small empty ring his image draws between the lock and the expand square.
+            Box(
+                modifier = Modifier
+                    .size(16.dp)
+                    .border(1.5.dp, chrome.copy(alpha = 0.7f), CircleShape),
+            )
             FlatIcon(
-                icon = Icons.Filled.Crop,
+                icon = Icons.Filled.Fullscreen,
                 description = stringResource(R.string.player_aspect),
                 onClick = onAspect,
+            )
+            FlatIcon(
+                icon = Icons.Filled.Menu,
+                description = stringResource(R.string.player_menu),
+                onClick = onMenu,
+                circle = false,
             )
             VerticalLevel(
                 value = brightness,
@@ -436,6 +473,7 @@ fun ProPlayerControls(
                     icon = Icons.Filled.LockOpen,
                     description = stringResource(R.string.player_lock),
                     onClick = onLock,
+                    circle = false,
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 // The transport group sits in the middle of the row, in the reference's
@@ -443,7 +481,7 @@ fun ProPlayerControls(
                 Row(
                     modifier = Modifier.align(Alignment.Center),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     StepButton(
                         icon = Icons.Filled.Replay10,
@@ -499,13 +537,6 @@ fun ProPlayerControls(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (subtitleTracks > 0) {
-                        FlatIcon(
-                            icon = Icons.Filled.Subtitles,
-                            description = stringResource(R.string.player_subtitles),
-                            onClick = onSubtitles,
-                        )
-                    }
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = chrome.copy(alpha = 0.14f),
@@ -522,11 +553,6 @@ fun ProPlayerControls(
                         icon = if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                         description = stringResource(R.string.player_fullscreen),
                         onClick = onFullscreen,
-                    )
-                    FlatIcon(
-                        icon = Icons.Filled.MoreVert,
-                        description = stringResource(R.string.player_menu),
-                        onClick = onMenu,
                     )
                 }
                 }
@@ -564,13 +590,20 @@ private fun FlatIcon(
     icon: ImageVector,
     description: String,
     onClick: () -> Unit,
+    circle: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     IconButton(
         onClick = onClick,
         modifier = modifier
             .size(38.dp)
-            .background(Color(0xFF46464A), CircleShape),
+            .then(
+                if (circle) {
+                    Modifier.background(Color(0xFF46464A), CircleShape)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Icon(
             imageVector = icon,
