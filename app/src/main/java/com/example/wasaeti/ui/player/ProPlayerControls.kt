@@ -335,9 +335,9 @@ fun ProPlayerControls(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 56.dp, top = 88.dp, bottom = 104.dp),
+                .padding(start = 56.dp, top = 80.dp, bottom = 96.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FlatIcon(
                 icon = Icons.Filled.Crop,
@@ -372,9 +372,9 @@ fun ProPlayerControls(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 56.dp, top = 88.dp, bottom = 104.dp),
+                .padding(end = 56.dp, top = 80.dp, bottom = 96.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FlatIcon(
                 icon = Icons.Filled.ScreenRotation,
