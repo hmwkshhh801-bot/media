@@ -88,7 +88,7 @@ class PlayerOverlapTest {
         }
 
         val report = StringBuilder()
-        report.appendLine("=== $name: ${root.width.value} x ${root.height.value} dp ===")
+        report.appendLine("=== $name: ${root.right.value - root.left.value} x ${root.bottom.value - root.top.value} dp ===")
         found.toSortedMap().forEach { (key, r) ->
             report.appendLine(
                 "%-22s left=%6.1f top=%6.1f right=%6.1f bottom=%6.1f".format(
