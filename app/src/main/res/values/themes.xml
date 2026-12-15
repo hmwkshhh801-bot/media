@@ -3,5 +3,7 @@
     <!-- Platform theme only: colours, type and shapes come from Compose. -->
     <style name="Theme.Media" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <!-- He cancelled the click sound: no system touch sound, no app sound, ever. -->
+        <item name="android:soundEffectsEnabled">false</item>
     </style>
 </resources>
