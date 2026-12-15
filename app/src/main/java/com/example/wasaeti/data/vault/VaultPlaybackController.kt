@@ -4,7 +4,8 @@ import android.content.Context
 import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import com.example.wasaeti.playback.MediaConnection
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -29,8 +30,13 @@ class VaultPlaybackController @Inject constructor(
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var player: ExoPlayer? = null
+    // The session the whole app plays through. The vault used to build its own ExoPlayer
+    // here, which meant two decoders and two players alive whenever a vault file was open
+    // while anything else played.
+    private var player: MediaController? = null
     private var playingFile: File? = null
+    private var vaultUri: android.net.Uri? = null
+    private var listening = false
 
     init {
         // A previous run of the app can leave a decrypted copy behind if Android killed it
@@ -50,7 +56,7 @@ class VaultPlaybackController @Inject constructor(
     private val stateInternal = MutableStateFlow(VaultPlaybackState())
     val state: StateFlow<VaultPlaybackState> = stateInternal.asStateFlow()
 
-    fun exoPlayer(): ExoPlayer? = player
+    fun sharedPlayer(): Player? = player
 
     fun savedPosition(id: String): Long = positions[id] ?: 0L
 
@@ -76,8 +82,8 @@ class VaultPlaybackController @Inject constructor(
     // it finish in the background and then build a player nobody was watching: work after
     // the page was gone and a hidden player holding a decoder.
     private var streamJob: kotlinx.coroutines.Job? = null
-    private val playerState = MutableStateFlow<ExoPlayer?>(null)
-    val playerFlow: kotlinx.coroutines.flow.StateFlow<ExoPlayer?> = playerState.asStateFlow()
+    private val playerState = MutableStateFlow<Player?>(null)
+    val playerFlow: kotlinx.coroutines.flow.StateFlow<Player?> = playerState.asStateFlow()
 
     fun play(item: VaultItem) {
         requireMainThread()
@@ -111,31 +117,61 @@ class VaultPlaybackController @Inject constructor(
                     return@withContext
                 }
                 playingFile = local
-                val created = buildPlayer(android.net.Uri.fromFile(local), item)
-                player = created
-                playerState.value = created
+                attachShared(android.net.Uri.fromFile(local), item)
             }
         }
     }
 
     /**
-     * One player, one real file. The mime type is deliberately not forced: the file is a
-     * real file on disk now, so the extractor is chosen by looking at the bytes. Telling
-     * Media3 what to expect from a stored label is how a playable file gets refused.
+     * One player for the whole app: the vault hands its decrypted file to the same session
+     * the video and music screens drive, so a vault film and a song can never be two
+     * decoders running at once.
      */
-    private fun buildPlayer(uri: android.net.Uri, item: VaultItem): ExoPlayer {
-        val created = ExoPlayer.Builder(context).build()
-        created.addListener(
-            object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
-                }
-            },
-        )
-        created.setMediaItem(MediaItem.Builder().setUri(uri).build())
-        created.prepare()
-        created.playWhenReady = true
-        return created
+    private fun attachShared(uri: android.net.Uri, item: VaultItem) {
+        vaultUri = uri
+        MediaConnection.connect(context) { controller ->
+            if (controller == null) {
+                stateInternal.value = stateInternal.value.copy(isPlaying = false, failed = true)
+                return@connect
+            }
+            player = controller
+            if (!listening) {
+                listening = true
+                controller.addListener(
+                    object : Player.Listener {
+                        override fun onIsPlayingChanged(isPlaying: Boolean) {
+                            if (isOurs(controller)) {
+                                stateInternal.value = stateInternal.value.copy(isPlaying = isPlaying)
+                            }
+                        }
+
+                        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                            // Something else took the session. The decrypted copy is no
+                            // longer in use, so it goes now rather than sitting in the cache.
+                            if (!isOurs(controller)) {
+                                discardWorkingCopy()
+                                stateInternal.value = VaultPlaybackState()
+                            }
+                        }
+                    },
+                )
+            }
+            controller.setMediaItem(MediaItem.Builder().setUri(uri).build())
+            controller.prepare()
+            controller.playWhenReady = true
+            playerState.value = controller
+        }
+    }
+
+    private fun isOurs(controller: Player): Boolean {
+        val mine = vaultUri ?: return false
+        return controller.currentMediaItem?.localConfiguration?.uri == mine
+    }
+
+    private fun discardWorkingCopy() {
+        val stale = playingFile ?: return
+        playingFile = null
+        scope.launch { withContext(Dispatchers.IO) { runCatching { stale.delete() } } }
     }
 
     fun setMinimized(minimized: Boolean) {
@@ -160,15 +196,19 @@ class VaultPlaybackController @Inject constructor(
         streamJob?.cancel()
         streamJob = null
         playerState.value = null
-        player?.release()
+        // The session itself belongs to the app and is never released here: only the vault's
+        // own media item is taken off it. Releasing the controller would kill whatever else
+        // is playing, which is exactly what a second player used to avoid.
+        val active = player
+        if (active != null && isOurs(active)) {
+            active.stop()
+            active.clearMediaItems()
+        }
         player = null
+        vaultUri = null
         // The decrypted copy is a working file only; it never outlives the playback, and
         // it is deleted off the main thread so leaving never waits on the disk.
-        val stale = playingFile
-        playingFile = null
-        if (stale != null) {
-            scope.launch { withContext(Dispatchers.IO) { runCatching { stale.delete() } } }
-        }
+        discardWorkingCopy()
     }
 }
 
