@@ -196,18 +196,6 @@ fun VideoPlayerScreen(
         mutableStateOf(com.example.wasaeti.ui.player.PlayerPrefs.backgroundPlayback(context))
     }
 
-    // The orientation comes from the file's own real dimensions, read while the screen is
-    // still being built, so the picture is never laid out in the wrong shape first and then
-    // flipped under him. A file the player cannot measure falls back to the phone's own
-    // rotation, and a file that reports its size later still corrects it below.
-    val fileOrientation = remember(video?.id) {
-        readFileOrientation(context, video?.uri)
-    }
-    LaunchedEffect(fileOrientation) {
-        val activity = context as? Activity ?: return@LaunchedEffect
-        if (orientation != OrientationMode.AUTO) return@LaunchedEffect
-        activity.requestedOrientation = fileOrientation
-    }
 
     // The floating window needs the draw-over-other-apps permission; the player asks for
     // it once and then remembers the answer the system keeps.
@@ -234,6 +222,18 @@ fun VideoPlayerScreen(
     var showVolume by remember { mutableStateOf(false) }
     var fullscreen by remember { mutableStateOf(true) }
     var orientation by remember { mutableStateOf(OrientationMode.AUTO) }
+    // The orientation comes from the file's own real dimensions, read while the screen is
+    // still being built, so the picture is never laid out in the wrong shape first and then
+    // flipped under him. A file the player cannot measure falls back to the phone's own
+    // rotation, and a file that reports its size later still corrects it below.
+    val fileOrientation = remember(video?.id) {
+        readFileOrientation(context, video?.uri)
+    }
+    LaunchedEffect(fileOrientation) {
+        val activity = context as? Activity ?: return@LaunchedEffect
+        if (orientation != OrientationMode.AUTO) return@LaunchedEffect
+        activity.requestedOrientation = fileOrientation
+    }
     var dragPosition by remember { mutableStateOf<Float?>(null) }
     var previewFrame by remember { mutableStateOf<Bitmap?>(null) }
     var videoTracks by remember { mutableStateOf<List<TrackChoice>>(emptyList()) }
