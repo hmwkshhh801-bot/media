@@ -101,6 +101,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /** The picture colour used for the progress bar and every active element. */
 // The green his reference draws: sampled from the bar and knob of image one (24, 216, 152).
@@ -209,6 +211,7 @@ fun ProPlayerControls(
     // A portrait phone has 336dp of width to work with: the transport, the padlock, the
     // speed chip and the expand icon only fit there at the compact size.
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 500
+    val speedLabel = stringResource(R.string.player_speed)
     // His design spec: the two edge rails fade out a moment after the last touch and come
     // back when he taps that edge. They never hide while a finger is on them.
     var railsVisible by remember { mutableStateOf(true) }
@@ -347,9 +350,16 @@ fun ProPlayerControls(
             }
         }
 
-        // Brightness on the picture's start edge, volume on its end edge: the way round he
-        // asked for, each a real slider wired to the system control, drawn thin so it reads
-        // as a slider and not as a slab lying over the film.
+        // The brightness slider rides the picture's own edge, as a thin rail with its icon
+        // under it, instead of sharing the icon column: at 360dp of height the icon column
+        // plus a slider did not fit and the two ran into each other.
+        // Both rails and both sliders sit in a left-to-right space: his reference puts the
+        // brightness rail and the picture-shape icon on the picture's left edge and the
+        // volume rail with the four icons on its right, in Arabic as well as in English.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides
+                androidx.compose.ui.unit.LayoutDirection.Ltr,
+        ) {
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -363,14 +373,6 @@ fun ProPlayerControls(
                 onClick = onAspect,
             )
         }
-
-        // The brightness slider rides the picture's own edge, as a thin rail with its icon
-        // under it, instead of sharing the icon column: at 360dp of height the icon column
-        // plus a slider did not fit and the two ran into each other.
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalLayoutDirection provides
-                androidx.compose.ui.unit.LayoutDirection.Ltr,
-        ) {
         EdgeSlider(
             value = brightness,
             description = stringResource(R.string.player_brightness),
@@ -387,7 +389,20 @@ fun ProPlayerControls(
                 .padding(top = 64.dp, bottom = 108.dp),
         )
 
-        // The end rail, stacked the way the reference stacks it: the bare rotate arrow, the
+        EdgeSlider(
+            value = volume,
+            description = stringResource(R.string.player_volume),
+            icon = Icons.Filled.VolumeUp,
+            onChange = onVolume,
+            alpha = railAlpha,
+            onTouch = { railsVisible = true; railTouchedAt = System.currentTimeMillis() },
+            onDragging = { railDragging = it },
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(top = 64.dp, bottom = 108.dp),
+        )
+                // The end rail, stacked the way the reference stacks it: the bare rotate arrow, the
         // padlock, the expand square, the bare menu glyph. The volume slider has its own
         // rail on the picture's edge.
         Column(
@@ -421,19 +436,6 @@ fun ProPlayerControls(
             )
         }
 
-        EdgeSlider(
-            value = volume,
-            description = stringResource(R.string.player_volume),
-            icon = Icons.Filled.VolumeUp,
-            onChange = onVolume,
-            alpha = railAlpha,
-            onTouch = { railsVisible = true; railTouchedAt = System.currentTimeMillis() },
-            onDragging = { railDragging = it },
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .padding(top = 64.dp, bottom = 108.dp),
-        )
         }
 
         Column(
@@ -621,6 +623,11 @@ fun ProPlayerControls(
                         shape = RoundedCornerShape(50),
                         color = chrome.copy(alpha = 0.14f),
                         onClick = onSpeed,
+                        // Its own description, so the measurement table sees the speed
+                        // control as a control and can prove where it sits.
+                        modifier = Modifier.semantics {
+                            contentDescription = speedLabel
+                        },
                     ) {
                         Text(
                             text = String.format(java.util.Locale.US, "%.1fX", speed),
