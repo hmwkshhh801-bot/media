@@ -110,7 +110,6 @@ fun CreateVaultPinScreen(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(VaultLockTop, VaultLockBottom)))
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
             // Tight enough that nothing has to be scrolled to reach a digit, a delete or the
             // confirm button; the scroll stays only as a safety net on a very small screen.
             .padding(horizontal = 18.dp, vertical = 6.dp),

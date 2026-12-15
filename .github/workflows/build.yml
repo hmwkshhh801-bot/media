@@ -58,6 +58,49 @@ jobs:
             --notes "Unit test result from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
             --prerelease
 
+      - name: Render the player chrome so the layout can be looked at
+        # The pictures compared with his reference come from the app's own drawing, on the
+        # JVM, not from arithmetic on the dp values. Proof, not a gate: a failing render
+        # never stops the APK.
+        continue-on-error: true
+        run: |
+          ./gradlew testDebugUnitTest --tests "*PlayerChromeScreenshotTest*" --tests "*PlayerOverlapTest*" --rerun-tasks --stacktrace 2>&1 | tee render-output.txt | tail -120
+          ls -l app/build/screenshots || true
+
+      - name: Publish the rendered player screenshots so they can be looked at
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The log always ships, even when no picture was produced: the reason the render
+          # failed has to be readable without a token.
+          {
+            echo "=== render step (last 120 lines) ==="
+            tail -120 render-output.txt || true
+            echo
+            echo
+            echo "=== test failures ==="
+            for f in app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -f "$f" ] || continue
+              grep -oE "<failure[^>]*>|<error[^>]*>" "$f" | head -5 || true
+              sed -n 's/.*<failure message="\([^"]*\)".*/\1/p' "$f" | head -5 || true
+              sed -n 's/.*message="\([^"]*\)".*/\1/p' "$f" | head -8 || true
+            done
+            echo
+            echo "=== files ==="
+            ls -l app/build/screenshots 2>/dev/null || echo "no screenshot directory"
+          } > render-result.txt
+          assets="render-result.txt"
+          if ls app/build/screenshots/*.png >/dev/null 2>&1; then assets="$assets app/build/screenshots/*.png"; fi
+          if ls app/build/screenshots/overlaps-*.txt >/dev/null 2>&1; then assets="$assets app/build/screenshots/overlaps-*.txt"; fi
+          gh release delete player-screenshots --yes --cleanup-tag 2>/dev/null || true
+          gh release create player-screenshots $assets \
+            --title "Rendered player chrome" \
+            --notes "Rendered by the app itself from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER}). render-result.txt says what the step did." \
+            --prerelease
+
       - name: Upload debug APK as a run artifact
         uses: actions/upload-artifact@v7
         with:

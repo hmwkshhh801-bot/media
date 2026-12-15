@@ -37,10 +37,14 @@
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
 
+    <!-- Predictive back is off on purpose. With it on, the system draws the screen being left
+         as a snapshot over the screen being opened, and because the navigation graph has no
+         transitions the two sit in the same place for those frames: that is the page-on-page
+         stacking he reported. A back press is now one instant swap. -->
     <application
         android:name=".MediaApplication"
         android:allowBackup="false"
-        android:enableOnBackInvokedCallback="true"
+        android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"

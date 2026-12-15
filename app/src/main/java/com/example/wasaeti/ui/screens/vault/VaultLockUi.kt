@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -88,10 +89,14 @@ fun PatternLock(
 
     // Two layers: the dots and the finished line only redraw when a dot is added, and the
     // line that follows the finger has its own layer. That keeps every finger move cheap.
+    // The board is as large as the screen allows: never wider than 320dp, and never so tall
+    // that it pushes the title, the dots or the switch off the bottom of a short phone.
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val boardSide = minOf(320.dp, (screenHeight * 0.42f).dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = 320.dp)
+            .widthIn(max = boardSide)
             .aspectRatio(1f)
             // Without this the line that follows the finger paints outside the grid and
             // over whatever is around it.
@@ -274,12 +279,12 @@ fun NumberPad(
     val rows = listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         rows.forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             ) {
                 row.forEach { digit ->
                     KeypadKey(
@@ -295,7 +300,7 @@ fun NumberPad(
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         ) {
             Box(modifier = Modifier.weight(1f))
             KeypadKey(
@@ -324,7 +329,11 @@ fun NumberPad(
 @Composable
 private fun KeypadKey(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.size(54.dp),
+        // The key takes the width the row gives it and stays round, so the pad grows with
+        // the screen instead of sitting at a fixed 54dp in the middle of a big one.
+        modifier = modifier
+            .aspectRatio(1f)
+            .heightIn(max = 76.dp),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
         onClick = onClick,
