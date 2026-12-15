@@ -1,0 +1,120 @@
+package com.example.wasaeti.ui.player
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.DpRect
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Measures the chrome instead of looking at it: every control the player draws is found by
+ * its content description, its bounds are read from the layout, and every pair is checked for
+ * an intersection. His rule is that nothing may sit on top of anything else, so this test
+ * fails when two controls share a pixel.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class PlayerOverlapTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val descriptions = listOf(
+        "action_back", "player_queue", "player_menu", "player_aspect", "player_volume",
+        "player_brightness", "player_rotate", "player_lock", "player_back_10",
+        "player_previous", "player_forward_10", "player_next", "player_fullscreen",
+    )
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi")
+    fun landscapeNothingOverlaps() = measure("landscape")
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
+    fun portraitNothingOverlaps() = measure("portrait")
+
+    private fun measure(name: String) {
+        compose.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    ProPlayerControls(
+                        title = "Khamsen.E14.mp4",
+                        resolutionLabel = "1080p",
+                        onQuality = {}, isPlaying = true, locked = false,
+                        positionMs = 185_000L, durationMs = 1_832_000L,
+                        scrubPreview = null, dragging = false, speed = 1.0f,
+                        aspect = PlayerAspect.FIT_H, fullscreen = true, subtitleTracks = 0,
+                        hasPrevious = true, hasNext = true, sleepLabel = null,
+                        onBack = {}, onTogglePlay = {}, onBack10 = {}, onForward10 = {},
+                        onPrevious = {}, onNext = {}, onSpeed = {}, onLock = {}, onUnlock = {},
+                        onAspect = {}, onMenu = {}, onQueue = {}, onSubtitles = {},
+                        onRotate = {}, onFullscreen = {}, onFloat = {},
+                        brightness = 0.6f, volume = 0.45f,
+                        onBrightness = {}, onVolume = {},
+                        onSeekStart = {}, onSeek = {}, onSeekFinished = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        val root: DpRect = compose.onRoot().getUnclippedBoundsInRoot()
+        val found = mutableMapOf<String, DpRect>()
+        for (description in descriptions) {
+            val nodes: List<SemanticsNodeInteraction> =
+                compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().indices.map {
+                    compose.onAllNodesWithContentDescription(description)[it]
+                }
+            nodes.forEachIndexed { index, node ->
+                val key = if (nodes.size > 1) "$description#$index" else description
+                found[key] = node.getUnclippedBoundsInRoot()
+            }
+        }
+
+        val report = StringBuilder()
+        report.appendLine("=== $name: ${root.width.value} x ${root.height.value} dp ===")
+        found.toSortedMap().forEach { (key, r) ->
+            report.appendLine(
+                "%-22s left=%6.1f top=%6.1f right=%6.1f bottom=%6.1f".format(
+                    key, r.left.value, r.top.value, r.right.value, r.bottom.value,
+                ),
+            )
+        }
+        val keys = found.keys.toList()
+        var collisions = 0
+        for (i in keys.indices) {
+            for (j in i + 1 until keys.size) {
+                val a = found.getValue(keys[i])
+                val b = found.getValue(keys[j])
+                val overlapX = minOf(a.right.value, b.right.value) - maxOf(a.left.value, b.left.value)
+                val overlapY = minOf(a.bottom.value, b.bottom.value) - maxOf(a.top.value, b.top.value)
+                if (overlapX > 0.5f && overlapY > 0.5f) {
+                    collisions++
+                    report.appendLine(
+                        "COLLISION %s with %s: %.1f x %.1f dp".format(keys[i], keys[j], overlapX, overlapY),
+                    )
+                }
+            }
+        }
+        report.appendLine("controls measured: ${keys.size}, pairs checked: ${keys.size * (keys.size - 1) / 2}, collisions: $collisions")
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "overlaps-$name.txt").writeText(report.toString())
+        assertTrue("controls overlap in $name:\n$report", collisions == 0)
+    }
+}
