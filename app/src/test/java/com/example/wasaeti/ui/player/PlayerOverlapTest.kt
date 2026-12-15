@@ -102,16 +102,31 @@ class PlayerOverlapTest {
 
         val root: DpRect = compose.onRoot().getUnclippedBoundsInRoot()
         val found = mutableMapOf<String, DpRect>()
+        // The unmerged tree, so a control inside a clickable row is still found on its own.
+        // Two nodes that describe the same rectangle are one control: keeping both would
+        // report a control as sitting on top of itself.
+        val seen = mutableSetOf<String>()
         for (description in descriptions()) {
+            val all = compose.onAllNodesWithContentDescription(description, useUnmergedTree = true)
             val nodes: List<SemanticsNodeInteraction> =
-                compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().indices.map {
-                    compose.onAllNodesWithContentDescription(description)[it]
-                }
+                all.fetchSemanticsNodes().indices.map { all[it] }
             nodes.forEachIndexed { index, node ->
+                val rect = node.getUnclippedBoundsInRoot()
+                val stamp = "%.1f,%.1f,%.1f,%.1f".format(
+                    rect.left.value, rect.top.value, rect.right.value, rect.bottom.value,
+                )
+                if (!seen.add(stamp)) return@forEachIndexed
                 val key = if (nodes.size > 1) "$description#$index" else description
-                found[key] = node.getUnclippedBoundsInRoot()
+                found[key] = rect
             }
         }
+        // A table that measures fewer controls than the player draws is not evidence: a
+        // control that dropped out of the tree reads exactly like one that is fine.
+        assertTrue(
+            "only ${found.size} controls were found in $name, the player draws at least 14:" +
+                " the measurement itself is broken\n$found",
+            found.size >= 14,
+        )
 
         val report = StringBuilder()
         report.appendLine("=== $name: ${root.right.value - root.left.value} x ${root.bottom.value - root.top.value} dp ===")
