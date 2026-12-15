@@ -104,7 +104,7 @@ fun LockEntry(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+            .padding(horizontal = 18.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -118,7 +118,7 @@ fun LockEntry(
             text = stringResource(R.string.vault_pin_enter_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
+            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
         )
 
         if (unlocking) {
@@ -165,7 +165,11 @@ fun LockEntry(
                 onDigit = { digit ->
                     if (unlocking) return@NumberPad
                     if (pin.length < 6) pin += digit
-                    if (pin.length >= 4) onUnlock(pin)
+                    // Six digits is what the create screen saves, so six is what unlocks by
+                    // itself. It used to submit at four, so a six digit passcode was checked
+                    // after four digits and always answered "wrong passcode": the pad that
+                    // rejected the right code. A shorter older code uses the button below.
+                    if (pin.length == 6) onUnlock(pin)
                 },
                 onDelete = { pin = pin.dropLast(1) },
                 modifier = Modifier.fillMaxWidth(0.8f),
