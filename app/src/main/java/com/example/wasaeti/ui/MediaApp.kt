@@ -101,15 +101,9 @@ fun MediaApp(
                             title = stringResource(R.string.settings_appearance_change),
                             onBack = { navController.popBackStack() },
                         )
-                    } else if (currentDestination != null) {
+                    } else if (currentDestination != null && currentRoute != MediaDestination.VIDEOS.route) {
                         MediaTopBar(
-                            // The videos screen carries its own title, laid out the way the
-                            // reference shows it, so the bar keeps only the settings button.
-                            title = if (currentRoute == MediaDestination.VIDEOS.route) {
-                                ""
-                            } else {
-                                stringResource(currentDestination.labelRes)
-                            },
+                            title = stringResource(currentDestination.labelRes),
                             actions = {
                                 IconButton(
                                     onClick = {

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -204,6 +205,10 @@ fun VideosScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            // This page has no bar above it any more: its own title row is the first thing
+            // on the screen, so it takes the status bar's height itself instead of sitting
+            // under the clock.
+            .statusBarsPadding()
             .background(VideoScreenBackground),
     ) {
         if (!status.canRead) {
