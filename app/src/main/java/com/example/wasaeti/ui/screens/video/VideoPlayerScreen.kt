@@ -79,6 +79,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -231,6 +232,9 @@ fun VideoPlayerScreen(
     var videoTracks by remember { mutableStateOf<List<TrackChoice>>(emptyList()) }
     var audioTracks by remember { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
     var showAudioTracks by remember { mutableStateOf(false) }
+    var mirror by remember { mutableStateOf(false) }
+    var abStart by remember { mutableStateOf<Long?>(null) }
+    var abEnd by remember { mutableStateOf<Long?>(null) }
     // The height the player itself reports, so the quality chip tells the truth about the
     // file that is open even when MediaStore has no size for it.
     var playedHeight by remember { mutableIntStateOf(0) }
@@ -348,6 +352,9 @@ fun VideoPlayerScreen(
                 // Only the second that is showing goes into state, so the screen is not
                 // recomposed twice a second while he is just watching.
                 val next = player.currentPosition
+                val a = abStart
+                val b = abEnd
+                if (a != null && b != null && next >= b) player.seekTo(a)
                 if (next / 1000L != positionMs / 1000L) positionMs = next
                 val total = player.duration.coerceAtLeast(0L)
                 if (total != durationMs) durationMs = total
@@ -469,7 +476,9 @@ fun VideoPlayerScreen(
                     playerView.player = mediaController
                     playerView.resizeMode = aspect.resizeMode
                 },
-                modifier = frameModifier(aspect, video).videoZoom(zoom),
+                modifier = frameModifier(aspect, video)
+                    .graphicsLayer { scaleX = if (mirror) -1f else 1f }
+                    .videoZoom(zoom),
             )
         }
 
@@ -810,6 +819,19 @@ fun VideoPlayerScreen(
             MoreSheet(
                 isFavourite = favourites.contains(viewModel.videoId),
                 hasSubtitles = videoTracks.any { it.group.type == C.TRACK_TYPE_TEXT },
+                mirror = mirror,
+                onMirror = { mirror = !mirror; showMenu = false },
+                abRepeat = abEnd != null,
+                onAbRepeat = {
+                    val now = mediaController?.currentPosition ?: 0L
+                    val start = abStart
+                    when {
+                        start == null -> abStart = now
+                        abEnd == null && now > start -> abEnd = now
+                        else -> { abStart = null; abEnd = null }
+                    }
+                    showMenu = false
+                },
                 onAudioTracks = if (audioTracks.size > 1) {
                     { showAudioTracks = true; showMenu = false }
                 } else {
