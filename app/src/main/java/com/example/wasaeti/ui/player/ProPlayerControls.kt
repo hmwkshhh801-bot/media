@@ -100,6 +100,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.LaunchedEffect
 
 /** The picture colour used for the progress bar and every active element. */
 // The green his reference draws: sampled from the bar and knob of image one (24, 216, 152).
