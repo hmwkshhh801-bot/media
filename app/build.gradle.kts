@@ -20,6 +20,14 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The screenshot test renders the real player chrome on the JVM through Robolectric, so
+    // the pictures compared with his reference are the app's own drawing and not arithmetic.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
+        }
+    }
     signingConfigs {
         // One key for every build, kept with the project, so each new APK installs straight
         // over the copy already on the phone instead of clashing with it.
@@ -112,14 +120,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
-    // The screenshot test renders the real player chrome on the JVM through Robolectric, so
-    // the pictures compared with his reference are the app's own drawing and not arithmetic.
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-            isReturnDefaultValues = true
-        }
-    }
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.compose.ui.test.manifest)
