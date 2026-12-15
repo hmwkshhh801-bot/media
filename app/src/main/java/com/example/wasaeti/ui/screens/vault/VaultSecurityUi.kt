@@ -728,6 +728,11 @@ fun VaultLockChangeDialog(
         return
     }
 
+    // The switch has to change the panel. This dialog passed an empty lambda, so pressing
+    // أرقام flipped only the chip and the pattern stayed on the screen: the pad never
+    // appeared and nothing on the page changed, which is exactly what he reported.
+    var chosenMode by remember(mode) { mutableStateOf(mode) }
+
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
@@ -739,8 +744,8 @@ fun VaultLockChangeDialog(
             Column(verticalArrangement = Arrangement.SpaceBetween) {
                 Box(modifier = Modifier.weight(1f)) {
                     LockSetup(
-                        mode = mode,
-                        onModeChange = { },
+                        mode = chosenMode,
+                        onModeChange = { chosenMode = it },
                         onCreate = { secret, confirmation, newMode ->
                             working = true
                             onChange(current, secret, confirmation, newMode) { ok ->
