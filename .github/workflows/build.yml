@@ -58,6 +58,29 @@ jobs:
             --notes "Unit test result from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
             --prerelease
 
+      - name: Render the player chrome so the layout can be looked at
+        # The pictures compared with his reference come from the app's own drawing, on the
+        # JVM, not from arithmetic on the dp values. Proof, not a gate: a failing render
+        # never stops the APK.
+        continue-on-error: true
+        run: |
+          ./gradlew testDebugUnitTest --tests "*PlayerChromeScreenshotTest*" --rerun-tasks --stacktrace 2>&1 | tail -80
+          ls -l app/build/screenshots || true
+
+      - name: Publish the rendered player screenshots so they can be looked at
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ls app/build/screenshots/*.png >/dev/null 2>&1 || { echo "no screenshots were produced"; exit 0; }
+          gh release delete player-screenshots --yes --cleanup-tag 2>/dev/null || true
+          gh release create player-screenshots app/build/screenshots/*.png \
+            --title "Rendered player chrome" \
+            --notes "Rendered by the app itself from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER})." \
+            --prerelease
+
       - name: Upload debug APK as a run artifact
         uses: actions/upload-artifact@v7
         with:
