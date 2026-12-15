@@ -196,11 +196,6 @@ fun VideoPlayerScreen(
         mutableStateOf(com.example.wasaeti.ui.player.PlayerPrefs.backgroundPlayback(context))
     }
 
-    // The phone keeps its own rotation setting: a portrait video stays portrait, a
-    // landscape one turns with the device, and nothing is forced either way.
-    LaunchedEffect(Unit) {
-        (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
 
     // The floating window needs the draw-over-other-apps permission; the player asks for
     // it once and then remembers the answer the system keeps.
@@ -227,6 +222,18 @@ fun VideoPlayerScreen(
     var showVolume by remember { mutableStateOf(false) }
     var fullscreen by remember { mutableStateOf(true) }
     var orientation by remember { mutableStateOf(OrientationMode.AUTO) }
+    // The orientation comes from the file's own real dimensions, read while the screen is
+    // still being built, so the picture is never laid out in the wrong shape first and then
+    // flipped under him. A file the player cannot measure falls back to the phone's own
+    // rotation, and a file that reports its size later still corrects it below.
+    val fileOrientation = remember(video?.id) {
+        readFileOrientation(context, video?.uri)
+    }
+    LaunchedEffect(fileOrientation) {
+        val activity = context as? Activity ?: return@LaunchedEffect
+        if (orientation != OrientationMode.AUTO) return@LaunchedEffect
+        activity.requestedOrientation = fileOrientation
+    }
     var dragPosition by remember { mutableStateOf<Float?>(null) }
     var previewFrame by remember { mutableStateOf<Bitmap?>(null) }
     var videoTracks by remember { mutableStateOf<List<TrackChoice>>(emptyList()) }
@@ -451,7 +458,7 @@ fun VideoPlayerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color.Black),
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -1432,6 +1439,44 @@ private fun enterPip(context: Context) {
                 .setAspectRatio(android.util.Rational(16, 9))
                 .build(),
         )
+    }
+}
+
+/**
+ * The orientation the file itself asks for, read from its own metadata before the player is
+ * laid out. Zero size means the file could not be measured here (a vault item is only
+ * readable through its own controller), so the phone's rotation is left alone.
+ */
+private fun readFileOrientation(context: Context, uri: android.net.Uri?): Int {
+    if (uri == null) return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    val size = runCatching {
+        val retriever = android.media.MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            val width = retriever
+                .extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                ?.toIntOrNull() ?: 0
+            val height = retriever
+                .extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                ?.toIntOrNull() ?: 0
+            val rotation = retriever
+                .extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                ?.toIntOrNull() ?: 0
+            if (width <= 0 || height <= 0) {
+                null
+            } else if (rotation == 90 || rotation == 270) {
+                height to width
+            } else {
+                width to height
+            }
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }.getOrNull() ?: return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    return if (size.first > size.second) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
     }
 }
 
