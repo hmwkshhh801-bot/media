@@ -77,8 +77,8 @@ jobs:
           # The log always ships, even when no picture was produced: the reason the render
           # failed has to be readable without a token.
           {
-            echo "=== render step ==="
-            grep -E "PlayerChromeScreenshotTest|BUILD|FAILED|tests? (completed|failed)|error:|Exception" render-output.txt | tail -60 || true
+            echo "=== render step (last 120 lines) ==="
+            tail -120 render-output.txt || true
             echo
             echo "=== files ==="
             ls -l app/build/screenshots 2>/dev/null || echo "no screenshot directory"
