@@ -356,10 +356,16 @@ fun ProPlayerControls(
         // Both rails and both sliders sit in a left-to-right space: his reference puts the
         // brightness rail and the picture-shape icon on the picture's left edge and the
         // volume rail with the four icons on its right, in Arabic as well as in English.
+        // The provider below only fixes the layout INSIDE its children. Where a child is
+        // placed is decided by the parent Box, in the parent's direction, so in Arabic the
+        // start edge resolved to the physical right and the four edge elements landed on top
+        // of each other. They therefore go inside a Box that is itself left to right: then
+        // the start edge is the picture's physical left edge in Arabic as well as in English.
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalLayoutDirection provides
                 androidx.compose.ui.unit.LayoutDirection.Ltr,
         ) {
+        Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -435,7 +441,7 @@ fun ProPlayerControls(
                 circle = false,
             )
         }
-
+        }
         }
 
         Column(
@@ -1044,7 +1050,10 @@ private fun EdgeSlider(
         }
         Icon(
             imageVector = icon,
-            contentDescription = description,
+            // The rail's own touch box above carries the description. Leaving it here too
+            // gave the measurement two nodes for one control and it picked the 20dp icon,
+            // so a rail drawn across the buttons still read as zero collisions.
+            contentDescription = null,
             tint = Color.White,
             modifier = Modifier
                 .padding(top = 2.dp)
