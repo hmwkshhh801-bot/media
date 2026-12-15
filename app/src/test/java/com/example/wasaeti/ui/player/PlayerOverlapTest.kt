@@ -35,11 +35,26 @@ class PlayerOverlapTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val descriptions = listOf(
-        "action_back", "player_queue", "player_menu", "player_aspect", "player_volume",
-        "player_brightness", "player_rotate", "player_lock", "player_back_10",
-        "player_previous", "player_forward_10", "player_next", "player_fullscreen",
+    private val ids = listOf(
+        com.example.wasaeti.R.string.action_back,
+        com.example.wasaeti.R.string.player_queue,
+        com.example.wasaeti.R.string.player_menu,
+        com.example.wasaeti.R.string.player_aspect,
+        com.example.wasaeti.R.string.player_volume,
+        com.example.wasaeti.R.string.player_brightness,
+        com.example.wasaeti.R.string.player_rotate,
+        com.example.wasaeti.R.string.player_lock,
+        com.example.wasaeti.R.string.player_back_10,
+        com.example.wasaeti.R.string.player_previous,
+        com.example.wasaeti.R.string.player_forward_10,
+        com.example.wasaeti.R.string.player_next,
+        com.example.wasaeti.R.string.player_fullscreen,
     )
+
+    private fun descriptions(): List<String> {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        return ids.map { context.getString(it) }
+    }
 
     @Test
     @Config(qualifiers = "w800dp-h360dp-land-xhdpi")
@@ -76,7 +91,7 @@ class PlayerOverlapTest {
 
         val root: DpRect = compose.onRoot().getUnclippedBoundsInRoot()
         val found = mutableMapOf<String, DpRect>()
-        for (description in descriptions) {
+        for (description in descriptions()) {
             val nodes: List<SemanticsNodeInteraction> =
                 compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().indices.map {
                     compose.onAllNodesWithContentDescription(description)[it]
