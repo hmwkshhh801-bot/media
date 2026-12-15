@@ -94,7 +94,8 @@ import kotlin.math.roundToInt
 import com.example.wasaeti.ui.components.formatDuration
 
 /** The picture colour used for the progress bar and every active element. */
-val PlayerAccent = Color(0xFF9FA8FF)
+// The green his reference draws: sampled from the bar and knob of image one (24, 216, 152).
+val PlayerAccent = Color(0xFF18D898)
 
 /** How the picture is presented inside the screen. */
 enum class PlayerAspect(
@@ -472,7 +473,7 @@ fun ProPlayerControls(
                             contentDescription = stringResource(
                                 if (isPlaying) R.string.player_pause else R.string.cd_play,
                             ),
-                            tint = PlayerAccent,
+                            tint = Color(0xFF111318),
                             modifier = Modifier.size(30.dp),
                         )
                     }
@@ -565,7 +566,12 @@ private fun FlatIcon(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = onClick, modifier = modifier.size(38.dp)) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(38.dp)
+            .background(Color(0xFF46464A), CircleShape),
+    ) {
         Icon(
             imageVector = icon,
             contentDescription = description,
