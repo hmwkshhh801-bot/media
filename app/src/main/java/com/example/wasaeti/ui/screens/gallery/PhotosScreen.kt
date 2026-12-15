@@ -446,6 +446,24 @@ private fun PhotoGrid(
     }
 
     val dayCache = remember { HashMap<Long, Long>() }
+    // Which index starts a new day is worked out once per loaded page, not on every
+    // recomposition: the loop below used to peek every loaded photo and convert a date for
+    // it each time a selection or a favourite changed, which is the stutter he felt.
+    val dayStarts = remember(photos.itemCount) {
+        val starts = ArrayList<Pair<Int, Long>>()
+        var lastDay = Long.MIN_VALUE
+        for (index in 0 until photos.itemCount) {
+            val photo = photos.peek(index)
+            val day = photo?.let {
+                dayCache.getOrPut(it.id) { dayOf(it.dateAddedSeconds) }
+            } ?: Long.MIN_VALUE
+            if (index == 0 || day != lastDay) {
+                lastDay = day
+                starts.add(index to day)
+            }
+        }
+        starts
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
@@ -454,23 +472,17 @@ private fun PhotoGrid(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        var lastDay = Long.MIN_VALUE
+        var nextStart = 0
         for (index in 0 until photos.itemCount) {
-            val photo = photos.peek(index)
-            // The day of each photo is worked out once and kept: it was being recomputed
-            // with a calendar conversion for every loaded photo on every recomposition,
-            // which is what made selecting or favouriting a photo stutter.
-            val day = photo?.let {
-                dayCache.getOrPut(it.id) { dayOf(it.dateAddedSeconds) }
-            } ?: Long.MIN_VALUE
-            // One header per day, exactly as the design groups the grid.
-            if (index == 0 || day != lastDay) {
-                lastDay = day
+            // One header per day, from the list worked out above, not from a fresh pass.
+            if (nextStart < dayStarts.size && dayStarts[nextStart].first == index) {
+                val day = dayStarts[nextStart].second
+                nextStart++
                 item(span = { GridItemSpan(maxLineSpan) }, key = "day-$day") {
-                    DayHeader(seconds = photo?.dateAddedSeconds ?: 0L)
+                    DayHeader(seconds = photos.peek(index)?.dateAddedSeconds ?: 0L)
                 }
             }
-            item(key = "photo-${photo?.id ?: index}") {
+            item(key = "photo-${photos.peek(index)?.id ?: index}") {
                 val loaded = photos[index]
                 if (loaded != null) {
                     LaunchedEffect(loaded.id) { onRegister(loaded.id, loaded.uri) }
