@@ -705,7 +705,10 @@ private fun FlatIcon(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            // The description belongs on the icon itself: without it the whole button was
+            // invisible to the overlap measurement, which is how five controls sat on the
+            // rails and the table still read zero collisions.
+            contentDescription = description,
             tint = Color.White,
             modifier = Modifier.size(22.dp),
         )
