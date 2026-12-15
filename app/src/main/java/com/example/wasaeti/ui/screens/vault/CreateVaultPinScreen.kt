@@ -111,12 +111,14 @@ fun CreateVaultPinScreen(
             .background(Brush.verticalGradient(listOf(VaultLockTop, VaultLockBottom)))
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 18.dp),
+            // Tight enough that nothing has to be scrolled to reach a digit, a delete or the
+            // confirm button; the scroll stays only as a safety net on a very small screen.
+            .padding(horizontal = 18.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
-                .size(92.dp)
+                .size(56.dp)
                 .background(Color.White.copy(alpha = 0.06f), CircleShape)
                 .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
             contentAlignment = Alignment.Center,
@@ -131,17 +133,17 @@ fun CreateVaultPinScreen(
         Text(
             text = stringResource(R.string.vault_pin_create_title),
             color = Color.White,
-            fontSize = 24.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             text = stringResource(R.string.vault_pin_warning),
             color = Color.White.copy(alpha = 0.65f),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 4.dp),
         )
 
         LockModeSwitch(
@@ -251,13 +253,13 @@ fun CreateVaultPinScreen(
             }
 
             Column(
-                modifier = Modifier.padding(top = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
                     .forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { digit ->
                                 GlassKey(onClick = {
                                     haptics.tick()
@@ -282,7 +284,7 @@ fun CreateVaultPinScreen(
                                     Text(
                                         text = digit.toString(),
                                         color = Color.White,
-                                        fontSize = 26.sp,
+                                        fontSize = 22.sp,
                                     )
                                 }
                             }
@@ -340,7 +342,7 @@ fun CreateVaultPinScreen(
 internal fun GlassKey(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
-            .size(74.dp)
+            .size(56.dp)
             .background(Color.White.copy(alpha = 0.06f), CircleShape)
             .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
             .clickable(onClick = onClick),

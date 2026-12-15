@@ -16,6 +16,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -33,7 +35,12 @@ class MediaCountsViewModel @Inject constructor(
     private val mediaChanges: com.example.wasaeti.data.media.MediaChangeNotifier,
 ) : ViewModel() {
 
+    /** How many screens are collecting the summary right now. */
+    private val watchers = java.util.concurrent.atomic.AtomicInteger(0)
+
     val summary: StateFlow<HomeSummary> = observeHomeSummary()
+        .onStart { watchers.incrementAndGet() }
+        .onCompletion { watchers.decrementAndGet() }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -70,6 +77,10 @@ class MediaCountsViewModel @Inject constructor(
     }
 
     private fun scheduleRefresh() {
+        // A media change can arrive while he is in the vault, the player or another section.
+        // Counting the whole library then is work nobody is looking at, so it only happens
+        // while a screen is actually collecting the summary.
+        if (watchers.get() == 0) return
         pendingRefresh?.cancel()
         pendingRefresh = viewModelScope.launch {
             delay(800)

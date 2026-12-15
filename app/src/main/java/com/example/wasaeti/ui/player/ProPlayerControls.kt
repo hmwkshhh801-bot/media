@@ -142,6 +142,8 @@ fun ProPlayerControls(
     onQuality: () -> Unit,
     isPlaying: Boolean,
     locked: Boolean,
+    /** While locked a tap brings the calm message and the unlock control, nothing else. */
+    lockedHintVisible: Boolean = false,
     positionMs: Long,
     durationMs: Long,
     scrubPreview: ScrubPreview?,
@@ -205,8 +207,20 @@ fun ProPlayerControls(
             .padding(12.dp),
     ) {
         if (locked) {
-            // Locked, the one control is the lock itself, in the place it was pressed: the
-            // start of the bottom row. Nothing appears in the middle of the picture.
+            // Locked, every control is gone. A single tap brings one calm line in the middle
+            // and the unlock control where the lock sits, and nothing else on the picture.
+            if (lockedHintVisible) {
+                Text(
+                    text = stringResource(R.string.player_locked_hint),
+                    color = chrome,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .background(chromeBack, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                )
+            }
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -214,11 +228,13 @@ fun ProPlayerControls(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FlatIcon(
-                    icon = Icons.Filled.LockOpen,
-                    description = stringResource(R.string.player_unlock),
-                    onClick = onUnlock,
-                )
+                if (lockedHintVisible) {
+                    FlatIcon(
+                        icon = Icons.Filled.LockOpen,
+                        description = stringResource(R.string.player_unlock),
+                        onClick = onUnlock,
+                    )
+                }
             }
             return@Box
         }
@@ -309,6 +325,16 @@ fun ProPlayerControls(
                     modifier = Modifier.padding(bottom = 2.dp),
                 )
             }
+            // The elapsed time, the bar and the total are laid out left to right, the way
+            // the reference shows them, and the bubble above the thumb is placed in the same
+            // left-to-right space the bar is drawn in. Without this the whole row was mirrored
+            // by the Arabic layout, so the elapsed time sat on the right and the preview
+            // bubble started from the right edge and then moved further right, off the screen
+            // and away from his finger: the preview that went the wrong way.
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                    androidx.compose.ui.unit.LayoutDirection.Ltr,
+            ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = formatDuration((if (dragging) scrubPreview?.positionMs else positionMs) ?: positionMs),
@@ -369,6 +395,7 @@ fun ProPlayerControls(
                     color = chrome,
                     style = MaterialTheme.typography.labelMedium,
                 )
+            }
             }
 
             androidx.compose.runtime.CompositionLocalProvider(
@@ -932,6 +959,8 @@ object PlayerMenuIcons {
     val pip: ImageVector = Icons.Filled.PictureInPictureAlt
     val repeat: ImageVector = Icons.Filled.Repeat
     val screenshot: ImageVector = Icons.Filled.PhotoCamera
+    val rotateScreen: ImageVector = Icons.Filled.ScreenRotation
+    val background: ImageVector = Icons.Filled.PlayArrow
     val fullscreen: ImageVector = Icons.Filled.Fullscreen
     val menu: ImageVector = Icons.Filled.MoreVert
     val spacerHeight = 10.dp

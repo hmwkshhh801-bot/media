@@ -274,12 +274,12 @@ fun NumberPad(
     val rows = listOf(listOf('1', '2', '3'), listOf('4', '5', '6'), listOf('7', '8', '9'))
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         rows.forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 row.forEach { digit ->
                     KeypadKey(
@@ -295,7 +295,7 @@ fun NumberPad(
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
             Box(modifier = Modifier.weight(1f))
             KeypadKey(
@@ -324,7 +324,7 @@ fun NumberPad(
 @Composable
 private fun KeypadKey(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.size(64.dp),
+        modifier = modifier.size(54.dp),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
         onClick = onClick,

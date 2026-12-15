@@ -406,6 +406,10 @@
     <string name="videos_rename">تغيير الاسم</string>
     <string name="security_save_failed">مقدرناش نحفظ سؤال الأمان. لو الخزنة مقفولة، افتحها الأول وجرب تاني.</string>
     <string name="player_unsupported_format">الملف ده مش مدعوم على الجهاز ده.</string>
+    <string name="player_locked_hint">الشاشة مقفلة — اضغط لفتح القفل</string>
+    <string name="player_audio_track">اختيار مقطع صوتي</string>
+    <string name="player_mirror">انعكاس</string>
+    <string name="player_ab_repeat">كرر AB</string>
     <string name="player_open_elsewhere">افتحه في تطبيق تاني</string>
     <string name="lock_enter_six">أدخل رمز المرور المكون من 6 أرقام</string>
     <string name="lock_confirm_six">أعد إدخال الرمز نفسه للتأكيد</string>

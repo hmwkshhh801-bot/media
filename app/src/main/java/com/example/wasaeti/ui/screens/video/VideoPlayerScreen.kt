@@ -79,6 +79,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -127,6 +128,9 @@ import com.example.wasaeti.ui.components.formatDuration
 import com.example.wasaeti.ui.player.AspectRatioOption
 import com.example.wasaeti.ui.player.AspectRatioSheet
 import com.example.wasaeti.ui.player.SeekPreviewLoader
+import com.example.wasaeti.ui.player.AudioTrackOption
+import com.example.wasaeti.ui.player.AudioTrackSheet
+import com.example.wasaeti.ui.player.readAudioTracks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -172,6 +176,8 @@ fun VideoPlayerScreen(
     var speed by remember { mutableStateOf(1f) }
     var volume by remember { mutableStateOf(1f) }
     var locked by remember { mutableStateOf(false) }
+    // A tap on a locked picture says one calm line, then it goes away by itself.
+    var lockHintVisible by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var aspect by remember { mutableStateOf(PlayerAspect.FIT_H) }
     var softwareDecoder by remember { mutableStateOf(false) }
@@ -224,6 +230,11 @@ fun VideoPlayerScreen(
     var dragPosition by remember { mutableStateOf<Float?>(null) }
     var previewFrame by remember { mutableStateOf<Bitmap?>(null) }
     var videoTracks by remember { mutableStateOf<List<TrackChoice>>(emptyList()) }
+    var audioTracks by remember { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
+    var showAudioTracks by remember { mutableStateOf(false) }
+    var mirror by remember { mutableStateOf(false) }
+    var abStart by remember { mutableStateOf<Long?>(null) }
+    var abEnd by remember { mutableStateOf<Long?>(null) }
     // The height the player itself reports, so the quality chip tells the truth about the
     // file that is open even when MediaStore has no size for it.
     var playedHeight by remember { mutableIntStateOf(0) }
@@ -283,6 +294,7 @@ fun VideoPlayerScreen(
 
             override fun onTracksChanged(tracks: Tracks) {
                 videoTracks = readVideoTracks(tracks)
+                audioTracks = readAudioTracks(tracks)
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -340,6 +352,9 @@ fun VideoPlayerScreen(
                 // Only the second that is showing goes into state, so the screen is not
                 // recomposed twice a second while he is just watching.
                 val next = player.currentPosition
+                val a = abStart
+                val b = abEnd
+                if (a != null && b != null && next >= b) player.seekTo(a)
                 if (next / 1000L != positionMs / 1000L) positionMs = next
                 val total = player.duration.coerceAtLeast(0L)
                 if (total != durationMs) durationMs = total
@@ -395,9 +410,12 @@ fun VideoPlayerScreen(
             return@LaunchedEffect
         }
         delay(45)
-        previewFrame = withContext(Dispatchers.Default) {
+        val next = withContext(Dispatchers.Default) {
             previewLoader?.frameAt(target.toLong())
         }
+        // A frame that cannot be decoded keeps the one already on screen: the bubble never
+        // goes blank while he is still dragging.
+        if (next != null) previewFrame = next
     }
 
     LaunchedEffect(fullscreen) { applySystemBars(context, view, !fullscreen) }
@@ -458,7 +476,9 @@ fun VideoPlayerScreen(
                     playerView.player = mediaController
                     playerView.resizeMode = aspect.resizeMode
                 },
-                modifier = frameModifier(aspect, video).videoZoom(zoom),
+                modifier = frameModifier(aspect, video)
+                    .graphicsLayer { scaleX = if (mirror) -1f else 1f }
+                    .videoZoom(zoom),
             )
         }
 
@@ -521,8 +541,24 @@ fun VideoPlayerScreen(
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
+        // Locked, nothing is drawn until he taps the picture.
+        LaunchedEffect(locked, lockHintVisible) {
+            if (locked && lockHintVisible) {
+                delay(3000)
+                lockHintVisible = false
+            }
+        }
+        if (locked) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures { lockHintVisible = !lockHintVisible }
+                    },
+            )
+        }
         AnimatedVisibility(
-            visible = controlsVisible || locked,
+            visible = controlsVisible || (locked && lockHintVisible),
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -532,9 +568,18 @@ fun VideoPlayerScreen(
                 onBrightness = { value -> screenBrightness = value },
                 onVolume = { value -> mediaVolume = value },
                 title = video?.name.orEmpty(),
-                resolutionLabel = qualityLabel(video, playedHeight),
+                // A quality chip only when the file really carries more than one track.
+                resolutionLabel = if (
+                    videoTracks.count { it.group.type == C.TRACK_TYPE_VIDEO } > 1 ||
+                    videoTracks.sumOf { it.group.length } > 1
+                ) {
+                    qualityLabel(video, playedHeight)
+                } else {
+                    ""
+                },
                 isPlaying = isPlaying,
                 locked = locked,
+                lockedHintVisible = lockHintVisible,
                 positionMs = positionMs,
                 durationMs = durationMs,
                 scrubPreview = ScrubPreview(
@@ -574,10 +619,12 @@ fun VideoPlayerScreen(
                 onLock = {
                     locked = true
                     controlsVisible = false
+                    lockHintVisible = false
                 },
                 onUnlock = {
                     locked = false
                     controlsVisible = true
+                    lockHintVisible = false
                 },
                 onQuality = { showSettings = true },
                 onAspect = { showAspectSheet = true },
@@ -746,9 +793,50 @@ fun VideoPlayerScreen(
         }
 
         if (showMenu) {
+            if (showAudioTracks) {
+                AudioTrackSheet(
+                    tracks = audioTracks,
+                    selected = audioTracks.indexOfFirst { it.group.isTrackSelected(it.index) },
+                    onPick = { index ->
+                        val option = audioTracks.getOrNull(index)
+                        val active = mediaController
+                        if (option != null && active != null) {
+                            active.trackSelectionParameters = active.trackSelectionParameters
+                                .buildUpon()
+                                .setOverrideForType(
+                                    androidx.media3.common.TrackSelectionOverride(
+                                        option.group.mediaTrackGroup,
+                                        option.index,
+                                    ),
+                                )
+                                .build()
+                        }
+                        showAudioTracks = false
+                    },
+                    onDismiss = { showAudioTracks = false },
+                )
+            }
             MoreSheet(
                 isFavourite = favourites.contains(viewModel.videoId),
                 hasSubtitles = videoTracks.any { it.group.type == C.TRACK_TYPE_TEXT },
+                mirror = mirror,
+                onMirror = { mirror = !mirror; showMenu = false },
+                abRepeat = abEnd != null,
+                onAbRepeat = {
+                    val now = mediaController?.currentPosition ?: 0L
+                    val start = abStart
+                    when {
+                        start == null -> abStart = now
+                        abEnd == null && now > start -> abEnd = now
+                        else -> { abStart = null; abEnd = null }
+                    }
+                    showMenu = false
+                },
+                onAudioTracks = if (audioTracks.size > 1) {
+                    { showAudioTracks = true; showMenu = false }
+                } else {
+                    null
+                },
                 autoRotate = autoRotate,
                 onAutoRotate = {
                     autoRotate = !autoRotate

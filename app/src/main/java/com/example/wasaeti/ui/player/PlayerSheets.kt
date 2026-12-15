@@ -219,10 +219,29 @@ fun MoreSheet(
     onRepeat: (() -> Unit)? = null,
     repeatOn: Boolean = false,
     onScreenshot: (() -> Unit)? = null,
+    onAudioTracks: (() -> Unit)? = null,
+    mirror: Boolean = false,
+    onMirror: (() -> Unit)? = null,
+    abRepeat: Boolean = false,
+    onAbRepeat: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     PlayerSheet(title = stringResource(R.string.player_menu), onDismiss = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            // These two were passed in and then never drawn, so the screen kept a state
+            // nothing could change: two settings he could not reach. They are rows now.
+            MenuRow(
+                icon = PlayerMenuIcons.rotateScreen,
+                label = stringResource(R.string.player_auto_rotate),
+                onClick = onAutoRotate,
+                selected = autoRotate,
+            )
+            MenuRow(
+                icon = PlayerMenuIcons.background,
+                label = stringResource(R.string.player_background),
+                onClick = onBackground,
+                selected = background,
+            )
             // Only shown when the screen actually saves a favourite: a row that closes the
             // sheet and does nothing is the fake control he keeps rejecting.
             if (onFavourite != null) {
@@ -231,6 +250,13 @@ fun MoreSheet(
                     label = stringResource(R.string.cd_favourite),
                     onClick = onFavourite,
                     selected = isFavourite,
+                )
+            }
+            if (onAudioTracks != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.volume,
+                    label = stringResource(R.string.player_audio_track),
+                    onClick = onAudioTracks,
                 )
             }
             if (hasSubtitles) {
@@ -270,6 +296,22 @@ fun MoreSheet(
             }
             // Repeat and screenshot used to live only on the portrait page that opened
             // before the player. They belong to the player itself, so they are here now.
+            if (onAbRepeat != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.repeat,
+                    label = stringResource(R.string.player_ab_repeat),
+                    onClick = onAbRepeat,
+                    selected = abRepeat,
+                )
+            }
+            if (onMirror != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.rotateScreen,
+                    label = stringResource(R.string.player_mirror),
+                    onClick = onMirror,
+                    selected = mirror,
+                )
+            }
             if (onRepeat != null) {
                 MenuRow(
                     icon = PlayerMenuIcons.repeat,
@@ -290,6 +332,50 @@ fun MoreSheet(
                     icon = PlayerMenuIcons.float,
                     label = stringResource(R.string.player_float),
                     onClick = onFloat,
+                )
+            }
+        }
+    }
+}
+
+/** One audio track the file really carries, with the group needed to select it. */
+data class AudioTrackOption(
+    val group: androidx.media3.common.Tracks.Group,
+    val index: Int,
+    val label: String,
+)
+
+/** The file's own audio tracks. An empty or single-entry list means there is nothing to choose. */
+fun readAudioTracks(tracks: androidx.media3.common.Tracks): List<AudioTrackOption> {
+    val result = mutableListOf<AudioTrackOption>()
+    tracks.groups.forEach { group ->
+        if (group.type == androidx.media3.common.C.TRACK_TYPE_AUDIO) {
+            for (index in 0 until group.length) {
+                val format = group.getTrackFormat(index)
+                val label = format.label ?: format.language ?: "Audio ${index + 1}"
+                result.add(AudioTrackOption(group = group, index = index, label = label))
+            }
+        }
+    }
+    return result
+}
+
+/** The audio tracks of this file, listed only when it really has more than one. */
+@Composable
+fun AudioTrackSheet(
+    tracks: List<AudioTrackOption>,
+    selected: Int,
+    onPick: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    PlayerSheet(title = stringResource(R.string.player_audio_track), onDismiss = onDismiss) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            tracks.forEachIndexed { index, track ->
+                MenuRow(
+                    icon = PlayerMenuIcons.volume,
+                    label = track.label,
+                    onClick = { onPick(index) },
+                    selected = index == selected,
                 )
             }
         }

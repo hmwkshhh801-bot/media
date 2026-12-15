@@ -4,6 +4,8 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.content.Context
 import android.content.pm.ActivityInfo
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,6 +38,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -87,6 +90,10 @@ fun VideoPlayerSurface(
     var speed by remember { mutableFloatStateOf(1f) }
     var locked by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
+    // A tap on a locked picture says one calm line, then it goes away by itself.
+    var lockHintVisible by remember { mutableStateOf(false) }
+    // The orientation is set once per file, from the picture itself, not from the extension.
+    var orientationSet by remember { mutableStateOf(false) }
     var fullscreen by remember { mutableStateOf(true) }
     var dragPosition by remember { mutableStateOf<Float?>(null) }
     // The frame under the finger. The gallery player had one; the vault player showed a
@@ -104,7 +111,10 @@ fun VideoPlayerSurface(
             previewFrame = null
             return@LaunchedEffect
         }
-        previewFrame = previewLoader?.frameAt(target.toLong())
+        // A frame that cannot be decoded keeps the one already on screen: the bubble never
+        // goes blank or stale from another file while he is still dragging.
+        val next = previewLoader?.frameAt(target.toLong())
+        if (next != null) previewFrame = next
     }
     DisposableEffect(Unit) {
         onDispose { previewLoader?.release() }
@@ -118,6 +128,15 @@ fun VideoPlayerSurface(
     var enhancer by remember { mutableStateOf(ENHANCER_OFF) }
     var enhancerAll by remember { mutableStateOf(false) }
     var subtitleCount by remember { mutableIntStateOf(0) }
+    // The file's own audio tracks, and the sheet that picks one. Both stay empty and hidden
+    // for a file with a single track: no control that cannot do anything.
+    var audioTracks by remember { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
+    var showAudioTracks by remember { mutableStateOf(false) }
+    // Mirror flips the picture only; the chrome never mirrors.
+    var mirror by remember { mutableStateOf(false) }
+    // A-B repeat: two points inside the file, and the loop between them.
+    var abStart by remember { mutableStateOf<Long?>(null) }
+    var abEnd by remember { mutableStateOf<Long?>(null) }
     var resolution by remember { mutableStateOf("") }
     var sleepMinutes by remember { mutableStateOf<Int?>(null) }
     var sleepLeft by remember { mutableIntStateOf(0) }
@@ -158,6 +177,7 @@ fun VideoPlayerSurface(
 
     DisposableEffect(player) {
         val active = player ?: return@DisposableEffect onDispose { }
+        orientationSet = false
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
@@ -170,16 +190,29 @@ fun VideoPlayerSurface(
 
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
                 subtitleCount = tracks.groups.count { it.type == C.TRACK_TYPE_TEXT }
-                val video = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
+                audioTracks = readAudioTracks(tracks)
+                val videoGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+                val video = videoGroups.firstOrNull()
                 if (video != null && video.length > 0) {
                     val format = video.getTrackFormat(0)
-                    resolution = when {
-                        format.height >= 2000 -> "4K"
-                        format.height >= 1400 -> "2K"
-                        format.height >= 1000 -> "FHD"
-                        format.height >= 700 -> "HD"
-                        format.height > 0 -> "${format.height}p"
-                        else -> ""
+                    // A quality chip only when this file really carries more than one: one
+                    // track means no quality control at all, never a fake list.
+                    val moreThanOne = videoGroups.size > 1 || videoGroups.sumOf { it.length } > 1
+                    resolution = if (!moreThanOne) {
+                        ""
+                    } else {
+                        when {
+                            format.height >= 2000 -> "4K"
+                            format.height >= 1400 -> "2K"
+                            format.height >= 1000 -> "FHD"
+                            format.height >= 700 -> "HD"
+                            format.height > 0 -> "${format.height}p"
+                            else -> ""
+                        }
+                    }
+                    if (!orientationSet) {
+                        orientationSet = true
+                        applyVideoOrientation(context, format, autoRotateOn)
                     }
                 }
             }
@@ -205,6 +238,9 @@ fun VideoPlayerSurface(
                 // Only the second that is actually showing is written to state: updating on
                 // every poll recomposed the whole screen several times a second.
                 val next = active.currentPosition
+                val a = abStart
+                val b = abEnd
+                if (a != null && b != null && next >= b) active.seekTo(a)
                 if (next / 1000L != positionMs / 1000L) positionMs = next
                 val total = active.duration.coerceAtLeast(0L)
                 if (total != durationMs) durationMs = total
@@ -259,7 +295,9 @@ fun VideoPlayerSurface(
                     },
                     update = { view -> view.player = player; view.resizeMode = resizeMode },
                     onRelease = { view -> view.player = null },
-                    modifier = surfaceModifier(aspect).videoZoom(zoom),
+                    modifier = surfaceModifier(aspect)
+                        .graphicsLayer { scaleX = if (mirror) -1f else 1f }
+                        .videoZoom(zoom),
                 )
             }
         }
@@ -283,8 +321,25 @@ fun VideoPlayerSurface(
             onZoom = { factor, dx, dy -> zoom.zoomBy(factor, dx, dy) },
         )
 
+        // Locked, nothing is drawn until he taps the picture.
+        LaunchedEffect(locked, lockHintVisible) {
+            if (locked && lockHintVisible) {
+                kotlinx.coroutines.delay(3000)
+                lockHintVisible = false
+            }
+        }
+        if (locked) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures { lockHintVisible = !lockHintVisible }
+                    },
+            )
+        }
+
         AnimatedVisibility(
-            visible = controlsVisible || locked,
+            visible = controlsVisible || (locked && lockHintVisible),
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -294,6 +349,7 @@ fun VideoPlayerSurface(
                 onQuality = { showMenu = true },
                 isPlaying = isPlaying,
                 locked = locked,
+                lockedHintVisible = lockHintVisible,
                 positionMs = positionMs,
                 durationMs = durationMs,
                 brightness = brightness,
@@ -328,8 +384,8 @@ fun VideoPlayerSurface(
                     speed = nextSpeedValue(speed)
                     player?.setPlaybackSpeed(speed)
                 },
-                onLock = { locked = true; controlsVisible = false },
-                onUnlock = { locked = false; controlsVisible = true },
+                onLock = { locked = true; controlsVisible = false; lockHintVisible = false },
+                onUnlock = { locked = false; controlsVisible = true; lockHintVisible = false },
                 onAspect = { showAspect = true },
                 onMenu = { showMenu = true },
                 onQueue = { showMenu = true },
@@ -406,6 +462,29 @@ fun VideoPlayerSurface(
         }
 
         if (showMenu) {
+            if (showAudioTracks) {
+                AudioTrackSheet(
+                    tracks = audioTracks,
+                    selected = audioTracks.indexOfFirst { it.group.isTrackSelected(it.index) },
+                    onPick = { index ->
+                        val option = audioTracks.getOrNull(index)
+                        val active = player
+                        if (option != null && active != null) {
+                            active.trackSelectionParameters = active.trackSelectionParameters
+                                .buildUpon()
+                                .setOverrideForType(
+                                    androidx.media3.common.TrackSelectionOverride(
+                                        option.group.mediaTrackGroup,
+                                        option.index,
+                                    ),
+                                )
+                                .build()
+                        }
+                        showAudioTracks = false
+                    },
+                    onDismiss = { showAudioTracks = false },
+                )
+            }
             MoreSheet(
                 isFavourite = false,
                 hasSubtitles = subtitleCount > 0,
@@ -420,6 +499,24 @@ fun VideoPlayerSurface(
                     PlayerPrefs.setBackgroundPlayback(context, backgroundOn)
                 },
                 onFavourite = null,
+                mirror = mirror,
+                onMirror = { mirror = !mirror; showMenu = false },
+                abRepeat = abEnd != null,
+                onAbRepeat = {
+                    val now = player?.currentPosition ?: 0L
+                    val start = abStart
+                    when {
+                        start == null -> abStart = now
+                        abEnd == null && now > start -> abEnd = now
+                        else -> { abStart = null; abEnd = null }
+                    }
+                    showMenu = false
+                },
+                onAudioTracks = if (audioTracks.size > 1) {
+                    { showAudioTracks = true; showMenu = false }
+                } else {
+                    null
+                },
                 onSubtitles = { cycleTextTracks(player); showMenu = false },
                 onQueue = null,
                 onSleep = { showSleep = true },
@@ -468,6 +565,32 @@ fun VideoPlayerSurface(
                     .padding(24.dp),
             )
         }
+    }
+}
+
+/**
+ * The picture's own shape decides which way up the player opens. The track's rotation
+ * metadata is folded in, so a file recorded sideways still opens the right way up, and a
+ * portrait clip opens portrait instead of being stretched across a landscape screen.
+ */
+private fun applyVideoOrientation(
+    context: android.content.Context,
+    format: androidx.media3.common.Format,
+    autoRotate: Boolean,
+) {
+    val activity = context as? Activity ?: return
+    if (!autoRotate) {
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        return
+    }
+    val turned = format.rotationDegrees % 180 != 0
+    val width = if (turned) format.height else format.width
+    val height = if (turned) format.width else format.height
+    if (width <= 0 || height <= 0) return
+    activity.requestedOrientation = if (height > width) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     }
 }
 

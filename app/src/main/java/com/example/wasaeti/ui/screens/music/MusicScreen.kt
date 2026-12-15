@@ -211,9 +211,9 @@ fun MusicScreen(
             controller?.let { player ->
                 if (player.isPlaying) {
                     if (player.duration > 0) durationMs = player.duration
-                    positionMs = player.currentPosition.coerceAtMost(
-                        if (durationMs > 0) durationMs else player.currentPosition,
-                    )
+                    // The position is no longer copied into state on every tick: nothing on
+                    // this screen read it (the bar it fed is not composed), so the write only
+                    // invalidated work. The resume point is still saved below.
                     // Written every few seconds, not every tick: this is a disk write.
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastPositionWrite > 5_000L) {
