@@ -80,6 +80,15 @@ jobs:
             echo "=== render step (last 120 lines) ==="
             tail -120 render-output.txt || true
             echo
+            echo
+            echo "=== test failures ==="
+            for f in app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -f "$f" ] || continue
+              grep -oE "<failure[^>]*>|<error[^>]*>" "$f" | head -5 || true
+              sed -n 's/.*<failure message="\([^"]*\)".*/\1/p' "$f" | head -5 || true
+              sed -n 's/.*message="\([^"]*\)".*/\1/p' "$f" | head -8 || true
+            done
+            echo
             echo "=== files ==="
             ls -l app/build/screenshots 2>/dev/null || echo "no screenshot directory"
           } > render-result.txt
