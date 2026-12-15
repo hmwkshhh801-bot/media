@@ -45,6 +45,16 @@ class PlayerChromeScreenshotTest {
     @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
     fun portrait() = render("player-portrait", dragging = false)
 
+    // His phone runs Arabic, right to left, so the picture that matches what he sees is the
+    // mirrored one: the name against the back arrow at the right edge.
+    @Test
+    @Config(qualifiers = "ar-rSA-w800dp-h360dp-land-xhdpi-ldrtl")
+    fun landscapeArabic() = render("player-landscape-arabic", dragging = false)
+
+    @Test
+    @Config(qualifiers = "ar-rSA-w360dp-h800dp-port-xhdpi-ldrtl")
+    fun portraitArabic() = render("player-portrait-arabic", dragging = false)
+
     private fun render(name: String, dragging: Boolean) {
         val positionMs = 185_000L
         val durationMs = 1_832_000L
