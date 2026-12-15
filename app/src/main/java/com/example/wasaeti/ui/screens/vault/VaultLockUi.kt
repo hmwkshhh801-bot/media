@@ -89,10 +89,14 @@ fun PatternLock(
 
     // Two layers: the dots and the finished line only redraw when a dot is added, and the
     // line that follows the finger has its own layer. That keeps every finger move cheap.
+    // The board is as large as the screen allows: never wider than 320dp, and never so tall
+    // that it pushes the title, the dots or the switch off the bottom of a short phone.
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val boardSide = minOf(320.dp, (screenHeight * 0.42f).dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = 320.dp)
+            .widthIn(max = boardSide)
             .aspectRatio(1f)
             // Without this the line that follows the finger paints outside the grid and
             // over whatever is around it.
