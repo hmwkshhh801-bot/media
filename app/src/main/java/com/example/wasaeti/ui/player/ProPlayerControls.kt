@@ -207,8 +207,8 @@ fun ProPlayerControls(
     // speed chip and the expand icon only fit there at the compact size.
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 500
     val transportGap = if (compact) 2.dp else 12.dp
-    val transportSize = if (compact) 34.dp else 48.dp
-    val playSize = if (compact) 40.dp else 52.dp
+    val transportSize = if (compact) 30.dp else 48.dp
+    val playSize = if (compact) 36.dp else 52.dp
     val gapPx = with(density) { 10.dp.toPx() }
 
     Box(
@@ -335,7 +335,7 @@ fun ProPlayerControls(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 56.dp, top = 56.dp, bottom = 104.dp),
+                .padding(start = 56.dp, top = 88.dp, bottom = 104.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -372,7 +372,7 @@ fun ProPlayerControls(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 56.dp, top = 56.dp, bottom = 104.dp),
+                .padding(end = 56.dp, top = 88.dp, bottom = 104.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -603,7 +603,7 @@ fun ProPlayerControls(
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier
-                                .widthIn(min = if (compact) 34.dp else 52.dp)
+                                .widthIn(min = if (compact) 30.dp else 52.dp)
                                 .padding(horizontal = 8.dp, vertical = 5.dp),
                         )
                     }
