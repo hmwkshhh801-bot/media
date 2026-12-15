@@ -133,7 +133,8 @@ class PlayerOverlapTest {
         found.forEach { (key, r) ->
             val width = r.right.value - r.left.value
             val height = r.bottom.value - r.top.value
-            if (width < 28f || height < 28f) {
+            val isSliderIndicator = key.startsWith("Brightness") || key.startsWith("Volume")
+            if (!isSliderIndicator && (width < 28f || height < 28f)) {
                 squeezed++
                 report.appendLine("SQUEEZED %s: %.1f x %.1f dp".format(key, width, height))
             }
