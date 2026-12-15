@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -131,6 +132,11 @@ fun VideoPlayerSurface(
     // for a file with a single track: no control that cannot do anything.
     var audioTracks by remember { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
     var showAudioTracks by remember { mutableStateOf(false) }
+    // Mirror flips the picture only; the chrome never mirrors.
+    var mirror by remember { mutableStateOf(false) }
+    // A-B repeat: two points inside the file, and the loop between them.
+    var abStart by remember { mutableStateOf<Long?>(null) }
+    var abEnd by remember { mutableStateOf<Long?>(null) }
     var resolution by remember { mutableStateOf("") }
     var sleepMinutes by remember { mutableStateOf<Int?>(null) }
     var sleepLeft by remember { mutableIntStateOf(0) }
@@ -232,6 +238,9 @@ fun VideoPlayerSurface(
                 // Only the second that is actually showing is written to state: updating on
                 // every poll recomposed the whole screen several times a second.
                 val next = active.currentPosition
+                val a = abStart
+                val b = abEnd
+                if (a != null && b != null && next >= b) active.seekTo(a)
                 if (next / 1000L != positionMs / 1000L) positionMs = next
                 val total = active.duration.coerceAtLeast(0L)
                 if (total != durationMs) durationMs = total
@@ -286,7 +295,9 @@ fun VideoPlayerSurface(
                     },
                     update = { view -> view.player = player; view.resizeMode = resizeMode },
                     onRelease = { view -> view.player = null },
-                    modifier = surfaceModifier(aspect).videoZoom(zoom),
+                    modifier = surfaceModifier(aspect)
+                        .graphicsLayer { scaleX = if (mirror) -1f else 1f }
+                        .videoZoom(zoom),
                 )
             }
         }
@@ -488,6 +499,19 @@ fun VideoPlayerSurface(
                     PlayerPrefs.setBackgroundPlayback(context, backgroundOn)
                 },
                 onFavourite = null,
+                mirror = mirror,
+                onMirror = { mirror = !mirror; showMenu = false },
+                abRepeat = abEnd != null,
+                onAbRepeat = {
+                    val now = player?.currentPosition ?: 0L
+                    val start = abStart
+                    when {
+                        start == null -> abStart = now
+                        abEnd == null && now > start -> abEnd = now
+                        else -> { abStart = null; abEnd = null }
+                    }
+                    showMenu = false
+                },
                 onAudioTracks = if (audioTracks.size > 1) {
                     { showAudioTracks = true; showMenu = false }
                 } else {
