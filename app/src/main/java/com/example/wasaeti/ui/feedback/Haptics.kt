@@ -1,99 +1,87 @@
 package com.example.wasaeti.ui.feedback
 
 import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
-import android.view.HapticFeedbackConstants
-import android.view.SoundEffectConstants
-import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import com.example.wasaeti.data.datastore.HapticPreference
 
 /**
- * Every buzz and every click in the app goes through here.
+ * Every buzz in the app goes through here.
  *
- * The buzz is Android's own haptic feedback rather than a hand-rolled vibrator, so the
- * phone decides how strong each one is and the phone's own haptic setting is respected. He
- * asked for a buzz that is clearly felt rather than faint, so an ordinary press now uses
- * the phone's firmer key feedback instead of the soft keyboard tap, and each press fires
- * exactly once.
- *
- * The click is the system's own touch sound: it is already short, soft, in sync with the
- * touch, it never overlaps itself, and it follows the phone's own "touch sounds" setting,
- * so a phone with sounds off stays silent. No audio file is bundled and nothing is decoded
- * at press time, which keeps the press immediate.
+ * There is no click sound anywhere. He cancelled it, so nothing in the app plays the
+ * system's touch sound and no audio file is bundled: a press answers with a real
+ * vibration through VibrationEffect instead, which the phone plays at its own strength
+ * and only while the phone's haptics are switched on.
  */
 class Haptics(
-    private val view: View?,
+    private val context: Context,
     private val enabled: Boolean,
 ) {
 
-    /** A clear, fast tick with the system's own click, for an ordinary press. */
-    fun tick() {
-        fire(HapticFeedbackConstants.VIRTUAL_KEY)
-        click()
-    }
-
-    /** The phone's own "that worked" feedback, with the same short click. */
-    fun confirm() {
-        fire(
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                HapticFeedbackConstants.CONFIRM
-            } else {
-                HapticFeedbackConstants.VIRTUAL_KEY
-            },
-        )
-        click()
-    }
-
-    /** The phone's own "that did not work" feedback, for a wrong code. No click on top. */
-    fun reject() = fire(
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            HapticFeedbackConstants.REJECT
+    private val vibrator: Vibrator? = runCatching {
+        if (Build.VERSION.SDK_INT >= 31) {
+            val manager =
+                context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            manager?.defaultVibrator
         } else {
-            HapticFeedbackConstants.LONG_PRESS
-        },
-    )
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    }.getOrNull()
+
+    /** A short, clear tick for an ordinary press. */
+    fun tick() = buzz(14L, 170)
+
+    /** The phone's own "that worked" feel: two quick pulses. */
+    fun confirm() = pattern(longArrayOf(0L, 16L, 55L, 22L), intArrayOf(0, 190, 0, 235))
+
+    /** "That did not work", for a wrong code: one longer, harder buzz. */
+    fun reject() = buzz(34L, 255)
 
     /** A confirming buzz after a long press. */
-    fun longPress() {
-        fire(HapticFeedbackConstants.LONG_PRESS)
-        click()
-    }
+    fun longPress() = buzz(26L, 220)
 
-    private fun fire(constant: Int) {
-        if (!enabled) return
-        val target = view ?: return
-        // performHapticFeedback returns false when the phone has haptics switched off, which
-        // is exactly the behaviour asked for: the phone wins.
-        runCatching { target.performHapticFeedback(constant) }
-    }
-
-    private fun click() {
-        if (!enabled) return
-        // Two routes to the same short system click. The view's own touch sound is the one
-        // tied to the pressed control; the audio manager's UI click is played on the
-        // system's sound channel, so it is heard even when the media volume is low, which
-        // is exactly what he could not hear before. Both follow the phone's touch-sound
-        // setting, and both are silent on a phone that has them switched off.
-        runCatching { view?.playSoundEffect(SoundEffectConstants.CLICK) }
-        runCatching {
-            val audio = view?.context?.getSystemService(android.content.Context.AUDIO_SERVICE)
-                as? android.media.AudioManager
-            audio?.playSoundEffect(android.media.AudioManager.FX_KEY_CLICK, 0.9f)
+    private fun buzz(durationMs: Long, amplitude: Int) {
+        val target = usable() ?: return
+        val effect = if (target.hasAmplitudeControl()) {
+            VibrationEffect.createOneShot(durationMs, amplitude.coerceIn(1, 255))
+        } else {
+            VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE)
         }
+        runCatching { target.vibrate(effect) }
+    }
+
+    private fun pattern(timings: LongArray, amplitudes: IntArray) {
+        val target = usable() ?: return
+        val effect = if (target.hasAmplitudeControl()) {
+            VibrationEffect.createWaveform(timings, amplitudes, -1)
+        } else {
+            VibrationEffect.createWaveform(timings, -1)
+        }
+        runCatching { target.vibrate(effect) }
+    }
+
+    /** The vibrator, or null when the app's switch is off or the phone has none. */
+    private fun usable(): Vibrator? {
+        if (!enabled) return null
+        val target = vibrator ?: return null
+        if (!runCatching { target.hasVibrator() }.getOrDefault(false)) return null
+        return target
     }
 }
 
 /** The haptics for the current screen, honouring the app's switch. */
 @Composable
 fun rememberHaptics(): Haptics {
-    val view = LocalView.current
     val context = LocalContext.current
     val enabled = remember(context) { HapticPreference.isEnabled(context) }
-    return remember(view, enabled) { Haptics(view, enabled) }
+    return remember(context, enabled) { Haptics(context, enabled) }
 }
 
 /** True when the phone itself still allows haptic feedback. */
