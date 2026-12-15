@@ -64,7 +64,7 @@ jobs:
         # never stops the APK.
         continue-on-error: true
         run: |
-          ./gradlew testDebugUnitTest --tests "*PlayerChromeScreenshotTest*" --rerun-tasks --stacktrace 2>&1 | tee render-output.txt | tail -120
+          ./gradlew testDebugUnitTest --tests "*PlayerChromeScreenshotTest*" --tests "*PlayerOverlapTest*" --rerun-tasks --stacktrace 2>&1 | tee render-output.txt | tail -120
           ls -l app/build/screenshots || true
 
       - name: Publish the rendered player screenshots so they can be looked at
@@ -94,6 +94,7 @@ jobs:
           } > render-result.txt
           assets="render-result.txt"
           if ls app/build/screenshots/*.png >/dev/null 2>&1; then assets="$assets app/build/screenshots/*.png"; fi
+          if ls app/build/screenshots/overlaps-*.txt >/dev/null 2>&1; then assets="$assets app/build/screenshots/overlaps-*.txt"; fi
           gh release delete player-screenshots --yes --cleanup-tag 2>/dev/null || true
           gh release create player-screenshots $assets \
             --title "Rendered player chrome" \
