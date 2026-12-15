@@ -70,6 +70,10 @@ class MediaCountsViewModel @Inject constructor(
     }
 
     private fun scheduleRefresh() {
+        // A media change can arrive while he is in the vault, the player or another section.
+        // Counting the whole library then is work nobody is looking at, so it only happens
+        // while a screen is actually collecting the summary.
+        if (summary.subscriptionCount.value == 0) return
         pendingRefresh?.cancel()
         pendingRefresh = viewModelScope.launch {
             delay(800)
