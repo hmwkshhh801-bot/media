@@ -437,13 +437,12 @@ fun ProPlayerControls(
                     androidx.compose.ui.unit.LayoutDirection.Ltr,
             ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // His design spec: the total duration on the left, the current time on the
+                // right, both kept left-to-right so the digits never mirror in Arabic.
                 Text(
-                    text = formatDuration((if (dragging) scrubPreview?.positionMs else positionMs) ?: positionMs),
+                    text = formatDuration(durationMs),
                     color = chrome,
                     style = MaterialTheme.typography.labelMedium,
-                    // A fixed width for both ends of the row: when the digits change from
-                    // 4:04 to 30:32 the bar is not allowed to shrink and slide under the
-                    // thumb he is holding.
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.widthIn(min = 48.dp),
                 )
@@ -497,9 +496,12 @@ fun ProPlayerControls(
                     }
                 }
                 Text(
-                    text = formatDuration(durationMs),
+                    text = formatDuration((if (dragging) scrubPreview?.positionMs else positionMs) ?: positionMs),
                     color = chrome,
                     style = MaterialTheme.typography.labelMedium,
+                    // A fixed width for both ends of the row: when the digits change from
+                    // 4:04 to 30:32 the bar is not allowed to shrink and slide under the
+                    // thumb he is holding.
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.widthIn(min = 48.dp),
                 )
