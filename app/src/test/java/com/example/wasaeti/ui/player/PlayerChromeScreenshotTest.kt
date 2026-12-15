@@ -48,11 +48,11 @@ class PlayerChromeScreenshotTest {
     // His phone runs Arabic, right to left, so the picture that matches what he sees is the
     // mirrored one: the name against the back arrow at the right edge.
     @Test
-    @Config(qualifiers = "ar-rSA-w800dp-h360dp-land-xhdpi-ldrtl")
+    @Config(qualifiers = "ar-rSA-ldrtl-w800dp-h360dp-land-xhdpi")
     fun landscapeArabic() = render("player-landscape-arabic", dragging = false)
 
     @Test
-    @Config(qualifiers = "ar-rSA-w360dp-h800dp-port-xhdpi-ldrtl")
+    @Config(qualifiers = "ar-rSA-ldrtl-w360dp-h800dp-port-xhdpi")
     fun portraitArabic() = render("player-portrait-arabic", dragging = false)
 
     private fun render(name: String, dragging: Boolean) {
