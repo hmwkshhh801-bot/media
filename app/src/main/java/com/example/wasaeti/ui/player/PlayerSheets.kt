@@ -220,6 +220,10 @@ fun MoreSheet(
     repeatOn: Boolean = false,
     onScreenshot: (() -> Unit)? = null,
     onAudioTracks: (() -> Unit)? = null,
+    mirror: Boolean = false,
+    onMirror: (() -> Unit)? = null,
+    abRepeat: Boolean = false,
+    onAbRepeat: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     PlayerSheet(title = stringResource(R.string.player_menu), onDismiss = onDismiss) {
@@ -292,6 +296,22 @@ fun MoreSheet(
             }
             // Repeat and screenshot used to live only on the portrait page that opened
             // before the player. They belong to the player itself, so they are here now.
+            if (onAbRepeat != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.repeat,
+                    label = stringResource(R.string.player_ab_repeat),
+                    onClick = onAbRepeat,
+                    selected = abRepeat,
+                )
+            }
+            if (onMirror != null) {
+                MenuRow(
+                    icon = PlayerMenuIcons.rotateScreen,
+                    label = stringResource(R.string.player_mirror),
+                    onClick = onMirror,
+                    selected = mirror,
+                )
+            }
             if (onRepeat != null) {
                 MenuRow(
                     icon = PlayerMenuIcons.repeat,
