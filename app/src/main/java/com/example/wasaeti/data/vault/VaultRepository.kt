@@ -871,15 +871,26 @@ class VaultRepository @Inject constructor(
     suspend fun exportToFile(id: String, target: java.io.File): Boolean = withContext(Dispatchers.IO) {
         val source = fileFor(id)
         if (!source.exists()) return@withContext false
+        val expected = itemsState.value.firstOrNull { it.id == id }?.sha256.orEmpty()
         runCatching {
             val header = VaultCrypto.headerOf(source)
             target.parentFile?.mkdirs()
+            // The checksum is taken while the bytes are decrypted, so checking the copy
+            // costs no second read of the file.
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
             java.io.FileOutputStream(target).use { out ->
                 for (index in 0 until header.chunks) {
-                    out.write(VaultCrypto.decryptChunkUsing(header, source, index))
+                    val chunk = VaultCrypto.decryptChunkUsing(header, source, index)
+                    digest.update(chunk)
+                    out.write(chunk)
                 }
             }
-            true
+            val written = digest.digest().joinToString("") { "%02x".format(it) }
+            // A short or damaged working copy used to be handed straight to the player,
+            // which then said the format was unsupported: the wrong answer, and one that
+            // hid a broken copy behind a codec message. The copy is only playable when it
+            // is the file that was put in the vault.
+            target.length() == header.plainSize && (expected.isEmpty() || written == expected)
         }.getOrDefault(false)
     }
 
