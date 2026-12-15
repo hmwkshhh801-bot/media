@@ -127,9 +127,20 @@ class PlayerOverlapTest {
                 }
             }
         }
-        report.appendLine("controls measured: ${keys.size}, pairs checked: ${keys.size * (keys.size - 1) / 2}, collisions: $collisions")
+        // A control that was squeezed to nothing is as wrong as one drawn on top of another,
+        // so a control smaller than 28dp in either direction fails the test too.
+        var squeezed = 0
+        found.forEach { (key, r) ->
+            val width = r.right.value - r.left.value
+            val height = r.bottom.value - r.top.value
+            if (width < 28f || height < 28f) {
+                squeezed++
+                report.appendLine("SQUEEZED %s: %.1f x %.1f dp".format(key, width, height))
+            }
+        }
+        report.appendLine("controls measured: ${keys.size}, pairs checked: ${keys.size * (keys.size - 1) / 2}, collisions: $collisions, squeezed: $squeezed")
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "overlaps-$name.txt").writeText(report.toString())
-        assertTrue("controls overlap in $name:\n$report", collisions == 0)
+        assertTrue("controls overlap or are squeezed in $name:\n$report", collisions == 0 && squeezed == 0)
     }
 }
