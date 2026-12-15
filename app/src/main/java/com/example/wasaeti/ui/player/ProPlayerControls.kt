@@ -98,6 +98,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.draw.alpha
 
 /** The picture colour used for the progress bar and every active element. */
 // The green his reference draws: sampled from the bar and knob of image one (24, 216, 152).
@@ -206,6 +208,21 @@ fun ProPlayerControls(
     // A portrait phone has 336dp of width to work with: the transport, the padlock, the
     // speed chip and the expand icon only fit there at the compact size.
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 500
+    // His design spec: the two edge rails fade out a moment after the last touch and come
+    // back when he taps that edge. They never hide while a finger is on them.
+    var railsVisible by remember { mutableStateOf(true) }
+    var railTouchedAt by remember { mutableLongStateOf(0L) }
+    var railDragging by remember { mutableStateOf(false) }
+    LaunchedEffect(railsVisible, railTouchedAt, brightness, volume, railDragging) {
+        if (!railsVisible || railDragging) return@LaunchedEffect
+        kotlinx.coroutines.delay(2500)
+        railsVisible = false
+    }
+    val railAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (railsVisible) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 220),
+        label = "railAlpha",
+    )
     val transportGap = if (compact) 2.dp else 12.dp
     val transportSize = if (compact) 30.dp else 48.dp
     val playSize = if (compact) 36.dp else 52.dp
@@ -335,9 +352,9 @@ fun ProPlayerControls(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 56.dp, top = 80.dp, bottom = 96.dp),
+                .padding(start = 56.dp, top = 72.dp, bottom = 88.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             FlatIcon(
                 icon = Icons.Filled.Crop,
@@ -358,6 +375,9 @@ fun ProPlayerControls(
             description = stringResource(R.string.player_brightness),
             icon = Icons.Filled.WbSunny,
             onChange = onBrightness,
+            alpha = railAlpha,
+            onTouch = { railsVisible = true; railTouchedAt = System.currentTimeMillis() },
+            onDragging = { railDragging = it },
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
@@ -372,9 +392,9 @@ fun ProPlayerControls(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 56.dp, top = 80.dp, bottom = 96.dp),
+                .padding(end = 56.dp, top = 72.dp, bottom = 88.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             FlatIcon(
                 icon = Icons.Filled.ScreenRotation,
@@ -405,6 +425,9 @@ fun ProPlayerControls(
             description = stringResource(R.string.player_volume),
             icon = Icons.Filled.VolumeUp,
             onChange = onVolume,
+            alpha = railAlpha,
+            onTouch = { railsVisible = true; railTouchedAt = System.currentTimeMillis() },
+            onDragging = { railDragging = it },
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
@@ -945,12 +968,17 @@ private fun EdgeSlider(
     icon: ImageVector,
     onChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    alpha: Float = 1f,
+    onTouch: () -> Unit = {},
+    onDragging: (Boolean) -> Unit = {},
 ) {
     val accent = PlayerAccent
     val shown = value.coerceIn(0f, 1f)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.width(44.dp),
+        modifier = modifier
+            .width(44.dp)
+            .alpha(alpha),
     ) {
         Box(
             modifier = Modifier
@@ -960,8 +988,12 @@ private fun EdgeSlider(
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragStart = { offset ->
+                            onTouch()
+                            onDragging(true)
                             onChange((1f - (offset.y / size.height)).coerceIn(0f, 1f))
                         },
+                        onDragEnd = { onDragging(false) },
+                        onDragCancel = { onDragging(false) },
                     ) { change, _ ->
                         change.consume()
                         onChange((1f - (change.position.y / size.height)).coerceIn(0f, 1f))
@@ -969,6 +1001,7 @@ private fun EdgeSlider(
                 }
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
+                        onTouch()
                         onChange((1f - (offset.y / size.height)).coerceIn(0f, 1f))
                     }
                 },
