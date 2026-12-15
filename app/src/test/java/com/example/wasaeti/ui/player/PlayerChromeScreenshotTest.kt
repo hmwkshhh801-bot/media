@@ -27,7 +27,7 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36])
+@Config(sdk = [34])
 class PlayerChromeScreenshotTest {
 
     @get:Rule
