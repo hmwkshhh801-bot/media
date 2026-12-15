@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Favorite
@@ -247,7 +246,7 @@ fun ProPlayerControls(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                // No band behind it: the reference lets the picture run under the top row.
+                .background(chromeBack)
                 .padding(horizontal = 6.dp, vertical = 4.dp)
                 .padding(top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -270,15 +269,13 @@ fun ProPlayerControls(
             if (resolutionLabel.isNotEmpty()) {
                 ChromeChip(text = resolutionLabel, onClick = onQuality)
             }
-            // The far end of the row: the playlist menu, exactly where the reference has it.
-            if (onQueue != null) {
-                IconButton(onClick = onQueue) {
-                    Icon(
-                        imageVector = Icons.Filled.Menu,
-                        contentDescription = stringResource(R.string.player_queue),
-                        tint = chrome,
-                    )
-                }
+            ChromeChip(text = aspectText(aspect), onClick = onAspect)
+            IconButton(onClick = onQuality) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.player_settings),
+                    tint = chrome,
+                )
             }
         }
 
@@ -290,11 +287,6 @@ fun ProPlayerControls(
                 .padding(start = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FlatIcon(
-                icon = Icons.Filled.Settings,
-                description = stringResource(R.string.player_settings),
-                onClick = onQuality,
-            )
             VerticalLevel(
                 value = volume,
                 description = stringResource(R.string.player_volume),
@@ -303,29 +295,13 @@ fun ProPlayerControls(
             )
         }
 
-        // The end rail, stacked the way the reference stacks it: rotate at the top, then
-        // the lock, then the picture-shape control, with the brightness slider under them.
+        // The brightness slider sits on the picture's own edge, as in the reference.
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FlatIcon(
-                icon = Icons.Filled.ScreenRotation,
-                description = stringResource(R.string.player_rotate),
-                onClick = onRotate,
-            )
-            FlatIcon(
-                icon = Icons.Filled.Lock,
-                description = stringResource(R.string.player_lock),
-                onClick = onLock,
-            )
-            FlatIcon(
-                icon = Icons.Filled.Crop,
-                description = stringResource(R.string.player_aspect),
-                onClick = onAspect,
-            )
             VerticalLevel(
                 value = brightness,
                 description = stringResource(R.string.player_brightness),
@@ -426,28 +402,17 @@ fun ProPlayerControls(
                 androidx.compose.ui.platform.LocalLayoutDirection provides
                     androidx.compose.ui.unit.LayoutDirection.Ltr,
             ) {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 2.dp),
-                ) {
-                FlatIcon(
-                    icon = Icons.Filled.LockOpen,
-                    description = stringResource(R.string.player_lock),
-                    onClick = onLock,
-                    modifier = Modifier.align(Alignment.CenterStart),
-                )
-                // The transport group sits in the middle of the row, in the reference's
-                // order: ten back, previous, play, next, ten forward.
-                Row(
-                    modifier = Modifier.align(Alignment.Center),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    StepButton(
-                        icon = Icons.Filled.Replay10,
-                        description = stringResource(R.string.player_back_10),
-                        onClick = onBack10,
+                    FlatIcon(
+                        icon = Icons.Filled.Lock,
+                        description = stringResource(R.string.player_lock),
+                        onClick = onLock,
                     )
                     if (hasPrevious) {
                         SkipButton(
@@ -457,6 +422,11 @@ fun ProPlayerControls(
                             onClick = onPrevious,
                         )
                     }
+                    StepButton(
+                        icon = Icons.Filled.Replay10,
+                        description = stringResource(R.string.player_back_10),
+                        onClick = onBack10,
+                    )
                     Box(
                         modifier = Modifier
                             .size(52.dp)
@@ -476,6 +446,11 @@ fun ProPlayerControls(
                             modifier = Modifier.size(30.dp),
                         )
                     }
+                    StepButton(
+                        icon = Icons.Filled.Forward10,
+                        description = stringResource(R.string.player_forward_10),
+                        onClick = onForward10,
+                    )
                     if (hasNext) {
                         SkipButton(
                             icon = Icons.Filled.SkipNext,
@@ -484,20 +459,6 @@ fun ProPlayerControls(
                             onClick = onNext,
                         )
                     }
-                    StepButton(
-                        icon = Icons.Filled.Forward10,
-                        description = stringResource(R.string.player_forward_10),
-                        onClick = onForward10,
-                    )
-                }
-
-                // The end of the row: the speed chip, the picture size and the tools menu,
-                // the same three the reference keeps at the bottom right.
-                Row(
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
                     if (subtitleTracks > 0) {
                         FlatIcon(
                             icon = Icons.Filled.Subtitles,
@@ -518,6 +479,11 @@ fun ProPlayerControls(
                         )
                     }
                     FlatIcon(
+                        icon = Icons.Filled.ScreenRotation,
+                        description = stringResource(R.string.player_rotate),
+                        onClick = onRotate,
+                    )
+                    FlatIcon(
                         icon = if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                         description = stringResource(R.string.player_fullscreen),
                         onClick = onFullscreen,
@@ -527,7 +493,6 @@ fun ProPlayerControls(
                         description = stringResource(R.string.player_menu),
                         onClick = onMenu,
                     )
-                }
                 }
             }
         }
@@ -559,13 +524,8 @@ private fun aspectText(aspect: PlayerAspect): String =
 
 /** A quiet icon button for the toolbar: no disc, no background, full touch target. */
 @Composable
-private fun FlatIcon(
-    icon: ImageVector,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    IconButton(onClick = onClick, modifier = modifier.size(38.dp)) {
+private fun FlatIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(38.dp)) {
         Icon(
             imageVector = icon,
             contentDescription = description,
