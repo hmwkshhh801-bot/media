@@ -349,6 +349,10 @@ fun ProPlayerControls(
         // The brightness slider rides the picture's own edge, as a thin rail with its icon
         // under it, instead of sharing the icon column: at 360dp of height the icon column
         // plus a slider did not fit and the two ran into each other.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides
+                androidx.compose.ui.unit.LayoutDirection.Ltr,
+        ) {
         EdgeSlider(
             value = brightness,
             description = stringResource(R.string.player_brightness),
@@ -406,6 +410,7 @@ fun ProPlayerControls(
                 .fillMaxHeight()
                 .padding(top = 64.dp, bottom = 108.dp),
         )
+        }
 
         Column(
             modifier = Modifier
