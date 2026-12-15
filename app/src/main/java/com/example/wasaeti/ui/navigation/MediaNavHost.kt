@@ -42,6 +42,11 @@ fun MediaNavHost(
         exitTransition = { androidx.compose.animation.ExitTransition.None },
         popEnterTransition = { androidx.compose.animation.EnterTransition.None },
         popExitTransition = { androidx.compose.animation.ExitTransition.None },
+        // No size animation either. With the four transitions set to None the graph still
+        // animated the container's own size, and while that ran it measured the page coming
+        // in with loose constraints and kept drawing the page going out: that is the music
+        // page sitting narrow on top of the videos page, and the videos page laid out twice.
+        sizeTransform = null,
     ) {
         composable(route = MediaDestination.VIDEOS.route) {
             VideosScreen(
