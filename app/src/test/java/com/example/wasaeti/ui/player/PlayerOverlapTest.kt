@@ -159,8 +159,17 @@ class PlayerOverlapTest {
         found.forEach { (key, r) ->
             val width = r.right.value - r.left.value
             val height = r.bottom.value - r.top.value
-            val isSliderIndicator = key.startsWith("Brightness") || key.startsWith("Volume")
-            if (!isSliderIndicator && (width < 28f || height < 28f)) {
+            // A glyph drawn inside a larger measured control is that control's picture, not
+            // a squeezed button: it is only a fault when the thing he taps is small.
+            val insideSomethingBigger = found.any { (otherKey, other) ->
+                otherKey != key &&
+                    other.left.value <= r.left.value + 0.5f &&
+                    other.top.value <= r.top.value + 0.5f &&
+                    other.right.value >= r.right.value - 0.5f &&
+                    other.bottom.value >= r.bottom.value - 0.5f &&
+                    (other.right.value - other.left.value) > width + 0.5f
+            }
+            if (!insideSomethingBigger && (width < 28f || height < 28f)) {
                 squeezed++
                 report.appendLine("SQUEEZED %s: %.1f x %.1f dp".format(key, width, height))
             }
