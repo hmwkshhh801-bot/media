@@ -94,10 +94,16 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import com.example.wasaeti.R
 import kotlin.math.roundToInt
 import com.example.wasaeti.ui.components.formatDuration
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
 
 /** The picture colour used for the progress bar and every active element. */
 // The green his reference draws: sampled from the bar and knob of image one (24, 216, 152).
-val PlayerAccent = Color(0xFF18D898)
+// His purple: the app's own primary, the colour his screenshots draw on the knob and the
+// bar. The green of the older reference is gone; the later instruction wins.
+val PlayerAccent = Color(0xFF7C3AED)
 
 /** How the picture is presented inside the screen. */
 enum class PlayerAspect(
@@ -197,12 +203,30 @@ fun ProPlayerControls(
     var barWidthPx by remember { mutableFloatStateOf(0f) }
     var bubbleHeightPx by remember { mutableFloatStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    // A portrait phone has 336dp of width to work with: the transport, the padlock, the
+    // speed chip and the expand icon only fit there at the compact size.
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 500
+    val transportGap = if (compact) 4.dp else 12.dp
+    val transportSize = if (compact) 36.dp else 48.dp
+    val playSize = if (compact) 44.dp else 52.dp
     val gapPx = with(density) { 10.dp.toPx() }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            // Every control stays clear of the edges and of the status and navigation bars,
+            // The picture runs under the controls. The chrome only fades the two edges it
+            // sits on, so nothing is ever drawn as a box across the middle of the film.
+            .drawBehind {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.55f),
+                        0.22f to Color.Transparent,
+                        0.70f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.72f),
+                    ),
+                )
+            }
+            // Every control stays clear of the edges of the status and navigation bars,
             // in both orientations.
             .windowInsetsPadding(
                 androidx.compose.foundation.layout.WindowInsets.systemBars
@@ -305,36 +329,48 @@ fun ProPlayerControls(
             }
         }
 
-        // Volume on the start edge and brightness on the end edge, each on its own side of
-        // the picture as the reference draws them, instead of crammed into the bottom row.
+        // Brightness on the picture's start edge, volume on its end edge: the way round he
+        // asked for, each a real slider wired to the system control, drawn thin so it reads
+        // as a slider and not as a slab lying over the film.
         Column(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 8.dp),
+                .padding(start = 56.dp, top = 56.dp, bottom = 104.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FlatIcon(
                 icon = Icons.Filled.Crop,
                 description = stringResource(R.string.player_aspect),
                 onClick = onAspect,
             )
-            VerticalLevel(
-                value = volume,
-                description = stringResource(R.string.player_volume),
-                icon = Icons.Filled.VolumeUp,
-                onChange = onVolume,
-            )
         }
 
-        // The end rail, stacked the way the reference stacks it: rotate at the top, then
-        // the lock, then the picture-shape control, with the brightness slider under them.
+        // The brightness slider rides the picture's own edge, as a thin rail with its icon
+        // under it, instead of sharing the icon column: at 360dp of height the icon column
+        // plus a slider did not fit and the two ran into each other.
+        EdgeSlider(
+            value = brightness,
+            description = stringResource(R.string.player_brightness),
+            icon = Icons.Filled.WbSunny,
+            onChange = onBrightness,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxHeight()
+                // It stops above the seek row and below the top row, so the two never
+                // touch each other on a short screen.
+                .padding(top = 64.dp, bottom = 108.dp),
+        )
+
+        // The end rail, stacked the way the reference stacks it: the bare rotate arrow, the
+        // padlock, the expand square, the bare menu glyph. The volume slider has its own
+        // rail on the picture's edge.
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 8.dp),
+                .padding(end = 56.dp, top = 56.dp, bottom = 104.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FlatIcon(
                 icon = Icons.Filled.ScreenRotation,
@@ -347,12 +383,6 @@ fun ProPlayerControls(
                 description = stringResource(R.string.player_lock),
                 onClick = onLock,
             )
-            // The small empty ring his image draws between the lock and the expand square.
-            Box(
-                modifier = Modifier
-                    .size(16.dp)
-                    .border(1.5.dp, chrome.copy(alpha = 0.7f), CircleShape),
-            )
             FlatIcon(
                 icon = Icons.Filled.Fullscreen,
                 description = stringResource(R.string.player_aspect),
@@ -364,19 +394,23 @@ fun ProPlayerControls(
                 onClick = onMenu,
                 circle = false,
             )
-            VerticalLevel(
-                value = brightness,
-                description = stringResource(R.string.player_brightness),
-                icon = Icons.Filled.WbSunny,
-                onChange = onBrightness,
-            )
         }
+
+        EdgeSlider(
+            value = volume,
+            description = stringResource(R.string.player_volume),
+            icon = Icons.Filled.VolumeUp,
+            onChange = onVolume,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(top = 64.dp, bottom = 108.dp),
+        )
 
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(chromeBack)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
             if (sleepLabel != null) {
@@ -402,6 +436,11 @@ fun ProPlayerControls(
                     text = formatDuration((if (dragging) scrubPreview?.positionMs else positionMs) ?: positionMs),
                     color = chrome,
                     style = MaterialTheme.typography.labelMedium,
+                    // A fixed width for both ends of the row: when the digits change from
+                    // 4:04 to 30:32 the bar is not allowed to shrink and slide under the
+                    // thumb he is holding.
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 48.dp),
                 )
                 Box(
                     modifier = Modifier
@@ -456,6 +495,8 @@ fun ProPlayerControls(
                     text = formatDuration(durationMs),
                     color = chrome,
                     style = MaterialTheme.typography.labelMedium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 48.dp),
                 )
             }
             }
@@ -474,19 +515,22 @@ fun ProPlayerControls(
                     description = stringResource(R.string.player_lock),
                     onClick = onLock,
                     circle = false,
-                    modifier = Modifier.align(Alignment.CenterStart),
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .size(if (compact) 30.dp else 38.dp),
                 )
                 // The transport group sits in the middle of the row, in the reference's
                 // order: ten back, previous, play, next, ten forward.
                 Row(
                     modifier = Modifier.align(Alignment.Center),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(transportGap),
                 ) {
                     StepButton(
                         icon = Icons.Filled.Replay10,
                         description = stringResource(R.string.player_back_10),
                         onClick = onBack10,
+                        size = transportSize,
                     )
                     if (hasPrevious) {
                         SkipButton(
@@ -498,7 +542,7 @@ fun ProPlayerControls(
                     }
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(playSize)
                             .background(Color.White, CircleShape)
                             .clickable {
                                 haptics.tick()
@@ -511,7 +555,7 @@ fun ProPlayerControls(
                             contentDescription = stringResource(
                                 if (isPlaying) R.string.player_pause else R.string.cd_play,
                             ),
-                            tint = Color(0xFF111318),
+                            tint = PlayerAccent,
                             modifier = Modifier.size(30.dp),
                         )
                     }
@@ -527,6 +571,7 @@ fun ProPlayerControls(
                         icon = Icons.Filled.Forward10,
                         description = stringResource(R.string.player_forward_10),
                         onClick = onForward10,
+                        size = transportSize,
                     )
                 }
 
@@ -546,13 +591,18 @@ fun ProPlayerControls(
                             text = String.format(java.util.Locale.US, "%.1fX", speed),
                             color = chrome,
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier
+                                .widthIn(min = if (compact) 40.dp else 52.dp)
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
                         )
                     }
                     FlatIcon(
                         icon = if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                         description = stringResource(R.string.player_fullscreen),
                         onClick = onFullscreen,
+                        modifier = Modifier.size(if (compact) 30.dp else 38.dp),
                     )
                 }
                 }
@@ -633,13 +683,19 @@ private fun CircleIcon(icon: ImageVector, description: String, onClick: () -> Un
 }
 
 @Composable
-private fun StepButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+private fun StepButton(
+    icon: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    size: androidx.compose.ui.unit.Dp = 48.dp,
+) {
     val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     IconButton(
         onClick = {
             haptics.tick()
             onClick()
         },
+        modifier = Modifier.size(size),
     ) {
         Icon(
             imageVector = icon,
@@ -866,45 +922,83 @@ fun SheetOption(
 }
 
 /**
- * A short vertical slider with its icon under it, drawn over the picture. Dragging up
- * raises the level; the value is read from the real system on the way in.
+ * One real edge slider: a thin rail, a knob that sits where the value is, the number under it
+ * and the icon that says which control it is. Brightness and volume are the same control in
+ * two places, so they share this one drawing and both are wired to the system control behind
+ * them: dragging really changes the screen's brightness and really changes the media volume.
  */
 @Composable
-private fun VerticalLevel(
+private fun EdgeSlider(
     value: Float,
     description: String,
     icon: ImageVector,
     onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val accent = PlayerAccent
+    val shown = value.coerceIn(0f, 1f)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.width(44.dp),
+    ) {
         Box(
             modifier = Modifier
-                .width(30.dp)
-                .height(112.dp)
-                .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(50))
+                .width(44.dp)
+                .weight(1f, fill = true)
+                .heightIn(min = 56.dp, max = 140.dp)
                 .pointerInput(Unit) {
-                    detectVerticalDragGestures { change, _ ->
+                    detectVerticalDragGestures(
+                        onDragStart = { offset ->
+                            onChange((1f - (offset.y / size.height)).coerceIn(0f, 1f))
+                        },
+                    ) { change, _ ->
                         change.consume()
-                        val fraction = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
-                        onChange(fraction.coerceIn(0.01f, 1f))
+                        onChange((1f - (change.position.y / size.height)).coerceIn(0f, 1f))
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        onChange((1f - (offset.y / size.height)).coerceIn(0f, 1f))
                     }
                 },
-            contentAlignment = Alignment.BottomCenter,
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(value.coerceIn(0f, 1f))
-                    .background(PlayerAccent.copy(alpha = 0.55f), RoundedCornerShape(50)),
-            )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val railWidth = 4.dp.toPx()
+                val knob = 9.dp.toPx()
+                val top = knob
+                val bottom = size.height - knob
+                val x = size.width / 2f
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.28f),
+                    topLeft = Offset(x - railWidth / 2f, top),
+                    size = Size(railWidth, bottom - top),
+                    cornerRadius = CornerRadius(railWidth / 2f),
+                )
+                val filled = (bottom - top) * shown
+                drawRoundRect(
+                    color = accent,
+                    topLeft = Offset(x - railWidth / 2f, bottom - filled),
+                    size = Size(railWidth, filled),
+                    cornerRadius = CornerRadius(railWidth / 2f),
+                )
+                drawCircle(color = Color.White, radius = knob, center = Offset(x, bottom - filled))
+                drawCircle(color = accent, radius = knob * 0.55f, center = Offset(x, bottom - filled))
+            }
         }
         Icon(
             imageVector = icon,
             contentDescription = description,
             tint = Color.White,
             modifier = Modifier
-                .padding(top = 4.dp)
-                .size(18.dp),
+                .padding(top = 2.dp)
+                .size(20.dp),
+        )
+        Text(
+            text = "${(shown * 100).toInt()}%",
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
         )
     }
 }
