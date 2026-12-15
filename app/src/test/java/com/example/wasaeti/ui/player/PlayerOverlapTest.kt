@@ -49,6 +49,7 @@ class PlayerOverlapTest {
         com.example.wasaeti.R.string.player_forward_10,
         com.example.wasaeti.R.string.player_next,
         com.example.wasaeti.R.string.player_fullscreen,
+        com.example.wasaeti.R.string.player_speed,
     )
 
     private fun descriptions(): List<String> {
@@ -63,6 +64,16 @@ class PlayerOverlapTest {
     @Test
     @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
     fun portraitNothingOverlaps() = measure("portrait")
+
+    // He reads the app in Arabic, so the Arabic layout is measured too: it is the only one
+    // where the side buttons and the rails can swap edges and land on each other.
+    @Test
+    @Config(qualifiers = "ar-rSA-ldrtl-w800dp-h360dp-land-xhdpi")
+    fun landscapeArabicNothingOverlaps() = measure("landscape-arabic")
+
+    @Test
+    @Config(qualifiers = "ar-rSA-ldrtl-w360dp-h800dp-port-xhdpi")
+    fun portraitArabicNothingOverlaps() = measure("portrait-arabic")
 
     private fun measure(name: String) {
         compose.setContent {
