@@ -64,7 +64,7 @@ class VaultPlayerViewModel @Inject constructor(
         item?.let { controller.play(it) }
     }
 
-    fun player() = controller.exoPlayer()
+    fun player() = controller.sharedPlayer()
 
     /** The player as state, so the surface attaches as soon as it is ready. */
     val playerFlow = controller.playerFlow
