@@ -219,7 +219,6 @@ fun ChangeVaultPinScreen(
             .pointerInput(Unit) { detectTapGestures { } }
             .background(Brush.verticalGradient(listOf(Color(0xFF0E1522), Color(0xFF1B2334))))
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
