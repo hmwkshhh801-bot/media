@@ -505,10 +505,16 @@ fun ProPlayerControls(
                 androidx.compose.ui.platform.LocalLayoutDirection provides
                     androidx.compose.ui.unit.LayoutDirection.Ltr,
             ) {
-                Box(
+                // One row, three cells: the padlock at the start, the transport in the middle
+                // cell that takes whatever is left, and the speed chip with the expand icon at
+                // the end. Laid out this way the three cannot be drawn on top of each other,
+                // which is what happened in portrait when the transport was centred over the
+                // whole width and the end of the row was drawn over it.
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                 FlatIcon(
                     icon = Icons.Filled.LockOpen,
@@ -516,15 +522,14 @@ fun ProPlayerControls(
                     onClick = onLock,
                     circle = false,
                     modifier = Modifier
-                        .align(Alignment.CenterStart)
                         .size(if (compact) 30.dp else 38.dp),
                 )
                 // The transport group sits in the middle of the row, in the reference's
                 // order: ten back, previous, play, next, ten forward.
                 Row(
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(transportGap),
+                    horizontalArrangement = Arrangement.spacedBy(transportGap, Alignment.CenterHorizontally),
                 ) {
                     StepButton(
                         icon = Icons.Filled.Replay10,
@@ -578,9 +583,8 @@ fun ProPlayerControls(
                 // The end of the row: the speed chip, the picture size and the tools menu,
                 // the same three the reference keeps at the bottom right.
                 Row(
-                    modifier = Modifier.align(Alignment.CenterEnd),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
