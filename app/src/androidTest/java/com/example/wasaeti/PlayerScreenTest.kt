@@ -33,6 +33,12 @@ class PlayerScreenTest {
 
     /** A player that answers like a prepared film, so the screen has something to show. */
     private class StandInPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
+        // The screen hands the player a surface to draw into; a stand-in has no picture to
+        // draw, so it accepts the surface and does nothing with it. Without this the player
+        // view throws and the test measures nothing at all.
+        override fun handleSetVideoOutput(videoOutput: Any?): com.google.common.util.concurrent.ListenableFuture<*> =
+            com.google.common.util.concurrent.Futures.immediateFuture(null)
+
         override fun getState(): State = State.Builder()
             .setAvailableCommands(Player.Commands.Builder().addAllCommands().build())
             .setPlaylist(listOf(MediaItemData.Builder("film").build()))
