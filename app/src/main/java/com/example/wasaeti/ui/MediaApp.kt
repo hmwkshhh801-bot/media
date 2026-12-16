@@ -147,11 +147,63 @@ fun MediaApp(
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
             }
-            MediaNavHost(
-                navController = navController,
-                vaultQueue = vaultQueue,
-                modifier = contentModifier,
-            )
+            val mediaController = com.example.wasaeti.playback.rememberMediaController()
+            // What the shell needs to know about the film that is still loaded: whether
+            // there is one, what it is called, and whether it is playing.
+            var hasMedia by remember { mutableStateOf(false) }
+            var mediaId by remember { mutableStateOf("") }
+            var mediaTitle by remember { mutableStateOf("") }
+            androidx.compose.runtime.LaunchedEffect(mediaController) {
+                val controller = mediaController ?: return@LaunchedEffect
+                fun refresh() {
+                    hasMedia = controller.currentMediaItem != null
+                    mediaId = controller.currentMediaItem?.mediaId.orEmpty()
+                    mediaTitle = controller.mediaMetadata.title?.toString().orEmpty()
+                }
+                val listener = object : androidx.media3.common.Player.Listener {
+                    override fun onMediaItemTransition(
+                        mediaItem: androidx.media3.common.MediaItem?,
+                        reason: Int,
+                    ) = refresh()
+
+                    override fun onMediaMetadataChanged(
+                        mediaMetadata: androidx.media3.common.MediaMetadata,
+                    ) = refresh()
+                }
+                controller.addListener(listener)
+                refresh()
+            }
+
+            Box(modifier = Modifier.fillMaxSize()) {
+                MediaNavHost(
+                    navController = navController,
+                    vaultQueue = vaultQueue,
+                    modifier = contentModifier,
+                )
+                // The small window only exists away from the full player, and there is only
+                // ever one of it because it is drawn once, here, by the shell.
+                // Leaving the player is what shrinks the film into the window: there is no
+                // extra button in his clean bottom bar, and the session never stops.
+                val onPlayerRoute = currentRoute != null && currentRoute.startsWith("player/")
+                if (hasMedia && !onPlayerRoute) {
+                    com.example.wasaeti.ui.player.MiniPlayerWindow(
+                        player = mediaController,
+                        title = mediaTitle,
+                        onRestore = {
+                            if (mediaId.isNotEmpty()) {
+                                navController.navigate(Routes.player(mediaId.toLongOrNull() ?: 0L)) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onClose = {
+                            mediaController?.stop()
+                            mediaController?.clearMediaItems()
+                            hasMedia = false
+                        },
+                    )
+                }
+            }
         }
     }
 }
