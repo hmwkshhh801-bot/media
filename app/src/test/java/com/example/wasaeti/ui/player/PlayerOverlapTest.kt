@@ -125,10 +125,14 @@ class PlayerOverlapTest {
         }
         // A table that measures fewer controls than the player draws is not evidence: a
         // control that dropped out of the tree reads exactly like one that is fine.
+        // His mockup moved rotate, aspect and subtitles into the top bar and removed the
+        // two side columns, so the chrome draws fewer controls than it did. The floor is
+        // what the player draws now, and it exists so a table that cannot see a control
+        // fails instead of reading zero.
         assertTrue(
-            "only ${found.size} controls were found in $name, the player draws at least 14:" +
+            "only ${found.size} controls were found in $name, the player draws at least 12:" +
                 " the measurement itself is broken\n$found",
-            found.size >= 14,
+            found.size >= 12,
         )
 
         val report = StringBuilder()
