@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -194,6 +195,8 @@ fun ProPlayerControls(
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The film's own width/height. Zero means it is not known yet. */
+    videoAspect: Float = 0f,
 ) {
     // Over a picture the chrome is always white. Following the theme made it near-black in
     // the light theme, which left the play, rewind and forward buttons invisible on the
@@ -231,8 +234,18 @@ fun ProPlayerControls(
     val transportSize = if (compact) 30.dp else 48.dp
     val playSize = if (compact) 36.dp else 52.dp
     val gapPx = with(density) { 10.dp.toPx() }
+    // His report from his phone: with a wide film in portrait the brightness and volume
+    // rails ran the full height of the screen, so they were drawn across the black bars and
+    // across the picture. The rails now stop where the picture stops.
+    val window = androidx.compose.ui.platform.LocalConfiguration.current
+    val letterboxBand: androidx.compose.ui.unit.Dp = if (videoAspect > 0f) {
+        val pictureHeight = window.screenWidthDp / videoAspect
+        ((window.screenHeightDp - pictureHeight) / 2f).coerceAtLeast(0f).dp
+    } else {
+        0.dp
+    }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             // The picture runs under the controls. The chrome only fades the two edges it
@@ -392,7 +405,7 @@ fun ProPlayerControls(
                 .fillMaxHeight()
                 // It stops above the seek row and below the top row, so the two never
                 // touch each other on a short screen.
-                .padding(top = 64.dp, bottom = 108.dp),
+                .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
 
         EdgeSlider(
@@ -406,7 +419,7 @@ fun ProPlayerControls(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .padding(top = 64.dp, bottom = 108.dp),
+                .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
                 // The end rail, stacked the way the reference stacks it: the bare rotate arrow, the
         // padlock, the expand square, the bare menu glyph. The volume slider has its own
@@ -416,18 +429,15 @@ fun ProPlayerControls(
                 .align(Alignment.CenterEnd)
                 .padding(end = 56.dp, top = 72.dp, bottom = 88.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            // His report: the lock circle and the fullscreen circle were touching. Ten
+            // dp between them is a clear gap at every screen size.
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             FlatIcon(
                 icon = Icons.Filled.ScreenRotation,
                 description = stringResource(R.string.player_rotate),
                 onClick = onRotate,
                 circle = false,
-            )
-            FlatIcon(
-                icon = Icons.Filled.Lock,
-                description = stringResource(R.string.player_lock),
-                onClick = onLock,
             )
             FlatIcon(
                 icon = Icons.Filled.Fullscreen,
@@ -471,13 +481,19 @@ fun ProPlayerControls(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // His design spec: the total duration on the left, the current time on the
                 // right, both kept left-to-right so the digits never mirror in Arabic.
-                Text(
-                    text = formatDuration(durationMs),
-                    color = chrome,
-                    style = MaterialTheme.typography.labelMedium,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 48.dp),
-                )
+                // With no duration there is nothing to say: showing 0:00 at the left and
+                // 0:00 at the right is what he saw on a film that had not loaded.
+                if (durationMs > 0L) {
+                    Text(
+                        text = formatDuration(durationMs),
+                        color = chrome,
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.widthIn(min = 48.dp),
+                    )
+                } else {
+                    androidx.compose.foundation.layout.Spacer(Modifier.widthIn(min = 48.dp))
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
