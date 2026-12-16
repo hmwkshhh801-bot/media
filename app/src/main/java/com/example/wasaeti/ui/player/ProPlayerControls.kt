@@ -197,6 +197,8 @@ fun ProPlayerControls(
     modifier: Modifier = Modifier,
     /** The film's own width/height. Zero means it is not known yet. */
     videoAspect: Float = 0f,
+    /** 0 none, 1 brightness, 2 volume: the rail his finger is on right now. */
+    activeRail: Int = 0,
 ) {
     // Over a picture the chrome is always white. Following the theme made it near-black in
     // the light theme, which left the play, rewind and forward buttons invisible on the
@@ -217,16 +219,21 @@ fun ProPlayerControls(
     val speedLabel = stringResource(R.string.player_speed)
     // His design spec: the two edge rails fade out a moment after the last touch and come
     // back when he taps that edge. They never hide while a finger is on them.
-    var railsVisible by remember { mutableStateOf(true) }
-    var railTouchedAt by remember { mutableLongStateOf(0L) }
-    var railDragging by remember { mutableStateOf(false) }
-    LaunchedEffect(railsVisible, railTouchedAt, brightness, volume, railDragging) {
-        if (!railsVisible || railDragging) return@LaunchedEffect
-        kotlinx.coroutines.delay(2500)
-        railsVisible = false
+    // His 2:43am spec: the brightness and volume rails are not on the screen at all
+    // during normal playback. They appear only while he drags vertically on that side, and
+    // fade away again shortly after he lets go. No hint panel, no text.
+    var railShowing by remember { mutableStateOf(0) }
+    LaunchedEffect(activeRail, brightness, volume) {
+        if (activeRail == 0) {
+            railShowing = 0
+            return@LaunchedEffect
+        }
+        railShowing = activeRail
+        kotlinx.coroutines.delay(1200)
+        railShowing = 0
     }
     val railAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (railsVisible) 1f else 0f,
+        targetValue = if (railShowing != 0) 1f else 0f,
         animationSpec = androidx.compose.animation.core.tween(durationMillis = 220),
         label = "railAlpha",
     )
@@ -394,14 +401,14 @@ fun ProPlayerControls(
                 onClick = onAspect,
             )
         }
-        EdgeSlider(
+        if (railShowing == 1) EdgeSlider(
             value = brightness,
             description = stringResource(R.string.player_brightness),
             icon = Icons.Filled.WbSunny,
             onChange = onBrightness,
             alpha = railAlpha,
-            onTouch = { railsVisible = true; railTouchedAt = System.currentTimeMillis() },
-            onDragging = { railDragging = it },
+            onTouch = {},
+            onDragging = {},
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
@@ -410,14 +417,14 @@ fun ProPlayerControls(
                 .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
 
-        EdgeSlider(
+        if (railShowing == 2) EdgeSlider(
             value = volume,
             description = stringResource(R.string.player_volume),
             icon = Icons.Filled.VolumeUp,
             onChange = onVolume,
             alpha = railAlpha,
-            onTouch = { railsVisible = true; railTouchedAt = System.currentTimeMillis() },
-            onDragging = { railDragging = it },
+            onTouch = {},
+            onDragging = {},
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
