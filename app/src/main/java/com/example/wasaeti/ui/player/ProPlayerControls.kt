@@ -293,20 +293,48 @@ fun ProPlayerControls(
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
-            Row(
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.Start,
             ) {
                 if (lockedHintVisible) {
-                    FlatIcon(
-                        icon = Icons.Filled.LockOpen,
-                        description = stringResource(R.string.player_unlock),
-                        onClick = onUnlock,
-                    )
+                    // His mockup: a compact dark pill above the padlock, not a bare icon in
+                    // the row. It is an overlay with no effect on the layout, so it cannot
+                    // move anything when it appears or goes.
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Color.Black.copy(alpha = 0.55f),
+                                androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            )
+                            .clickable(onClick = onUnlock)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.LockOpen,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.player_unlock_pill),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
                 }
+                // One padlock, bottom-left, whether or not the pill is showing.
+                FlatIcon(
+                    icon = Icons.Filled.Lock,
+                    description = stringResource(R.string.player_unlock),
+                    onClick = onUnlock,
+                    circle = false,
+                )
             }
             return@BoxWithConstraints
         }
