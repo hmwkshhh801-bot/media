@@ -66,7 +66,19 @@ class NavigationStressTest {
         }
         val elapsedMs = (System.nanoTime() - started) / 1_000_000
 
-        assertEquals("every move must be reported once", 25 * destinations.size, moves.size)
+        // The first tap lands on the section already showing, and a tap on the section you
+        // are already in is not a move - the bar correctly reports nothing. Every other tap
+        // must be reported exactly once.
+        assertEquals(
+            "every move to a different section must be reported once",
+            25 * destinations.size - 1,
+            moves.size,
+        )
+        assertEquals(
+            "every section must be reachable",
+            destinations.size,
+            moves.toSet().size,
+        )
         // A hundred moves through the bar is a few frames each; if it takes longer than
         // ten seconds something is being rebuilt on every tap and he would feel it.
         assertTrue("a hundred section moves took ${elapsedMs}ms", elapsedMs < 10_000)
