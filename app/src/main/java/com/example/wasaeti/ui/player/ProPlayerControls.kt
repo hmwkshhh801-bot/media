@@ -309,7 +309,9 @@ fun ProPlayerControls(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 // No band behind it: the reference lets the picture run under the top row.
-                .padding(horizontal = 6.dp, vertical = 4.dp)
+                // Eighteen dp in from the edge, so the icons no longer sit on the corner of
+                // the picture where the film puts its own logo.
+                .padding(horizontal = 18.dp, vertical = 4.dp)
                 .padding(top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
