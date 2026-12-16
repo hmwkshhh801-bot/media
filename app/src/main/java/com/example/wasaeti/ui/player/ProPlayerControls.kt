@@ -353,16 +353,26 @@ fun ProPlayerControls(
                 .padding(top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            // Portrait: the back control is drawn at the same smaller size as the four on
+            // the far side, so the file name keeps the room the row was taking from it.
+            IconButton(onClick = onBack, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
+            // Portrait: one step smaller, because at 360dp the row of five controls left
+            // the file name about 124dp and it was cut to "Khamsen...". A name that still
+            // runs longer than the space ends in an ellipsis, which is what it is for.
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (compact) {
+                    MaterialTheme.typography.titleSmall
+                } else {
+                    MaterialTheme.typography.titleMedium
+                },
                 color = chrome,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -422,11 +432,12 @@ fun ProPlayerControls(
                     )
                 }
             }
-            IconButton(onClick = onMenu) {
+            IconButton(onClick = onMenu, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
                     contentDescription = stringResource(R.string.player_menu),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
         }
