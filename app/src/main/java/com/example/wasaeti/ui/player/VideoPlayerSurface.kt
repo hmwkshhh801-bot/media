@@ -88,6 +88,9 @@ fun VideoPlayerSurface(
     // The film's own width/height, so the chrome can stop where the picture stops and the
     // loading state can be drawn instead of a black void.
     var videoAspect by remember { mutableFloatStateOf(0f) }
+    // Which edge rail his finger is on: 0 none, 1 brightness, 2 volume. The rails are not
+    // on the screen unless this says so.
+    var activeRail by remember { mutableIntStateOf(0) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(0L) }
     var speed by remember { mutableFloatStateOf(1f) }
@@ -354,6 +357,8 @@ fun VideoPlayerSurface(
             onSeekCancel = { dragPosition = null },
             onPan = { dx, dy -> zoom.panBy(dx, dy) },
             onZoom = { factor, dx, dy -> zoom.zoomBy(factor, dx, dy) },
+            onBrightnessLevel = { value -> brightness = value; activeRail = 1 },
+            onVolumeLevel = { value -> volume = value; activeRail = 2 },
         )
 
         // Locked, nothing is drawn until he taps the picture.
@@ -381,6 +386,7 @@ fun VideoPlayerSurface(
             ProPlayerControls(
                 title = title,
                 videoAspect = videoAspect,
+                activeRail = activeRail,
                 resolutionLabel = resolution,
                 onQuality = { showMenu = true },
                 isPlaying = isPlaying,
