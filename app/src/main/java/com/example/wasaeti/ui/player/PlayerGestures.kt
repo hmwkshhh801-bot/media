@@ -80,6 +80,9 @@ fun PlayerGestureLayer(
     onPan: (Float, Float) -> Unit,
     onZoom: (Float, Float, Float) -> Unit,
     modifier: Modifier = Modifier,
+    /** The live level of a vertical drag, so the edge rail can follow his finger. */
+    onBrightnessLevel: (Float) -> Unit = {},
+    onVolumeLevel: (Float) -> Unit = {},
 ) {
     val context = LocalContext.current
     var indicator by remember { mutableStateOf<GestureIndicator?>(null) }
@@ -100,6 +103,8 @@ fun PlayerGestureLayer(
     val onSeekCancelNow by rememberUpdatedState(onSeekCancel)
     val onPanNow by rememberUpdatedState(onPan)
     val onZoomNow by rememberUpdatedState(onZoom)
+    val onBrightnessLevelNow by rememberUpdatedState(onBrightnessLevel)
+    val onVolumeLevelNow by rememberUpdatedState(onVolumeLevel)
 
     LaunchedEffect(indicator) {
         if (indicator != null) {
@@ -186,20 +191,14 @@ fun PlayerGestureLayer(
                             GestureAxis.BRIGHTNESS -> {
                                 val value = (startValue - dy / size.height.toFloat()).coerceIn(0.01f, 1f)
                                 writeBrightness(context, value)
-                                indicator = GestureIndicator.Level(
-                                    value = value,
-                                    icon = Icons.Filled.BrightnessMedium,
-                                    label = brightnessLabel,
-                                )
+                                // His 2:43am spec: no centre panel and no hint text. The
+                                // rail on the edge is the whole indicator.
+                                onBrightnessLevelNow(value)
                             }
                             GestureAxis.VOLUME -> {
                                 val value = (startValue - dy / size.height.toFloat()).coerceIn(0f, 1f)
                                 writeVolume(context, value)
-                                indicator = GestureIndicator.Level(
-                                    value = value,
-                                    icon = Icons.Filled.VolumeUp,
-                                    label = volumeLabel,
-                                )
+                                onVolumeLevelNow(value)
                             }
                             GestureAxis.PAN -> onPanNow(dragAmount.x, dragAmount.y)
                             GestureAxis.NONE -> Unit
