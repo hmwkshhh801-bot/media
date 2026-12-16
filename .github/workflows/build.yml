@@ -191,6 +191,25 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The system image download is the part that failed first time: the SDK answered
+      # "Error reading Zip content from a SeekableByteChannel" and the emulator never
+      # started, so the tests never ran. Installing it here, with retries, keeps that
+      # flaky download out of the emulator step.
+      - name: Install the emulator system image, retried
+        run: |
+          set -o pipefail
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          for attempt in 1 2 3; do
+            if "$SDKMANAGER" --install 'system-images;android-34;google_apis;x86_64' > sdk-install.log 2>&1; then
+              echo "system image installed on attempt $attempt"
+              break
+            fi
+            echo "attempt $attempt failed, retrying"
+            sleep 15
+          done
+          tail -5 sdk-install.log || true
+          ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images/android-34/google_apis/x86_64" >/dev/null
+
       - name: Run the device tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
