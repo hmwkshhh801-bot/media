@@ -94,6 +94,9 @@ class PlayerOverlapTest {
                         brightness = 0.6f, volume = 0.45f,
                         onBrightness = {}, onVolume = {},
                         onSeekStart = {}, onSeek = {}, onSeekFinished = {},
+                        // The rails only exist while he drags that side, so the table asks
+                        // for the brightness rail explicitly. The volume rail is its mirror.
+                        activeRail = 1,
                     )
                 }
             }
