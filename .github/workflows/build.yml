@@ -213,9 +213,14 @@ jobs:
       - name: Run the device tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          # API 30 with the plain AOSP image is the combination that boots fastest on a
+          # GitHub runner. The app's minSdk is 26, so the tests do not need a newer system,
+          # and 34 with google_apis never got as far as adb last time.
+          api-level: 30
+          target: default
           arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel auto
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest --stacktrace
 
