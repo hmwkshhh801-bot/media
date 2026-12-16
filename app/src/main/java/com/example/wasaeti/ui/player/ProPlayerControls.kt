@@ -387,25 +387,30 @@ fun ProPlayerControls(
             // three-dot menu. Neither sits in a circle.
             // His mockup keeps the top right to rotate, aspect, subtitles and the menu.
             // The list glyph joins them only when the screen is wide enough.
-            IconButton(onClick = onRotate) {
+            // Portrait: the same four controls, drawn smaller, so the title keeps its room
+            // instead of truncating to "Kham...".
+            IconButton(onClick = onRotate, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.ScreenRotation,
                     contentDescription = stringResource(R.string.player_rotate),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
-            IconButton(onClick = onAspect) {
+            IconButton(onClick = onAspect, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.Crop,
                     contentDescription = stringResource(R.string.player_aspect),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
-            IconButton(onClick = onSubtitles) {
+            IconButton(onClick = onSubtitles, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.Subtitles,
                     contentDescription = stringResource(R.string.player_subtitles),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
             if (onQueue != null && !compact) {
