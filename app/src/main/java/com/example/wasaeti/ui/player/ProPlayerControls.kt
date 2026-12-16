@@ -367,7 +367,14 @@ fun ProPlayerControls(
             // the file name about 124dp and it was cut to "Khamsen...". A name that still
             // runs longer than the space ends in an ellipsis, which is what it is for.
             Text(
-                text = title,
+                // The extension is not part of the name a person reads: "Khamsen.E14.mp4"
+                // is "Khamsen.E14" here, which is what makes it fit instead of ending in
+                // an ellipsis. Only a short suffix with no spaces is treated as one.
+                text = title.substringBeforeLast('.', title).takeIf { candidate ->
+                    candidate.isNotEmpty() &&
+                        title.length - candidate.length in 2..5 &&
+                        !candidate.contains(' ')
+                } ?: title,
                 style = if (compact) {
                     MaterialTheme.typography.titleSmall
                 } else {
@@ -471,7 +478,10 @@ fun ProPlayerControls(
                 .fillMaxHeight()
                 // It stops above the seek row and below the top row, so the two never
                 // touch each other on a short screen.
-                .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
+                // 96dp, not 64: the top row's controls are 48dp tall and start about 30dp
+                // down, so at 64dp the rail's touch area overlapped the back button by 2dp
+                // in landscape. The table read it; now it does not.
+                .padding(top = 96.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
 
         if (railShowing == 2) EdgeSlider(
@@ -485,7 +495,10 @@ fun ProPlayerControls(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
+                // 96dp, not 64: the top row's controls are 48dp tall and start about 30dp
+                // down, so at 64dp the rail's touch area overlapped the back button by 2dp
+                // in landscape. The table read it; now it does not.
+                .padding(top = 96.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
         }
         }
