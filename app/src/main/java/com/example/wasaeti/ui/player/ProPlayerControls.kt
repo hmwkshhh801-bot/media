@@ -368,7 +368,7 @@ fun ProPlayerControls(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (resolutionLabel.isNotEmpty()) {
+            if (resolutionLabel.isNotEmpty() && !compact) {
                 // A rounded square in the reference, not a pill.
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -385,7 +385,30 @@ fun ProPlayerControls(
             }
             // The far end of the row, in the reference's order: the list glyph, then the
             // three-dot menu. Neither sits in a circle.
-            if (onQueue != null) {
+            // His mockup keeps the top right to rotate, aspect, subtitles and the menu.
+            // The list glyph joins them only when the screen is wide enough.
+            IconButton(onClick = onRotate) {
+                Icon(
+                    imageVector = Icons.Filled.ScreenRotation,
+                    contentDescription = stringResource(R.string.player_rotate),
+                    tint = chrome,
+                )
+            }
+            IconButton(onClick = onAspect) {
+                Icon(
+                    imageVector = Icons.Filled.Crop,
+                    contentDescription = stringResource(R.string.player_aspect),
+                    tint = chrome,
+                )
+            }
+            IconButton(onClick = onSubtitles) {
+                Icon(
+                    imageVector = Icons.Filled.Subtitles,
+                    contentDescription = stringResource(R.string.player_subtitles),
+                    tint = chrome,
+                )
+            }
+            if (onQueue != null && !compact) {
                 IconButton(onClick = onQueue) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.List,
@@ -419,19 +442,6 @@ fun ProPlayerControls(
                 androidx.compose.ui.unit.LayoutDirection.Ltr,
         ) {
         Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 56.dp, top = 72.dp, bottom = 88.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            FlatIcon(
-                icon = Icons.Filled.Crop,
-                description = stringResource(R.string.player_aspect),
-                onClick = onAspect,
-            )
-        }
         if (railShowing == 1) EdgeSlider(
             value = brightness,
             description = stringResource(R.string.player_brightness),
@@ -461,36 +471,6 @@ fun ProPlayerControls(
                 .fillMaxHeight()
                 .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
-                // The end rail, stacked the way the reference stacks it: the bare rotate arrow, the
-        // padlock, the expand square, the bare menu glyph. The volume slider has its own
-        // rail on the picture's edge.
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 56.dp, top = 72.dp, bottom = 88.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            // His report: the lock circle and the fullscreen circle were touching. Ten
-            // dp between them is a clear gap at every screen size.
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            FlatIcon(
-                icon = Icons.Filled.ScreenRotation,
-                description = stringResource(R.string.player_rotate),
-                onClick = onRotate,
-                circle = false,
-            )
-            FlatIcon(
-                icon = Icons.Filled.Fullscreen,
-                description = stringResource(R.string.player_aspect),
-                onClick = onAspect,
-            )
-            FlatIcon(
-                icon = Icons.Filled.Menu,
-                description = stringResource(R.string.player_menu),
-                onClick = onMenu,
-                circle = false,
-            )
-        }
         }
         }
 
