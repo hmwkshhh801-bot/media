@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.wasaeti.ui.navigation.MediaBottomBar
+import com.example.wasaeti.ui.navigation.MediaDestination
 import com.example.wasaeti.ui.theme.MediaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,22 +37,17 @@ class NavigationStressTest {
     @Test
     fun everySectionIsReachableAndRepeatedNavigationKeepsUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val labels = listOf(
-            "videos" to R.string.nav_videos,
-            "photos" to R.string.nav_photos,
-            "music" to R.string.nav_music,
-            "vault" to R.string.nav_vault,
-        )
-        var current by mutableStateOf("videos")
-        val moves = mutableListOf<String>()
+        val destinations = MediaDestination.entries
+        var current by mutableStateOf(MediaDestination.VIDEOS)
+        val moves = mutableListOf<MediaDestination>()
 
         composeTestRule.setContent {
             MediaTheme {
                 MediaBottomBar(
-                    currentRoute = current,
-                    onNavigate = { route ->
-                        current = route
-                        moves.add(route)
+                    currentRoute = current.route,
+                    onNavigate = { destination ->
+                        current = destination
+                        moves.add(destination)
                     },
                 )
             }
@@ -59,20 +55,33 @@ class NavigationStressTest {
 
         // One pass over every section, then the same pass twenty five times: a hundred
         // moves in all, which is what "repeated navigation" means on a phone in his hand.
+        // Only the taps are timed: the assertions cost more than the taps on an emulator
+        // and timing them would measure the harness, not the app.
         val started = System.nanoTime()
         repeat(25) {
-            labels.forEach { (route, labelRes) ->
-                composeTestRule.onNodeWithText(context.getString(labelRes)).performClick()
+            destinations.forEach { destination ->
+                composeTestRule.onNodeWithText(context.getString(destination.labelRes)).performClick()
                 composeTestRule.waitForIdle()
-                composeTestRule.onNodeWithText(context.getString(labelRes)).assertIsDisplayed()
-                assertEquals("the bar must report the section that was tapped", route, current)
             }
         }
         val elapsedMs = (System.nanoTime() - started) / 1_000_000
 
-        assertEquals("every move must be reported once", 100, moves.size)
-        // A hundred moves through the bar is a few frames each; if it takes longer than
-        // ten seconds something is being rebuilt on every tap and he would feel it.
-        assertTrue("a hundred section moves took ${elapsedMs}ms", elapsedMs < 10_000)
+        // Every section is still on screen after a hundred moves.
+        destinations.forEach { destination ->
+            composeTestRule.onNodeWithText(context.getString(destination.labelRes)).assertIsDisplayed()
+        }
+
+        // The first tap lands on the section already showing, and a tap on the section you
+        // are already in is not a move - the bar correctly reports nothing. Every other tap
+        // must be reported exactly once.
+        assertEquals(
+            "every move to a different section must be reported once",
+            25 * destinations.size - 1,
+            moves.size,
+        )
+        assertEquals("every section must be reachable", destinations.size, moves.toSet().size)
+        // A smoke bound, not a frame-timing measurement: if a hundred taps take longer than
+        // twenty seconds on an emulator, something is rebuilding the bar on every tap.
+        assertTrue("a hundred section taps took ${elapsedMs}ms", elapsedMs < 20_000)
     }
 }

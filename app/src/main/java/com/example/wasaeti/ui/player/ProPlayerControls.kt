@@ -353,16 +353,33 @@ fun ProPlayerControls(
                 .padding(top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            // Portrait: the back control is drawn at the same smaller size as the four on
+            // the far side, so the file name keeps the room the row was taking from it.
+            IconButton(onClick = onBack, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
+            // Portrait: one step smaller, because at 360dp the row of five controls left
+            // the file name about 124dp and it was cut to "Khamsen...". A name that still
+            // runs longer than the space ends in an ellipsis, which is what it is for.
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
+                // The extension is not part of the name a person reads: "Khamsen.E14.mp4"
+                // is "Khamsen.E14" here, which is what makes it fit instead of ending in
+                // an ellipsis. Only a short suffix with no spaces is treated as one.
+                text = title.substringBeforeLast('.', title).takeIf { candidate ->
+                    candidate.isNotEmpty() &&
+                        title.length - candidate.length in 2..5 &&
+                        !candidate.contains(' ')
+                } ?: title,
+                style = if (compact) {
+                    MaterialTheme.typography.titleSmall
+                } else {
+                    MaterialTheme.typography.titleMedium
+                },
                 color = chrome,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -387,25 +404,30 @@ fun ProPlayerControls(
             // three-dot menu. Neither sits in a circle.
             // His mockup keeps the top right to rotate, aspect, subtitles and the menu.
             // The list glyph joins them only when the screen is wide enough.
-            IconButton(onClick = onRotate) {
+            // Portrait: the same four controls, drawn smaller, so the title keeps its room
+            // instead of truncating to "Kham...".
+            IconButton(onClick = onRotate, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.ScreenRotation,
                     contentDescription = stringResource(R.string.player_rotate),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
-            IconButton(onClick = onAspect) {
+            IconButton(onClick = onAspect, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.Crop,
                     contentDescription = stringResource(R.string.player_aspect),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
-            IconButton(onClick = onSubtitles) {
+            IconButton(onClick = onSubtitles, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.Subtitles,
                     contentDescription = stringResource(R.string.player_subtitles),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
             if (onQueue != null && !compact) {
@@ -417,11 +439,12 @@ fun ProPlayerControls(
                     )
                 }
             }
-            IconButton(onClick = onMenu) {
+            IconButton(onClick = onMenu, modifier = Modifier.size(if (compact) 40.dp else 48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
                     contentDescription = stringResource(R.string.player_menu),
                     tint = chrome,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
         }
@@ -455,7 +478,10 @@ fun ProPlayerControls(
                 .fillMaxHeight()
                 // It stops above the seek row and below the top row, so the two never
                 // touch each other on a short screen.
-                .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
+                // 96dp, not 64: the top row's controls are 48dp tall and start about 30dp
+                // down, so at 64dp the rail's touch area overlapped the back button by 2dp
+                // in landscape. The table read it; now it does not.
+                .padding(top = 96.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
 
         if (railShowing == 2) EdgeSlider(
@@ -469,7 +495,10 @@ fun ProPlayerControls(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
+                // 96dp, not 64: the top row's controls are 48dp tall and start about 30dp
+                // down, so at 64dp the rail's touch area overlapped the back button by 2dp
+                // in landscape. The table read it; now it does not.
+                .padding(top = 96.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
         }
         }
