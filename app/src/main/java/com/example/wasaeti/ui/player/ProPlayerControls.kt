@@ -298,7 +298,7 @@ fun ProPlayerControls(
                     )
                 }
             }
-            return@Box
+            return@BoxWithConstraints
         }
 
         // Top row, as his reference has it: the back chevron and the file name on the
