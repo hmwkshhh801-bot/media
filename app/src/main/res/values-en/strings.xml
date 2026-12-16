@@ -135,6 +135,7 @@
     <string name="aspect_2_39">2.39:1</string>
     <string name="player_lock">Lock screen</string>
     <string name="player_unlock">Unlock</string>
+    <string name="player_unlock_pill">Unlock</string>
     <string name="player_locked">Locked</string>
     <string name="player_rotate">Rotate</string>
     <string name="player_volume">Volume</string>

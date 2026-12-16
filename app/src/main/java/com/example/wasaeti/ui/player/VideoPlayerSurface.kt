@@ -85,6 +85,12 @@ fun VideoPlayerSurface(
     val view = LocalView.current
 
     var isPlaying by remember { mutableStateOf(false) }
+    // The film's own width/height, so the chrome can stop where the picture stops and the
+    // loading state can be drawn instead of a black void.
+    var videoAspect by remember { mutableFloatStateOf(0f) }
+    // Which edge rail his finger is on: 0 none, 1 brightness, 2 volume. The rails are not
+    // on the screen unless this says so.
+    var activeRail by remember { mutableIntStateOf(0) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(0L) }
     var speed by remember { mutableFloatStateOf(1f) }
@@ -178,6 +184,14 @@ fun VideoPlayerSurface(
     DisposableEffect(player) {
         val active = player ?: return@DisposableEffect onDispose { }
         orientationSet = false
+        // A player that is already playing (he comes back to a session that never stopped)
+        // does not send a format event, so the screen stayed portrait with a landscape film
+        // and the chrome sat over the black bars. The size is read here as well.
+        applyOrientationFromSize(context, active.videoSize, autoRotateOn)
+        if (active.videoSize.height > 0) orientationSet = true
+        if (active.videoSize.height > 0) {
+            videoAspect = active.videoSize.width.toFloat() / active.videoSize.height.toFloat()
+        }
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
@@ -186,6 +200,24 @@ fun VideoPlayerSurface(
 
             override fun onPlayerError(playbackError: androidx.media3.common.PlaybackException) {
                 error = true
+            }
+
+            override fun onMediaItemTransition(
+                mediaItem: androidx.media3.common.MediaItem?,
+                reason: Int,
+            ) {
+                // A different film has a different shape: let it decide its own orientation.
+                orientationSet = false
+            }
+
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (videoSize.height > 0) {
+                    videoAspect = videoSize.width.toFloat() / videoSize.height.toFloat()
+                }
+                if (videoSize.height > 0 && !orientationSet) {
+                    orientationSet = true
+                    applyOrientationFromSize(context, videoSize, autoRotateOn)
+                }
             }
 
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
@@ -221,8 +253,11 @@ fun VideoPlayerSurface(
         onReady(active)
         if (startPositionMs > 0L) active.seekTo(startPositionMs)
         // The video's own shape decides how it is shown; the phone's rotation setting
-        // decides which way up. Forcing landscape here is what stretched portrait videos.
-        (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        // decides which way up. This used to run unconditionally and wipe the landscape
+        // request that had just been made, which is why a wide film stayed in portrait.
+        if (!orientationSet) {
+            (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         onDispose {
             onSavePosition(active.currentPosition)
             active.removeListener(listener)
@@ -302,6 +337,17 @@ fun VideoPlayerSurface(
             }
         }
 
+        // While there is no picture yet the screen used to be a black void with the chrome
+        // floating in it. A film that has not loaded says so.
+        if (player == null || videoAspect == 0f) {
+            androidx.compose.material3.CircularProgressIndicator(
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(36.dp),
+            )
+        }
+
         PlayerGestureLayer(
             enabled = !locked,
             currentPositionMs = positionMs,
@@ -319,6 +365,8 @@ fun VideoPlayerSurface(
             onSeekCancel = { dragPosition = null },
             onPan = { dx, dy -> zoom.panBy(dx, dy) },
             onZoom = { factor, dx, dy -> zoom.zoomBy(factor, dx, dy) },
+            onBrightnessLevel = { value -> brightness = value; activeRail = 1 },
+            onVolumeLevel = { value -> volume = value; activeRail = 2 },
         )
 
         // Locked, nothing is drawn until he taps the picture.
@@ -345,6 +393,8 @@ fun VideoPlayerSurface(
         ) {
             ProPlayerControls(
                 title = title,
+                videoAspect = videoAspect,
+                activeRail = activeRail,
                 resolutionLabel = resolution,
                 onQuality = { showMenu = true },
                 isPlaying = isPlaying,
@@ -573,6 +623,38 @@ fun VideoPlayerSurface(
  * metadata is folded in, so a file recorded sideways still opens the right way up, and a
  * portrait clip opens portrait instead of being stretched across a landscape screen.
  */
+/**
+ * Turns the phone to match the film, from the size the player reports. Wide film goes
+ * landscape, tall film goes portrait, and a film with no size yet decides nothing.
+ */
+private fun applyOrientationFromSize(
+    context: android.content.Context,
+    size: androidx.media3.common.VideoSize,
+    autoRotate: Boolean,
+) {
+    val activity = context as? Activity ?: return
+    if (!autoRotate) return
+    if (size.width <= 0 || size.height <= 0) return
+    activity.requestedOrientation = if (size.height > size.width) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+    // His 3:01am rule: the film's own shape decides how it opens, and after that the phone
+    // is his again. Once the turn has had time to happen the request is released, so
+    // rotating it back by hand is respected instead of being overruled.
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+        {
+            if ((activity as? Activity)?.requestedOrientation !=
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            ) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        },
+        1500L,
+    )
+}
+
 private fun applyVideoOrientation(
     context: android.content.Context,
     format: androidx.media3.common.Format,

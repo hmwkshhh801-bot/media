@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -194,6 +195,10 @@ fun ProPlayerControls(
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The film's own width/height. Zero means it is not known yet. */
+    videoAspect: Float = 0f,
+    /** 0 none, 1 brightness, 2 volume: the rail his finger is on right now. */
+    activeRail: Int = 0,
 ) {
     // Over a picture the chrome is always white. Following the theme made it near-black in
     // the light theme, which left the play, rewind and forward buttons invisible on the
@@ -214,25 +219,43 @@ fun ProPlayerControls(
     val speedLabel = stringResource(R.string.player_speed)
     // His design spec: the two edge rails fade out a moment after the last touch and come
     // back when he taps that edge. They never hide while a finger is on them.
-    var railsVisible by remember { mutableStateOf(true) }
-    var railTouchedAt by remember { mutableLongStateOf(0L) }
-    var railDragging by remember { mutableStateOf(false) }
-    LaunchedEffect(railsVisible, railTouchedAt, brightness, volume, railDragging) {
-        if (!railsVisible || railDragging) return@LaunchedEffect
-        kotlinx.coroutines.delay(2500)
-        railsVisible = false
+    // His 2:43am spec: the brightness and volume rails are not on the screen at all
+    // during normal playback. They appear only while he drags vertically on that side, and
+    // fade away again shortly after he lets go. No hint panel, no text.
+    var railShowing by remember { mutableStateOf(0) }
+    LaunchedEffect(activeRail, brightness, volume) {
+        if (activeRail == 0) {
+            railShowing = 0
+            return@LaunchedEffect
+        }
+        railShowing = activeRail
+        kotlinx.coroutines.delay(1200)
+        railShowing = 0
     }
     val railAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (railsVisible) 1f else 0f,
+        targetValue = if (railShowing != 0) 1f else 0f,
         animationSpec = androidx.compose.animation.core.tween(durationMillis = 220),
         label = "railAlpha",
     )
-    val transportGap = if (compact) 2.dp else 12.dp
-    val transportSize = if (compact) 30.dp else 48.dp
-    val playSize = if (compact) 36.dp else 52.dp
+    // His mockup: the centre cluster is the biggest thing on the screen. The play button
+    // grew, the four around it grew with it, and portrait keeps a gap so the forward ten
+    // does not sit against the speed chip.
+    val transportGap = if (compact) 2.dp else 16.dp
+    val transportSize = if (compact) 28.dp else 56.dp
+    val playSize = if (compact) 36.dp else 64.dp
     val gapPx = with(density) { 10.dp.toPx() }
+    // His report from his phone: with a wide film in portrait the brightness and volume
+    // rails ran the full height of the screen, so they were drawn across the black bars and
+    // across the picture. The rails now stop where the picture stops.
+    val window = androidx.compose.ui.platform.LocalConfiguration.current
+    val letterboxBand: androidx.compose.ui.unit.Dp = if (videoAspect > 0f) {
+        val pictureHeight = window.screenWidthDp / videoAspect
+        ((window.screenHeightDp - pictureHeight) / 2f).coerceAtLeast(0f).dp
+    } else {
+        0.dp
+    }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             // The picture runs under the controls. The chrome only fades the two edges it
@@ -270,22 +293,50 @@ fun ProPlayerControls(
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
-            Row(
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.Start,
             ) {
                 if (lockedHintVisible) {
-                    FlatIcon(
-                        icon = Icons.Filled.LockOpen,
-                        description = stringResource(R.string.player_unlock),
-                        onClick = onUnlock,
-                    )
+                    // His mockup: a compact dark pill above the padlock, not a bare icon in
+                    // the row. It is an overlay with no effect on the layout, so it cannot
+                    // move anything when it appears or goes.
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Color.Black.copy(alpha = 0.55f),
+                                androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            )
+                            .clickable(onClick = onUnlock)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.LockOpen,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.player_unlock_pill),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
                 }
+                // One padlock, bottom-left, whether or not the pill is showing.
+                FlatIcon(
+                    icon = Icons.Filled.Lock,
+                    description = stringResource(R.string.player_unlock),
+                    onClick = onUnlock,
+                    circle = false,
+                )
             }
-            return@Box
+            return@BoxWithConstraints
         }
 
         // Top row, as his reference has it: the back chevron and the file name on the
@@ -296,7 +347,9 @@ fun ProPlayerControls(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 // No band behind it: the reference lets the picture run under the top row.
-                .padding(horizontal = 6.dp, vertical = 4.dp)
+                // Eighteen dp in from the edge, so the icons no longer sit on the corner of
+                // the picture where the film puts its own logo.
+                .padding(horizontal = 18.dp, vertical = 4.dp)
                 .padding(top = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -315,7 +368,7 @@ fun ProPlayerControls(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (resolutionLabel.isNotEmpty()) {
+            if (resolutionLabel.isNotEmpty() && !compact) {
                 // A rounded square in the reference, not a pill.
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -332,7 +385,30 @@ fun ProPlayerControls(
             }
             // The far end of the row, in the reference's order: the list glyph, then the
             // three-dot menu. Neither sits in a circle.
-            if (onQueue != null) {
+            // His mockup keeps the top right to rotate, aspect, subtitles and the menu.
+            // The list glyph joins them only when the screen is wide enough.
+            IconButton(onClick = onRotate) {
+                Icon(
+                    imageVector = Icons.Filled.ScreenRotation,
+                    contentDescription = stringResource(R.string.player_rotate),
+                    tint = chrome,
+                )
+            }
+            IconButton(onClick = onAspect) {
+                Icon(
+                    imageVector = Icons.Filled.Crop,
+                    contentDescription = stringResource(R.string.player_aspect),
+                    tint = chrome,
+                )
+            }
+            IconButton(onClick = onSubtitles) {
+                Icon(
+                    imageVector = Icons.Filled.Subtitles,
+                    contentDescription = stringResource(R.string.player_subtitles),
+                    tint = chrome,
+                )
+            }
+            if (onQueue != null && !compact) {
                 IconButton(onClick = onQueue) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.List,
@@ -366,81 +442,35 @@ fun ProPlayerControls(
                 androidx.compose.ui.unit.LayoutDirection.Ltr,
         ) {
         Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 56.dp, top = 72.dp, bottom = 88.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            FlatIcon(
-                icon = Icons.Filled.Crop,
-                description = stringResource(R.string.player_aspect),
-                onClick = onAspect,
-            )
-        }
-        EdgeSlider(
+        if (railShowing == 1) EdgeSlider(
             value = brightness,
             description = stringResource(R.string.player_brightness),
             icon = Icons.Filled.WbSunny,
             onChange = onBrightness,
             alpha = railAlpha,
-            onTouch = { railsVisible = true; railTouchedAt = System.currentTimeMillis() },
-            onDragging = { railDragging = it },
+            onTouch = {},
+            onDragging = {},
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
                 // It stops above the seek row and below the top row, so the two never
                 // touch each other on a short screen.
-                .padding(top = 64.dp, bottom = 108.dp),
+                .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
 
-        EdgeSlider(
+        if (railShowing == 2) EdgeSlider(
             value = volume,
             description = stringResource(R.string.player_volume),
             icon = Icons.Filled.VolumeUp,
             onChange = onVolume,
             alpha = railAlpha,
-            onTouch = { railsVisible = true; railTouchedAt = System.currentTimeMillis() },
-            onDragging = { railDragging = it },
+            onTouch = {},
+            onDragging = {},
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .padding(top = 64.dp, bottom = 108.dp),
+                .padding(top = 64.dp + letterboxBand, bottom = 108.dp + letterboxBand),
         )
-                // The end rail, stacked the way the reference stacks it: the bare rotate arrow, the
-        // padlock, the expand square, the bare menu glyph. The volume slider has its own
-        // rail on the picture's edge.
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 56.dp, top = 72.dp, bottom = 88.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            FlatIcon(
-                icon = Icons.Filled.ScreenRotation,
-                description = stringResource(R.string.player_rotate),
-                onClick = onRotate,
-                circle = false,
-            )
-            FlatIcon(
-                icon = Icons.Filled.Lock,
-                description = stringResource(R.string.player_lock),
-                onClick = onLock,
-            )
-            FlatIcon(
-                icon = Icons.Filled.Fullscreen,
-                description = stringResource(R.string.player_aspect),
-                onClick = onAspect,
-            )
-            FlatIcon(
-                icon = Icons.Filled.Menu,
-                description = stringResource(R.string.player_menu),
-                onClick = onMenu,
-                circle = false,
-            )
-        }
         }
         }
 
@@ -448,7 +478,7 @@ fun ProPlayerControls(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 6.dp),
         ) {
             if (sleepLabel != null) {
                 Text(
@@ -471,13 +501,19 @@ fun ProPlayerControls(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // His design spec: the total duration on the left, the current time on the
                 // right, both kept left-to-right so the digits never mirror in Arabic.
-                Text(
-                    text = formatDuration(durationMs),
-                    color = chrome,
-                    style = MaterialTheme.typography.labelMedium,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 48.dp),
-                )
+                // With no duration there is nothing to say: showing 0:00 at the left and
+                // 0:00 at the right is what he saw on a film that had not loaded.
+                if (durationMs > 0L) {
+                    Text(
+                        text = formatDuration(durationMs),
+                        color = chrome,
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.widthIn(min = 48.dp),
+                    )
+                } else {
+                    androidx.compose.foundation.layout.Spacer(Modifier.widthIn(min = 48.dp))
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -576,12 +612,15 @@ fun ProPlayerControls(
                         onClick = onBack10,
                         size = transportSize,
                     )
-                    if (hasPrevious) {
+                    // His mockup wins over his prose: next sits left of play and previous
+                    // sits right of it, exactly as the reference image draws it.
+                    if (hasNext) {
                         SkipButton(
-                            icon = Icons.Filled.SkipPrevious,
-                            description = stringResource(R.string.player_previous),
+                            icon = Icons.Filled.SkipNext,
+                            description = stringResource(R.string.player_next),
                             enabled = true,
-                            onClick = onPrevious,
+                            onClick = onNext,
+                            size = if (compact) 24.dp else 36.dp,
                         )
                     }
                     Box(
@@ -603,12 +642,13 @@ fun ProPlayerControls(
                             modifier = Modifier.size(30.dp),
                         )
                     }
-                    if (hasNext) {
+                    if (hasPrevious) {
                         SkipButton(
-                            icon = Icons.Filled.SkipNext,
-                            description = stringResource(R.string.player_next),
+                            icon = Icons.Filled.SkipPrevious,
+                            description = stringResource(R.string.player_previous),
                             enabled = true,
-                            onClick = onNext,
+                            onClick = onPrevious,
+                            size = if (compact) 24.dp else 36.dp,
                         )
                     }
                     StepButton(
@@ -643,6 +683,7 @@ fun ProPlayerControls(
                             softWrap = false,
                             modifier = Modifier
                                 .widthIn(min = if (compact) 30.dp else 52.dp)
+                                .heightIn(min = 30.dp)
                                 .padding(horizontal = 8.dp, vertical = 5.dp),
                         )
                     }
@@ -763,6 +804,7 @@ private fun SkipButton(
     description: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    size: androidx.compose.ui.unit.Dp = 28.dp,
 ) {
     val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     IconButton(
@@ -775,8 +817,10 @@ private fun SkipButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.32f),
-            modifier = Modifier.size(28.dp),
+            // His mockup: every transport glyph is white, and the same size as the ones
+            // either side of it.
+            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.32f),
+            modifier = Modifier.size(size),
         )
     }
 }

@@ -94,6 +94,9 @@ class PlayerOverlapTest {
                         brightness = 0.6f, volume = 0.45f,
                         onBrightness = {}, onVolume = {},
                         onSeekStart = {}, onSeek = {}, onSeekFinished = {},
+                        // The rails only exist while he drags that side, so the table asks
+                        // for the brightness rail explicitly. The volume rail is its mirror.
+                        activeRail = 1,
                     )
                 }
             }
@@ -102,12 +105,12 @@ class PlayerOverlapTest {
 
         val root: DpRect = compose.onRoot().getUnclippedBoundsInRoot()
         val found = mutableMapOf<String, DpRect>()
-        // The unmerged tree, so a control inside a clickable row is still found on its own.
-        // Two nodes that describe the same rectangle are one control: keeping both would
-        // report a control as sitting on top of itself.
+        // The merged tree: the node that carries a control's description is the button he
+        // actually taps, so the size measured is the touch target and not the 22dp glyph
+        // inside it. The unmerged tree reported every icon as a squeezed control.
         val seen = mutableSetOf<String>()
         for (description in descriptions()) {
-            val all = compose.onAllNodesWithContentDescription(description, useUnmergedTree = true)
+            val all = compose.onAllNodesWithContentDescription(description)
             val nodes: List<SemanticsNodeInteraction> =
                 all.fetchSemanticsNodes().indices.map { all[it] }
             nodes.forEachIndexed { index, node ->
@@ -122,10 +125,14 @@ class PlayerOverlapTest {
         }
         // A table that measures fewer controls than the player draws is not evidence: a
         // control that dropped out of the tree reads exactly like one that is fine.
+        // His mockup moved rotate, aspect and subtitles into the top bar and removed the
+        // two side columns, so the chrome draws fewer controls than it did. The floor is
+        // what the player draws now, and it exists so a table that cannot see a control
+        // fails instead of reading zero.
         assertTrue(
-            "only ${found.size} controls were found in $name, the player draws at least 14:" +
+            "only ${found.size} controls were found in $name, the player draws at least 12:" +
                 " the measurement itself is broken\n$found",
-            found.size >= 14,
+            found.size >= 12,
         )
 
         val report = StringBuilder()

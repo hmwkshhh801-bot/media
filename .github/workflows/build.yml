@@ -163,3 +163,73 @@ jobs:
             --title "Release APK (latest build)" \
             --notes "Automated release build from commit ${GITHUB_SHA} (run ${GITHUB_RUN_NUMBER}). mapping.txt belongs to this APK." \
             --prerelease
+
+  # His tests 3 and 12 only mean something on a real Android runtime. This job runs the
+  # device tests on an emulator and publishes the report. It is allowed to fail without
+  # turning the build red: it is evidence, and evidence that is missing is worse than
+  # evidence that is red, but neither is allowed to block a build he is waiting for.
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The system image download is the part that failed first time: the SDK answered
+      # "Error reading Zip content from a SeekableByteChannel" and the emulator never
+      # started, so the tests never ran. Installing it here, with retries, keeps that
+      # flaky download out of the emulator step.
+      - name: Install the emulator system image, retried
+        run: |
+          set -o pipefail
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          for attempt in 1 2 3; do
+            if "$SDKMANAGER" --install 'system-images;android-34;google_apis;x86_64' > sdk-install.log 2>&1; then
+              echo "system image installed on attempt $attempt"
+              break
+            fi
+            echo "attempt $attempt failed, retrying"
+            sleep 15
+          done
+          tail -5 sdk-install.log || true
+          ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/system-images/android-34/google_apis/x86_64" >/dev/null
+
+      - name: Run the device tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          # API 30 with the plain AOSP image is the combination that boots fastest on a
+          # GitHub runner. The app's minSdk is 26, so the tests do not need a newer system,
+          # and 34 with google_apis never got as far as adb last time.
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel auto
+          disable-animations: true
+          script: ./gradlew connectedDebugAndroidTest --stacktrace
+
+      - name: Keep the device test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-test-report
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: warn

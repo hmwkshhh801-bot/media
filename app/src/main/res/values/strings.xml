@@ -139,6 +139,8 @@
     <string name="aspect_2_39">2.39:1</string>
     <string name="player_lock">قفل الشاشة</string>
     <string name="player_unlock">فتح القفل</string>
+    <!-- His mockup: the pill that appears above the padlock when the controls are locked. -->
+    <string name="player_unlock_pill">افتح القفل</string>
     <string name="player_locked">مقفل</string>
     <string name="player_rotate">تدوير</string>
     <string name="player_volume">الصوت</string>
