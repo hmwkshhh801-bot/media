@@ -31,8 +31,11 @@ class PlayerScreenTest {
     fun thePlayerScreenShowsItsControlsAndPlayPauseIsReal() {
         // A real player, with nothing loaded: PlayerView needs a real player to hand its
         // surface to, and the chrome is what this test is about.
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val player = ExoPlayer.Builder(context).build()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        // A player may only be built and read on the main thread; the test thread is not it.
+        lateinit var player: ExoPlayer
+        instrumentation.runOnMainSync { player = ExoPlayer.Builder(context).build() }
 
         composeTestRule.setContent {
             MediaTheme {
@@ -51,9 +54,11 @@ class PlayerScreenTest {
         composeTestRule.onNodeWithContentDescription(playLabel).performClick()
         composeTestRule.waitForIdle()
 
+        var playing = false
+        instrumentation.runOnMainSync { playing = player.playWhenReady }
         assertTrue(
             "tapping play must start the player, not only change the icon",
-            player.playWhenReady,
+            playing,
         )
     }
 }
