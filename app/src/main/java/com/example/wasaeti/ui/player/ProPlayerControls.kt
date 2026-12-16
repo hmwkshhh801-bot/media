@@ -240,9 +240,9 @@ fun ProPlayerControls(
     // His mockup: the centre cluster is the biggest thing on the screen. The play button
     // grew, the four around it grew with it, and portrait keeps a gap so the forward ten
     // does not sit against the speed chip.
-    val transportGap = if (compact) 4.dp else 16.dp
-    val transportSize = if (compact) 32.dp else 56.dp
-    val playSize = if (compact) 42.dp else 64.dp
+    val transportGap = if (compact) 2.dp else 16.dp
+    val transportSize = if (compact) 30.dp else 56.dp
+    val playSize = if (compact) 40.dp else 64.dp
     val gapPx = with(density) { 10.dp.toPx() }
     // His report from his phone: with a wide film in portrait the brightness and volume
     // rails ran the full height of the screen, so they were drawn across the black bars and
@@ -701,6 +701,7 @@ fun ProPlayerControls(
                             softWrap = false,
                             modifier = Modifier
                                 .widthIn(min = if (compact) 30.dp else 52.dp)
+                                .heightIn(min = 30.dp)
                                 .padding(horizontal = 8.dp, vertical = 5.dp),
                         )
                     }
