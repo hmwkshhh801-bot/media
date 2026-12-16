@@ -202,6 +202,14 @@ fun VideoPlayerSurface(
                 error = true
             }
 
+            override fun onMediaItemTransition(
+                mediaItem: androidx.media3.common.MediaItem?,
+                reason: Int,
+            ) {
+                // A different film has a different shape: let it decide its own orientation.
+                orientationSet = false
+            }
+
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                 if (videoSize.height > 0) {
                     videoAspect = videoSize.width.toFloat() / videoSize.height.toFloat()
@@ -632,6 +640,19 @@ private fun applyOrientationFromSize(
     } else {
         ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     }
+    // His 3:01am rule: the film's own shape decides how it opens, and after that the phone
+    // is his again. Once the turn has had time to happen the request is released, so
+    // rotating it back by hand is respected instead of being overruled.
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+        {
+            if ((activity as? Activity)?.requestedOrientation !=
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            ) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        },
+        1500L,
+    )
 }
 
 private fun applyVideoOrientation(
