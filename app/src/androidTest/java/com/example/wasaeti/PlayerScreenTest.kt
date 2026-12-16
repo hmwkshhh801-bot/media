@@ -31,9 +31,8 @@ class PlayerScreenTest {
     fun thePlayerScreenShowsItsControlsAndPlayPauseIsReal() {
         // A real player, with nothing loaded: PlayerView needs a real player to hand its
         // surface to, and the chrome is what this test is about.
-        val player = ExoPlayer.Builder(
-            InstrumentationRegistry.getInstrumentation().targetContext,
-        ).build()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val player = ExoPlayer.Builder(context).build()
 
         composeTestRule.setContent {
             MediaTheme {
