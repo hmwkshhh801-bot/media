@@ -640,6 +640,7 @@ fun ProPlayerControls(
                             description = stringResource(R.string.player_next),
                             enabled = true,
                             onClick = onNext,
+                            size = if (compact) 24.dp else 36.dp,
                         )
                     }
                     Box(
@@ -667,6 +668,7 @@ fun ProPlayerControls(
                             description = stringResource(R.string.player_previous),
                             enabled = true,
                             onClick = onPrevious,
+                            size = if (compact) 24.dp else 36.dp,
                         )
                     }
                     StepButton(
@@ -822,6 +824,7 @@ private fun SkipButton(
     description: String,
     enabled: Boolean,
     onClick: () -> Unit,
+    size: androidx.compose.ui.unit.Dp = 28.dp,
 ) {
     val haptics = com.example.wasaeti.ui.feedback.rememberHaptics()
     IconButton(
@@ -834,8 +837,10 @@ private fun SkipButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.32f),
-            modifier = Modifier.size(28.dp),
+            // His mockup: every transport glyph is white, and the same size as the ones
+            // either side of it.
+            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.32f),
+            modifier = Modifier.size(size),
         )
     }
 }
