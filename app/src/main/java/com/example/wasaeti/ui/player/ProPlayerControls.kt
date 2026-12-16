@@ -632,12 +632,14 @@ fun ProPlayerControls(
                         onClick = onBack10,
                         size = transportSize,
                     )
-                    if (hasPrevious) {
+                    // His mockup wins over his prose: next sits left of play and previous
+                    // sits right of it, exactly as the reference image draws it.
+                    if (hasNext) {
                         SkipButton(
-                            icon = Icons.Filled.SkipPrevious,
-                            description = stringResource(R.string.player_previous),
+                            icon = Icons.Filled.SkipNext,
+                            description = stringResource(R.string.player_next),
                             enabled = true,
-                            onClick = onPrevious,
+                            onClick = onNext,
                         )
                     }
                     Box(
@@ -659,12 +661,12 @@ fun ProPlayerControls(
                             modifier = Modifier.size(30.dp),
                         )
                     }
-                    if (hasNext) {
+                    if (hasPrevious) {
                         SkipButton(
-                            icon = Icons.Filled.SkipNext,
-                            description = stringResource(R.string.player_next),
+                            icon = Icons.Filled.SkipPrevious,
+                            description = stringResource(R.string.player_previous),
                             enabled = true,
-                            onClick = onNext,
+                            onClick = onPrevious,
                         )
                     }
                     StepButton(
