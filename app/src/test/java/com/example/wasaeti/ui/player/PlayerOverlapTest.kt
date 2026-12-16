@@ -105,12 +105,12 @@ class PlayerOverlapTest {
 
         val root: DpRect = compose.onRoot().getUnclippedBoundsInRoot()
         val found = mutableMapOf<String, DpRect>()
-        // The unmerged tree, so a control inside a clickable row is still found on its own.
-        // Two nodes that describe the same rectangle are one control: keeping both would
-        // report a control as sitting on top of itself.
+        // The merged tree: the node that carries a control's description is the button he
+        // actually taps, so the size measured is the touch target and not the 22dp glyph
+        // inside it. The unmerged tree reported every icon as a squeezed control.
         val seen = mutableSetOf<String>()
         for (description in descriptions()) {
-            val all = compose.onAllNodesWithContentDescription(description, useUnmergedTree = true)
+            val all = compose.onAllNodesWithContentDescription(description)
             val nodes: List<SemanticsNodeInteraction> =
                 all.fetchSemanticsNodes().indices.map { all[it] }
             nodes.forEachIndexed { index, node ->
